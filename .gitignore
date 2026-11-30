@@ -1,0 +1,36 @@
+# Secrets / local configuration
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Local.json
+*.pfx
+*.key
+*.pem
+# Build/test caches
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.vite/
+**/coverage/
+**/TestResults/
+**/playwright-report/
+**/test-results/
+**/__pycache__/
+.venv/
+.vs/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+# Real lessons, learner data, recordings, dumps, evidence
+.local/
+local-data/
+recordings/
+**/*.webm
+**/*.mp4
+**/*.mkv
+**/*.sql.gz
+**/*.dump
+**/artifacts/

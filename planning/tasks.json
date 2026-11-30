@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "ILW-001",
+      "title": "Scaffold and verify host compatibility",
+      "gate": "G0",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [],
+      "requirements": [
+        "FR-01"
+      ],
+      "outputs": [
+        "src/server",
+        "src/client",
+        "tests",
+        "deploy",
+        "README.md",
+        ".github/workflows",
+        "reports/001-g0.md"
+      ],
+      "acceptance": [
+        "Record observed ASP.NET Core and MariaDB host versions (or explicitly unavailable); no production changes",
+        "Create runnable same-origin skeleton, health endpoint and SignalR connection stub; select exact supported .NET 10 SDK, Node 24 patch, dependencies, commit locks",
+        "CI build/lint/typecheck/unit plus bootstrap validator; local disposable DB config, no secrets"
+      ],
+      "verification": [
+        "dotnet --info; node --version; pinned restore/build/test; npm ci + lint/typecheck/test/build; health smoke test; python3 scripts/check_project.py"
+      ]
+    },
+    {
+      "id": "ILW-002",
+      "title": "Versioned lesson package and synthetic fixtures",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-001"
+      ],
+      "requirements": [
+        "FR-02",
+        "FR-03"
+      ],
+      "outputs": [
+        "contracts",
+        "src/server content endpoint",
+        "tests/fixtures"
+      ],
+      "acceptance": [
+        "Generate 3 one-page synthetic PDFs matching example metadata; verify schema, all page IDs/regions and one-page PDFs",
+        "Serve versioned static manifest and files with ETag/cache and correct content type; reject path traversal",
+        "Content/version immutable, no full PDF book fetch"
+      ],
+      "verification": [
+        "Schema positive/negative tests; HTTP MIME/cache/traversal tests; open generated pages"
+      ]
+    },
+    {
+      "id": "ILW-003",
+      "title": "Workspace persistence and transactional operations",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-001",
+        "ILW-002"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-05",
+        "FR-06",
+        "FR-10"
+      ],
+      "outputs": [
+        "src/server persistence/API",
+        "tests/server",
+        "deploy/migrations"
+      ],
+      "acceptance": [
+        "Disposable MariaDB migrations for workspace/session/response/review/annotation/note/chat; scope tokens, no production mutation",
+        "Durable commands validate field/version, idempotency, role, object revision, ACK after commit; snapshot API and history",
+        "Two student workspaces isolated; restart restores committed answers and notes; stale/retry/failed write regressions"
+      ],
+      "verification": [
+        "MariaDB integration tests; migrate up and restore verification; API tests; duplicate/stale/rollback tests"
+      ]
+    },
+    {
+      "id": "ILW-004",
+      "title": "Single-page PDF renderer, prefetch and cache",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-001",
+        "ILW-002"
+      ],
+      "requirements": [
+        "FR-02"
+      ],
+      "outputs": [
+        "src/client features/document",
+        "tests/e2e"
+      ],
+      "acceptance": [
+        "PDF.js current page + at most 2 next file/metadata prefetch; abort stale requests; <=3 render canvases and 8 MP retained budget or justified adjustment",
+        "Shared viewport coordinates, correct zoom/DPR alignment; PDF worker lifecycle releases resources",
+        "Cached switch p95 target <=250ms on fixture; record actual CPU/RAM and request count"
+      ],
+      "verification": [
+        "Unit LRU/abort tests; browser network assertions; 100 page jumps/zoom; measure actual switch times"
+      ]
+    },
+    {
+      "id": "ILW-005",
+      "title": "Metadata-driven fields and annotation workbench",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-003",
+        "ILW-004"
+      ],
+      "requirements": [
+        "FR-03",
+        "FR-05",
+        "FR-06"
+      ],
+      "outputs": [
+        "src/client features/interactions,annotations,workspace",
+        "tests/e2e"
+      ],
+      "acceptance": [
+        "Native text/number/choice controls and ink zone from schema; Vietnamese IME and keyboard supported",
+        "Pen/highlight/free text/erase/own undo; PDF layer not repainted per stroke; correct coordinate transforms",
+        "Student responses and teacher annotations/reviews remain distinct; auto-save ACK and reopen snapshot"
+      ],
+      "verification": [
+        "Unit field/geometry/reducer tests; browser tests for every field kind, draw/erase/undo, reload and zoom"
+      ]
+    },
+    {
+      "id": "ILW-006",
+      "title": "Two-seat classroom and signaling lifecycle",
+      "gate": "G2",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-003"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-04",
+        "FR-10"
+      ],
+      "outputs": [
+        "src/server room hub",
+        "src/client classroom/collaboration",
+        "tests"
+      ],
+      "acceptance": [
+        "Two explicit seat capabilities, atomic admission and rejection of third, join/start/end/heartbeat timestamps",
+        "SignalR reconnect rejoin and resync; scope every event to active workspace/session; stale connections rejected",
+        "Typed signaling offer/answer/ICE relays scoped to peer; no SDP logged"
+      ],
+      "verification": [
+        "Integration race tests; two-context join/leave/reconnect/third seat; server restart; timestamps"
+      ]
+    },
+    {
+      "id": "ILW-007",
+      "title": "Realtime lessons, autosave outbox and focus",
+      "gate": "G2",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-005",
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-04",
+        "FR-05",
+        "FR-06"
+      ],
+      "outputs": [
+        "src/client collaboration/workspace",
+        "src/server hub operations",
+        "tests/e2e"
+      ],
+      "acceptance": [
+        "Follow teacher by page/question, independent mode, non-disruptive IME behavior; remote cursor and batched stroke preview",
+        "Live drafts distinct from committed values; transactional ACK, revisions and IndexedDB retry queue, resync on gaps",
+        "Disconnect during edit then reconnect/reload; no duplicates or lost acknowledged work; target remote latency measured"
+      ],
+      "verification": [
+        "Two-context e2e offline/reload/gap/duplicate; simultaneous draw; committed state after restart; latency evidence"
+      ]
+    },
+    {
+      "id": "ILW-008",
+      "title": "Chat, anchored shared notes and progress review",
+      "gate": "G2",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-006",
+        "ILW-007"
+      ],
+      "requirements": [
+        "FR-05",
+        "FR-06",
+        "FR-10"
+      ],
+      "outputs": [
+        "src/client notes-chat",
+        "src/server notes/review/chat",
+        "tests/e2e",
+        "reports/002-g2.md"
+      ],
+      "acceptance": [
+        "Collapsed side rail, plain chat and notes linked to workspace/page/question, authored by both",
+        "Question progress status & teacher feedback; no teacher overwrite, notes/chat restored next session",
+        "Keyboard/IME and plain-text escaping; no attachments or hidden private notes"
+      ],
+      "verification": [
+        "Two-context note/chat/progress tests, reload and next-day resume; synthetic demo"
+      ]
+    },
+    {
+      "id": "ILW-009",
+      "title": "WebRTC media and authenticated TURN fallback",
+      "gate": "G3",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-07",
+        "FR-08"
+      ],
+      "outputs": [
+        "src/client media",
+        "src/server signaling/turn config",
+        "deploy/coturn",
+        "tests"
+      ],
+      "acceptance": [
+        "One peer connection with perfect negotiation, trickle ICE, device preview/mute/camera switch, recovery & disposal",
+        "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
+        "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps"
+      ],
+      "verification": [
+        "Mock/unit negotiation tests; browser fake device smoke; independent networks direct/force relay; inspect traffic and cleanup"
+      ]
+    },
+    {
+      "id": "ILW-010",
+      "title": "Audio-first adaptive quality and prefetch coordination",
+      "gate": "G3",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-004",
+        "ILW-009"
+      ],
+      "requirements": [
+        "FR-07",
+        "FR-08"
+      ],
+      "outputs": [
+        "src/client media/quality and document cache",
+        "tests",
+        "reports/003-g3.md"
+      ],
+      "acceptance": [
+        "Default 240p\u2013360p/15 FPS, cap bitrate; hysteresis reduces camera then pauses; respects manual off",
+        "Audio-first; prefetch pauses during degradation; independent view stays usable; camera recovers only when stable",
+        "Log non-sensitive aggregate stats incl RTT/loss/actual resolution/FPS/relay time; no universal direct rate claims"
+      ],
+      "verification": [
+        "Quality controller deterministic tests; network throttling/physical calls; measure stream stats and A/V continuity"
+      ]
+    },
+    {
+      "id": "ILW-011",
+      "title": "Local tab recording",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-007",
+        "ILW-008",
+        "ILW-010"
+      ],
+      "requirements": [
+        "FR-09"
+      ],
+      "outputs": [
+        "src/client recording",
+        "tests/e2e",
+        "reports/004-g4.md"
+      ],
+      "acceptance": [
+        "Explicit self-tab picker/consent status, 10\u201315 FPS, mix processed mic + remote audio once; no audio feedback",
+        "MediaRecorder MIME support and direct sequential disk writes with bounded memory; stop finalization, cancel, error UI and peer indicator",
+        "Both participants record independently; readable PDF, voices and cameras, no upload. Measure 90-minute size and CPU/GPU/RAM; 300\u2013600MB target not guarantee"
+      ],
+      "verification": [
+        "90-second playable sample; real Chrome Windows/macOS where available; 90-min soak; permission/disk/track ended/reconnect test"
+      ]
+    },
+    {
+      "id": "ILW-012",
+      "title": "Release qualification and staging readiness",
+      "gate": "G5",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-008",
+        "ILW-010",
+        "ILW-011"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06",
+        "FR-07",
+        "FR-08",
+        "FR-09",
+        "FR-10"
+      ],
+      "outputs": [
+        "tests",
+        "deploy",
+        "reports/005-release.md"
+      ],
+      "acceptance": [
+        "All MVP acceptance criteria traced to executed tests; real-vs-mocked clearly labeled",
+        "90-minute soak and 10 cycles, baseline CPU/RAM/GPU/disk/traffic; compare same conditions; no data loss/critical issue",
+        "Approved nonproduction deployment/migration/rollback plan, dependency audit, safe backup restore; no production deploy without owner"
+      ],
+      "verification": [
+        "CI; two-context full flow; real network/OS/recording matrix; quality budgets report"
+      ]
+    },
+    {
+      "id": "ILW-013",
+      "title": "Lightweight metadata authoring helper",
+      "gate": "Post-MVP",
+      "priority": "Optional",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-012"
+      ],
+      "requirements": [
+        "FR-11"
+      ],
+      "outputs": [
+        "src/client document-authoring",
+        "contracts",
+        "tests"
+      ],
+      "acceptance": [
+        "Draw regions, assign stable field/question IDs and options; export validated JSON, preview overlay",
+        "No production edits or arbitrary code; version immutability preserved"
+      ],
+      "verification": [
+        "Schema validation, synthetic metadata roundtrip, coordinate alignment"
+      ]
+    },
+    {
+      "id": "ILW-014",
+      "title": "Measured enhancements: interaction kinds / RNNoise",
+      "gate": "Post-MVP",
+      "priority": "Optional",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-012"
+      ],
+      "requirements": [
+        "FR-12"
+      ],
+      "outputs": [
+        "contracts",
+        "src/client interactions/media",
+        "tests",
+        "reports"
+      ],
+      "acceptance": [
+        "Only implement based on owner learning need; new interaction schema version or compatible kind with tests",
+        "RNNoise A/B with native alternative and degraded-device fallback; report speech quality, latency and CPU before adoption"
+      ],
+      "verification": [
+        "Feature-specific regression/compat test; controlled audio A/B and benchmark"
+      ]
+    }
+  ]
+}

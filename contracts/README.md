@@ -1,0 +1,5 @@
+# Contracts
+
+JSON Schema Draft 2020-12 is canonical for initial manifest, page metadata and durable operation envelope. Semantic validation (IDs unique, rect fits page, lesson/version/page consistency, allowed option IDs, author role, byte/point limits, concurrency) is additional to structural validation. Schemas are versioned by schemaVersion. Validate example packages with scripts/check_project.py; application server/client must implement equivalent structural and semantic validation with tests. The synthetic example metadata in examples/lesson-001/v1/ is intentionally metadata only: ILW-002 generates matching one-page PDFs, so bootstrap does not contain real instructional content or pretend to be a running viewer.
+
+For operation validation, expectedObjectRevision=0 creates a new object; existing update/delete requires matching object revision; server assigns new object/workspace revisions. The server derives role from session membership; the envelope provides no trusted actor field. IDs of field/option/question must resolve to pinned metadata. JSON Schema alone cannot verify MariaDB state. See docs/realtime-protocol.md and docs/state-and-data.md.

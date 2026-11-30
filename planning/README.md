@@ -1,0 +1,3 @@
+# Agent queue
+
+tasks.json is the canonical work backlog. All tasks are planned; no application implementation has yet been completed. A task may start only when every dependsOn is completed with GitHub PR/test evidence. Use status values planned, in_progress, blocked, completed; add evidence links and update reports with completed status. Do not manually reorder IDs or change dependency graph without a documented reason. Optional tasks require owner prioritization after MVP. Agents can submit task-specific PRs; no need to ask the owner routine implementation questions. GitHub issue titles mirror stable task IDs.

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-001",
+  "version": 1,
+  "pageId": "p002",
+  "fields": [
+    {
+      "id": "q2-value",
+      "questionId": "q2",
+      "type": "number",
+      "region": {
+        "x": 0.1,
+        "y": 0.3,
+        "width": 0.2,
+        "height": 0.08
+      },
+      "maxLength": 32
+    },
+    {
+      "id": "q2-work",
+      "questionId": "q2",
+      "type": "ink",
+      "region": {
+        "x": 0.1,
+        "y": 0.45,
+        "width": 0.8,
+        "height": 0.4
+      }
+    }
+  ]
+}

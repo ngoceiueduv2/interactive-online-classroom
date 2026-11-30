@@ -1,0 +1,27 @@
+# Deployment and repository operations
+
+## ILW-001 compatibility gate (report before app configuration)
+Inspect, without changing production: actual OS/host topology, ASP.NET Core target/runtime and existing app integration, reverse proxy, domain/path base, certificate and WebSocket forwarding/timeouts, MariaDB server version, privileges/schema/backups, available UDP/public addresses, outbound limits and disk. If unknown/unavailable, implement against disposable local test configuration and mark deployment blocked. Do not infer server facts from previous chats. .NET 10 LTS is new-code baseline; if existing app cannot target it, design a side-by-side ASP.NET Core application on same host or explicit compatible approach; owner authorizes upgrade. Node 24 LTS for tooling; pin exact patch and package manager. No production migration or configuration changes without approval.
+
+## Build and configuration
+- Commit global.json/tool versions and generated npm lockfile; dependency version pin, automated update PRs only after packages are present. Use current supported patches. Restore/build/test deterministic commands in README and CI after ILW-001.
+- Configuration from appsettings (nonsecret defaults) + environment variables/user secrets. Example keys: ConnectionStrings__LearningDb, Content__Root, Classroom__BaseUrl, Classroom__TeacherProvisionSecret, Turn__Urls, Turn__SharedSecret, Turn__CredentialTtlSeconds. Store physical secrets outside repo. No values in reports. Use separate development/test DB and synthetic fixtures. No production credentials required in CI.
+- Host built Vite assets same origin with ASP.NET Core static files; client API/hub same origin, hashed frontend bundles. Versioned lesson files served with appropriate cache control, accurate content type, file path validation. Do not expose noncontent directories/DB dump or source code. HTTPS required for media except localhost development. Reverse proxy supports upgrade and long-lived websocket connection; avoid proxy caching live state.
+- Use native SignalR WebSocket preferred, reconnect and state resync; no separate signaling deployment. Single server instance first. Configure health endpoint without secret details.
+- MariaDB: new logical schema within existing server only after approval; least-privilege app DB account, migration account separate if practical; versioned migrations, backup snapshot + verified restore before applying production. Use UTC and utf8mb4. Do not run down migration with destructive loss without authorization.
+
+## coturn
+A separate process/service not ASP.NET Core. Verify public IP/relay ports, UDP/TCP access, reachable certificate/domain for TURN/TLS, firewall/NAT mapping, possible 443 conflict; don't change host settings until user approves. Configure authenticated time-limited credentials, quotas, relay port range, non-public internal destinations denied, credential secret server-side. Test direct & forced relay from two real networks. Scope small pilot; measure peak TURN egress and actual relay duration. Avoid relying on public STUN/TURN service without permission/terms. If no reachable relay can be set up yet, mark internet reliability limited; do not claim TURN success from LAN tests.
+
+## Security/data minimization
+Personal app, not public commercial identity product. Still enforce HTTPS/WSS, random scoped seat tokens, validate and authorize every command, host creation gated, 2-seat limit, bounded requests and rate limits, plain-text escaping, no open TURN. Capability URLs must not be leaked in logs or referer; exchange for session credential and strip token from URL. Protect actual student data and backups, never commit real PDFs, data or recorded files. Explicit visible recording consent and destination picker; no server media handling. No production telemetry containing student answers, chats, SDP, camera frames or filenames. Retention owner-defined; do not silently delete saved work.
+
+## Release gates
+1. Bootstrap + core automated tests green.
+2. Disposable MariaDB integration plus browser synthetic two-context tests.
+3. Real Chrome Windows/macOS and independent network direct/TURN, local record tested; report not-run matrix honestly.
+4. Staging deployment on approved nonproduction path, validate migration and rollback/backup.
+5. Owner reviews milestone report and demo and explicitly authorizes production deployment. Agents perform agreed deployment and verification; no auto deploy in CI.
+
+## GitHub operating rules
+Default main, private repository unless owner says otherwise. Protected branch/ruleset if supported: PR, required CI, prohibit force push/deletion; do not impose unreachable human-review requirement for a single-owner personal repo, use independent agent review evidence. GitHub Issues map to ILW task IDs, one task per PR (split only when documented). Squash or rebase coherent commits per repo convention. Workflows read-only minimal permissions; pin verified full action SHAs, use dependency review/alerts if available, do not use pull_request_target for untrusted code. Branch protection/rulesets are repository settings, not achieved by a markdown file; verify actual configuration before reporting. No secrets or deploy permissions in bootstrap.

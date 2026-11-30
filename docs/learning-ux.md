@@ -1,0 +1,23 @@
+# Learning-centered interaction
+
+## Layout (desktop Chrome)
+- PDF workbench is ~80% of available viewport, visible controls compact; right rail with two small labeled camera tiles, mic/camera buttons, connection and record status. Remote student tile remains clearly visible to teacher; click expands, does not obscure critical controls.
+- One consistent toolbar: select/pointer, pen, highlighter, eraser, text, undo/redo (own operations), zoom, page navigation. Keyboard shortcuts with visible tooltips; don't intercept typing/IME. Support mouse, touchpad and pen pressure where present.
+- Toggle Chat/Notes pane (collapsed by default), page thumbnail/navigation optional if it does not hurt primary view. Compact progress by question; no dashboards during teaching.
+- Distinguish teacher/student colors and role labels; color is not sole status indicator. Native inputs, keyboard tab order, focus indicators and readable contrast.
+
+## Workflows
+1. Teacher opens prepared lesson and creates/reopens workspace; gets separate high-entropy teacher/student capability links; both join respective seat; device preview with explicit Join. No account setup.
+2. Page opens quickly; data hydrates for the correct content version. Show loading/error retry if fetch or cached asset fails. Never blank an existing usable page while prefetching.
+3. Teacher issues focus command to page/question. Student in follow mode navigates to target; independent view can decline/return to current teacher focus. Do not forcibly scroll input while IME composing or dragging. Teacher sees student's page presence (no monitoring beyond explicit classroom state).
+4. Student interacts with metadata-driven fields; local immediate feedback; teacher sees live draft, not a substitution for persisted value. Student edits own answer. Teacher comments/reviews separately.
+5. Draw pen/highlighter with smooth local preview at pointer event rate; batch points ~20–30 Hz. Final immutable stroke points saved on pointer up; two users can draw simultaneously with unique IDs. Eraser/undo affects own objects by default; teacher may request explicit clear within own layer; do not delete student work silently.
+6. Enter free text via native textarea overlay; commit on blur/explicit save, IME-safe. Share only meaningful updates, not per DOM render. Notes anchored to page/question/region and author; shared by default. Personal notes not in MVP because privacy/role complexity.
+7. Chat is short plain text, persistent per workspace + session context; don't add attachments, rich HTML, reactions or chat rooms.
+8. Question-level progress derived from responses and teacher review: not_started, in_progress, answered, needs_revision, complete. Teacher feedback separate; no automatic grading or hidden answer key in static metadata.
+9. Visible save state: unsaved/pending, saving, saved, retry/failure. Reload or reconnect rehydrates latest ACKed revision and retries local outbox. Never claim saved for data only in RAM.
+10. Record button on either client: acknowledge permission, select file, indicate recording to both; local cancel/error; explicit stop and completion state; only the current classroom view + voices captured by default. Never include other tabs or desktop intentionally.
+11. Reopen next day -> same workspace, previous answers/annotations/notes/chat, new session and timestamps. Session history is independent of continuing learning.
+
+## Essential UX test
+Use a synthetic 3-page PDF with choice and free-text fields. Teacher navigates p2, student types Vietnamese, draws a solution, chooses an answer; teacher sees updates, leaves anchored note and feedback. Disconnect one client during edit, reconnect, reload both and reopen next session: no duplicated strokes or lost acknowledged work. Audio and camera remain separate. Record 90-second sample: readable PDF + both voices, correct camera view, local only.
