@@ -14,6 +14,14 @@ import {
 } from "@microsoft/signalr";
 
 type Seat = { context: BrowserContext; page: Page };
+type MediaSample = {
+  local: string;
+  remote: string;
+  rttMs: number | null;
+  audioPackets: number;
+  videoWidth: number | null;
+  videoHeight: number | null;
+};
 type FixtureWindow = Window & {
   testPicker?: (mode: "hold" | "reject" | "normal") => void;
   testChoose?: () => void;
@@ -27,6 +35,7 @@ type FixtureWindow = Window & {
   testLiveInputs?: () => string[];
   testSetSignalGain?: (gain: number) => void;
   testReplayChat?: () => boolean;
+  testMediaSample?: () => Promise<MediaSample | null>;
 };
 
 function adminCredentials() {
@@ -266,10 +275,11 @@ async function seat(
   path: string,
   color: string,
   nativePermissions = false,
+  forceRelay = false,
 ): Promise<Seat> {
   const context = await browser.newContext({ baseURL });
   await context.addInitScript(
-    ({ color, nativePermissions }) => {
+    ({ color, nativePermissions, forceRelay }) => {
       const fixture = window as FixtureWindow;
       if (!nativePermissions) {
         const query = navigator.permissions.query.bind(navigator.permissions);
@@ -307,7 +317,11 @@ async function seat(
       };
       window.RTCPeerConnection = class extends NativePeer {
         constructor(configuration?: RTCConfiguration) {
-          super(configuration);
+          super(
+            forceRelay
+              ? { ...configuration, iceTransportPolicy: "relay" }
+              : configuration,
+          );
           peers.add(this);
         }
       };
@@ -336,6 +350,36 @@ async function seat(
           });
         }
         return packets;
+      };
+      fixture.testMediaSample = async () => {
+        const peer = [...peers].find(
+          ({ connectionState }) => connectionState === "connected",
+        );
+        if (!peer) return null;
+        const stats = await peer.getStats();
+        const transport = [...stats.values()].find(
+          (report) =>
+            report.type === "transport" && report.selectedCandidatePairId,
+        );
+        const pair = transport && stats.get(transport.selectedCandidatePairId);
+        if (!pair) return null;
+        const audio = [...stats.values()].find(
+          (report) => report.type === "inbound-rtp" && report.kind === "audio",
+        );
+        const video = [...stats.values()].find(
+          (report) => report.type === "inbound-rtp" && report.kind === "video",
+        );
+        return {
+          local: stats.get(pair.localCandidateId)?.candidateType ?? "unknown",
+          remote: stats.get(pair.remoteCandidateId)?.candidateType ?? "unknown",
+          rttMs:
+            typeof pair.currentRoundTripTime === "number"
+              ? Math.round(pair.currentRoundTripTime * 1000)
+              : null,
+          audioPackets: audio?.packetsReceived ?? 0,
+          videoWidth: video?.frameWidth ?? null,
+          videoHeight: video?.frameHeight ?? null,
+        };
       };
       let mode: "hold" | "reject" | "normal" = "normal";
       fixture.testPicker = (value) => {
@@ -369,7 +413,7 @@ async function seat(
         return stream;
       };
     },
-    { color, nativePermissions },
+    { color, nativePermissions, forceRelay },
   );
   const page = await context.newPage();
   await page.goto(path);
@@ -1274,6 +1318,63 @@ test("both roles transmit real WebRTC video in turn while audio keeps flowing", 
     ).toBeEnabled();
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("uses authenticated relay for both room directions when forced", async ({
+  browser,
+  baseURL,
+  admin: request,
+}) => {
+  test.skip(
+    process.env.ILW_FORCE_RELAY !== "1",
+    "Run against a test host configured with authenticated TURN.",
+  );
+  const links = await createRoom(request);
+  const teacher = await seat(
+    browser,
+    baseURL!,
+    links.teacherPath,
+    "#ef1020",
+    false,
+    true,
+  );
+  const student = await seat(
+    browser,
+    baseURL!,
+    links.studentPath,
+    "#14ef25",
+    false,
+    true,
+  );
+  const peers = [teacher, student];
+  const getSample = ({ page }: Seat) =>
+    page.evaluate(() => (window as FixtureWindow).testMediaSample!());
+  try {
+    await Promise.all(peers.map(join));
+    await connected(...peers);
+    for (const side of peers)
+      await side.page
+        .getByRole("button", { name: "Bật mic", exact: true })
+        .click();
+    await teacher.page
+      .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
+      .click();
+    await seesColor(student.page, "red");
+    for (const side of peers) {
+      await expect
+        .poll(() => getSample(side))
+        .toMatchObject({ local: "relay", remote: "relay" });
+      await expect
+        .poll(async () => (await getSample(side))?.audioPackets ?? 0)
+        .toBeGreaterThan(0);
+    }
+    console.log(
+      "Sanitized TURN samples",
+      JSON.stringify(await Promise.all(peers.map(getSample))),
+    );
+  } finally {
+    await Promise.all(peers.map(({ context }) => context.close()));
   }
 });
 

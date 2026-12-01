@@ -16,6 +16,8 @@ Either role initiates Chrome capture. Allow tab, window and entire screen. Captu
 ## P2P / TURN
 Provide STUN and coturn UDP as preferred direct/relay candidates plus TCP/TLS fallback; ICE transport policy all. Configure credential expiry/refresh and scoped temporary credentials, not permanent client secret. Direct paths prioritized by ICE; cannot promise TURN rate. Historical consumer figures are not a present VN guarantee. Measure selectedCandidatePairId from getStats, resolve both local/remote candidate types; classify relay if either is relay; distinguish call failures, transitions, % relay time. Test LAN, distinct residential networks, mobile hotspot/CGNAT and forced relay. TURN must not be open relay; logs redact identifiers/credentials. Host binding, public IP/NAT/firewall and TLS/443 coexistence verified in deployment task.
 
+The classroom workflow provides an isolated authenticated coturn instance for the browser relay test. The WebRTC fixture sets `iceTransportPolicy: "relay"` and checks the selected local and remote candidates on both browsers, inbound audio and the shared video. Run `ILW_FORCE_RELAY=1 npm test -- --grep "authenticated relay"` against a configured test host to repeat. Only candidate types, counters, RTT and video dimensions appear in test output. [Official coturn Docker documentation](https://github.com/coturn/coturn/blob/master/docker/coturn/README.md)
+
 ## Adaptive quality
 Starting defaults (targets, not measurements):
 - Audio mono Opus, speech target ~24–48 kbps codec; keep echo cancellation/noise filtering, prioritize over all optional traffic. Built-in audio baseline; optional RNNoise WASM AudioWorklet only with A/B speech quality/latency/CPU evidence; do not stack noise suppression blindly.
