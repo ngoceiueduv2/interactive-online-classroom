@@ -7,6 +7,7 @@ import {
 } from "react";
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
+import type { LessonReference } from "../document/contracts";
 import styles from "./admin.module.css";
 
 type Account = {
@@ -19,6 +20,7 @@ type Mapping = {
   workspaceId: string;
   label: string | null;
   linkEnabled: boolean;
+  document: LessonReference | null;
   createdAt: string;
   teacherName: string;
   teacherUsername: string | null;
@@ -197,6 +199,7 @@ export function Dashboard({
           label: String(values.label).trim(),
           linkEnabled: true,
           createdAt: new Date().toISOString(),
+          document: null,
         });
         setDraftSearch("");
         setSearch("");
@@ -207,6 +210,40 @@ export function Dashboard({
       setDraft(undefined);
     } catch {
       setFormError("Chưa lưu được thay đổi. Hãy thử lại.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function pinLesson(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!links || pending) return;
+    const values = new FormData(event.currentTarget);
+    const id = String(values.get("lessonId")).trim();
+    const version = Number(values.get("version"));
+    setFormError("");
+    setPending(true);
+    try {
+      const response = await send(
+        `workspaces/${links.workspaceId}/lesson`,
+        "PUT",
+        { lessonId: id, version },
+      );
+      if (response.status === 401) return expired();
+      if (response.status === 404 || response.status === 422)
+        return setFormError(
+          "Chưa tìm thấy gói PDF hợp lệ cho mã và phiên bản này.",
+        );
+      if (response.status === 409)
+        return setFormError(
+          "Lớp này đã có tài liệu. Mở lại quản lý link để xem.",
+        );
+      if (!response.ok) throw new Error();
+      setLinks(undefined);
+      setRevision(revision + 1);
+      setNotice("Đã gắn tài liệu. Tài liệu mở ở lần vào lớp tiếp theo.");
+    } catch {
+      setFormError("Chưa gắn được tài liệu. Hãy thử lại.");
     } finally {
       setPending(false);
     }
@@ -614,6 +651,47 @@ export function Dashboard({
             label="Link học sinh"
             name={links.studentName}
           />
+          {links.document ? (
+            <p>
+              {links.document.title} · v{links.document.version}
+            </p>
+          ) : (
+            <details>
+              <summary>Gắn tài liệu PDF</summary>
+              <form
+                className={styles.editor}
+                onSubmit={(event) => void pinLesson(event)}
+              >
+                <label>
+                  Mã tài liệu
+                  <input
+                    name="lessonId"
+                    defaultValue="lesson-001"
+                    maxLength={100}
+                    required
+                  />
+                </label>
+                <label>
+                  Phiên bản
+                  <input
+                    name="version"
+                    type="number"
+                    min="1"
+                    max="2147483647"
+                    defaultValue="1"
+                    required
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className={styles.primary}
+                  disabled={pending}
+                >
+                  Gắn tài liệu
+                </button>
+              </form>
+            </details>
+          )}
           {formError && (
             <p className={styles.problem} role="alert">
               {formError}

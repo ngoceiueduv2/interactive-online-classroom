@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName, bool LinkEnabled);
+internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName, bool LinkEnabled, LessonReference? Document);
 internal sealed record WorkspaceLinks(string WorkspaceId, string TeacherToken, string StudentToken);
 internal sealed record WorkspaceMapping(string WorkspaceId, string TeacherName, string? TeacherUsername,
     string StudentName, string? StudentUsername, DateTime CreatedAt, string? TeacherPath, string? StudentPath,
-    string? Label, bool LinkEnabled);
+    string? Label, bool LinkEnabled, LessonReference? Document);
 internal sealed record WorkspacePage(IReadOnlyList<WorkspaceMapping> Rows, bool HasMore);
 
 internal sealed class ClassroomStore(IConfiguration configuration, IDataProtectionProvider protection)
@@ -72,11 +72,12 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT w.workspace_id, w.teacher_name, t.username, s.display_name, a.username, w.created_at,
-                   w.teacher_invite_protected, w.student_invite_protected, w.label, w.link_enabled
+                   w.teacher_invite_protected, w.student_invite_protected, w.label, w.link_enabled, v.lesson_id, v.version, v.title
             FROM workspaces w
             JOIN students s ON s.student_id = w.student_id
             LEFT JOIN accounts t ON t.account_id = w.teacher_account_id
             LEFT JOIN accounts a ON a.student_id = w.student_id
+            LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
             WHERE (@status IS NULL OR w.link_enabled = @status)
               AND (@pattern IS NULL OR CONCAT_WS(' ', w.label, w.workspace_id, w.teacher_name, t.username, s.display_name, a.username)
                 COLLATE utf8mb4_unicode_ci LIKE @pattern ESCAPE '=')
@@ -95,7 +96,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
             rows.Add(new(workspace, reader.GetString(1), ReadOptional(reader, 2), reader.GetString(3),
                 ReadOptional(reader, 4), DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc),
                 InvitePath(workspace, "teacher", ReadOptional(reader, 6)), InvitePath(workspace, "student", ReadOptional(reader, 7)),
-                ReadOptional(reader, 8), reader.GetBoolean(9)));
+                ReadOptional(reader, 8), reader.GetBoolean(9), ReadDocument(reader, 10)));
         }
         return new(rows, rows.Count == pageSize && await reader.ReadAsync(cancellationToken));
     }
@@ -118,16 +119,21 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.workspace_id, IF(w.teacher_capability = @digest, 'teacher', 'student'), w.teacher_name, s.display_name, w.link_enabled
+            SELECT w.workspace_id, IF(w.teacher_capability = @digest, 'teacher', 'student'), w.teacher_name, s.display_name, w.link_enabled,
+                v.lesson_id, v.version, v.title
             FROM workspaces w JOIN students s ON s.student_id = w.student_id
+            LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
             WHERE w.teacher_capability = @digest OR w.student_capability = @digest
             """;
         command.Parameters.AddWithValue("@digest", Digest(token));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4))
+            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4), ReadDocument(reader, 5))
             : null;
     }
+
+    private static LessonReference? ReadDocument(MySqlDataReader row, int index) =>
+        row.IsDBNull(index) ? null : new(row.GetString(index), row.GetInt32(index + 1), row.GetString(index + 2));
 
     public async Task<long?> JoinAsync(string workspace, string session, string participant, string role,
         bool newSession, bool resumed, bool bothPresent, CancellationToken cancellationToken)

@@ -7,6 +7,7 @@ import {
 import { Peer, screenFrameRate, type Signal } from "../media/Peer";
 import { AudioActivity } from "../media/AudioActivity";
 import { ChatThread } from "../chat/ChatThread";
+import type { LessonReference } from "../document/contracts";
 import {
   LocalRecorder,
   type RecordingPermission,
@@ -37,6 +38,7 @@ type JoinResult = {
   teacherName: string;
   studentName: string;
   state: RoomState;
+  document?: LessonReference | null;
 };
 export type View = {
   phase: "idle" | "joining" | "joined" | "reconnecting" | "leaving";
@@ -48,6 +50,7 @@ export type View = {
   remoteAudio?: MediaStream;
   muted: boolean;
   videoPaused: boolean;
+  constrained: boolean;
   picking: boolean;
   notice: RoomNotice;
   inputs: Record<InputKind, InputChoice>;
@@ -58,6 +61,7 @@ const idle: View = {
   media: "new",
   muted: true,
   videoPaused: false,
+  constrained: false,
   picking: false,
   notice: "",
   inputs: { mic: defaultInput, camera: defaultInput },
@@ -524,6 +528,7 @@ export class Classroom {
         remote: (track) => this.attachRemote(track, epoch),
         status: (media) => this.setMediaState(media, epoch),
         paused: (videoPaused) => this.update({ videoPaused }),
+        constrained: (constrained) => this.update({ constrained }),
         error: () => {
           if (this.peer === peer) this.scheduleRestart(epoch);
         },
@@ -615,6 +620,7 @@ export class Classroom {
       remoteVideo: undefined,
       remoteAudio: undefined,
       videoPaused: false,
+      constrained: false,
     });
   }
 

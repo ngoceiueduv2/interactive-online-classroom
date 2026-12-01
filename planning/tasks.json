@@ -437,10 +437,10 @@
       "title": "Single-page PDF renderer, prefetch and cache",
       "gate": "G2",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-002",
-        "ILW-010"
+        "ILW-003"
       ],
       "requirements": [
         "FR-02"
@@ -457,6 +457,9 @@
       ],
       "verification": [
         "Unit LRU/abort tests; browser network assertions; 100 page jumps/zoom; measure actual switch times"
+      ],
+      "evidence": [
+        "reports/010-pdf-reader.md"
       ]
     },
     {

@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.StaticFiles;
 using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -87,7 +88,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapStaticAssets();
-app.UseStaticFiles();
+var staticTypes = new FileExtensionContentTypeProvider();
+foreach (var extension in new[] { ".bcmap", ".pfb", ".icc" })
+    staticTypes.Mappings[extension] = "application/octet-stream";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticTypes });
 
 if (app.Environment.IsDevelopment())
 {

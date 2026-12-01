@@ -1,5 +1,12 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Admin } from "./features/admin/Admin";
 import { ChatPanel } from "./features/chat/ChatPanel";
 import { RecordingPanel } from "./features/recording/RecordingPanel";
@@ -15,6 +22,7 @@ import {
 import { AudioMeter } from "./features/media/AudioMeter";
 import { DeviceControl } from "./features/media/DeviceControl";
 import styles from "./classroom.module.css";
+const LessonReader = lazy(() => import("./features/document/LessonReader"));
 
 function rememberInvitation() {
   const invitation = location.hash.slice(1);
@@ -73,6 +81,7 @@ function Media({
 function Room({ classroom }: { classroom: Classroom }) {
   const view = useSyncExternalStore(classroom.subscribe, classroom.snapshot);
   const [language, setLanguage] = useState(readRoomLanguage);
+  const [showDocument, setShowDocument] = useState(true);
   const text = roomText[language];
   const notice = describeRoomNotice(view.notice, text);
   const room = view.room;
@@ -135,6 +144,8 @@ function Room({ classroom }: { classroom: Classroom }) {
   const mineSharing = owner === room.role;
   const peerSharing = !!owner && !mineSharing;
   const sharing = view.phase === "joined" && !!owner;
+  const reading = !!room.document && showDocument && !sharing;
+  const documentLabel = language === "vi" ? "Tài liệu" : "Document";
   const stage = mineSharing ? view.screen : view.remoteVideo;
   const connected =
     view.phase === "joined" && peerOnline && view.media === "connected";
@@ -150,18 +161,36 @@ function Room({ classroom }: { classroom: Classroom }) {
   return (
     <main className={styles.room} aria-label={text.title}>
       <div className={styles.stageFrame}>
-        <section className={styles.stage} aria-label={text.screen}>
+        <section
+          className={styles.stage}
+          aria-label={reading ? documentLabel : text.screen}
+        >
+          {room.document && (
+            <Suspense
+              fallback={
+                reading ? <div role="status">{documentLabel}…</div> : null
+              }
+            >
+              <LessonReader
+                key={room.workspaceId}
+                lesson={room.document}
+                language={language}
+                active={reading}
+                canPrefetch={view.phase === "joined" && !view.constrained}
+              />
+            </Suspense>
+          )}
           {sharing && stage ? (
             <Media
               key={mineSharing ? "local-share" : "remote-share"}
               stream={stage}
               muted
             />
-          ) : (
+          ) : !reading ? (
             <div className={styles.empty}>
               <h2>{sharing ? text.openingScreen : text.screen}</h2>
             </div>
-          )}
+          ) : null}
           {sharing && (
             <div className={styles.badge}>
               {mineSharing ? text.myShare : text.otherShare(other)}
@@ -175,6 +204,16 @@ function Room({ classroom }: { classroom: Classroom }) {
           </p>
         )}
         <nav className={styles.toolbar} aria-label={text.controls}>
+          {room.document && (
+            <button
+              type="button"
+              aria-pressed={reading}
+              disabled={sharing}
+              onClick={() => setShowDocument(!showDocument)}
+            >
+              {documentLabel}
+            </button>
+          )}
           <DeviceControl
             kind="mic"
             text={text}

@@ -19,6 +19,8 @@ Implement local recording before PDF workflows. Follow with the compact chat and
 
 Admin usability work starts with search, named classes, admission status and direct access to history. Keep class and profile creation available in context. Follow with report preview and export verification, then continue with the G2 document package. Pilot checklists for admin and the classroom are in [learning UX](learning-ux.md).
 
+The PDF reader depends on the served lesson package and the stored classroom binding. Its prefetch uses the media controller already exercised in the coturn latency test. Physical-device and independent-network qualification remains part of ILW-009/010/015 and the release gate. [Media evidence](../reports/009-media-verification.md)
+
 ## First handoff to coding agents
 Start with ILW-001, then follow the G1 dependency chain. If host context is unavailable, use disposable local infrastructure and keep deployment blocked. Requirements trace through the [product requirements](product.md).
 

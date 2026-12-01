@@ -771,6 +771,171 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
   }
 });
 
+test("opens a pinned PDF, retains a readable page on failure and bounds canvas memory", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const bound = await admin.put(
+    `/api/v1/workspaces/${links.workspaceId}/lesson`,
+    {
+      data: { lessonId: "lesson-001", version: 1 },
+    },
+  );
+  expect(bound.status()).toBe(204);
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1280, height: 770 },
+    deviceScaleFactor: 2,
+  });
+  const assets: string[] = [];
+  let failNext = true;
+  let failures = 0;
+  await context.route("**/lessons/lesson-001/v1/*", async (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    assets.push(file);
+    if (failNext && file === "page-002.pdf") {
+      failures++;
+      return route.fulfill({ status: 503 });
+    }
+    await route.continue();
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(links.studentPath);
+    expect(assets).toHaveLength(0);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Performance.enable");
+    const startMetrics = new Map(
+      (await cdp.send("Performance.getMetrics")).metrics.map(
+        ({ name, value }) => [name, value],
+      ),
+    );
+    await join({ context, page });
+    const first = page.locator("[data-pdf-page=p001]");
+    await expect(first).toBeVisible({ timeout: 15_000 });
+    await expect(first.locator("canvas")).toHaveCount(1);
+    const pageSelect = page.getByRole("combobox", { name: "Trang PDF" });
+    await pageSelect.selectOption("1");
+    await expect(page.getByRole("alert")).toContainText(
+      "Chưa mở được trang PDF",
+    );
+    await expect(first).toBeVisible();
+    failNext = false;
+    await page.getByRole("button", { name: "Thử lại" }).click();
+    await expect(page.locator("[data-pdf-page=p002]")).toBeVisible();
+    await pageSelect.selectOption("2");
+    await expect(page.locator("[data-pdf-page=p003]")).toBeVisible();
+    expect(new Set(assets).size).toBe(7);
+    const warmRequests = assets.length;
+    expect(warmRequests).toBeLessThanOrEqual(7 + failures * 2);
+    const timings = [];
+    for (let step = 0; step < 100; step++) {
+      const next = step % 3;
+      if (step % 25 === 0)
+        await page
+          .getByRole("combobox", { name: "Thu phóng" })
+          .selectOption(["2", "0.5", "1.5", "1"][step / 25]);
+      const started = performance.now();
+      await pageSelect.selectOption(String(next));
+      await expect(
+        page.locator(`[data-pdf-page=p00${next + 1}]`),
+      ).toBeVisible();
+      const pixels = await page
+        .locator("[data-pdf-page] canvas")
+        .evaluate((node: HTMLCanvasElement) => node.width * node.height);
+      expect(pixels).toBeLessThanOrEqual(4_000_000);
+      if (step % 25 > 2) timings.push(performance.now() - started);
+    }
+    timings.sort((a, b) => a - b);
+    const endMetrics = new Map(
+      (await cdp.send("Performance.getMetrics")).metrics.map(
+        ({ name, value }) => [name, value],
+      ),
+    );
+    expect(assets.length).toBe(warmRequests);
+    console.log(
+      "PDF page-switch p95 (ms)",
+      Math.round(timings[Math.ceil(timings.length * 0.95) - 1]),
+      "asset requests",
+      assets.length,
+      "main-thread task seconds",
+      (
+        (endMetrics.get("TaskDuration") ?? 0) -
+        (startMetrics.get("TaskDuration") ?? 0)
+      ).toFixed(2),
+      "final JS heap MiB",
+      ((endMetrics.get("JSHeapUsedSize") ?? 0) / 1024 ** 2).toFixed(1),
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test("prefetches only two pages and cancels them when the reader is hidden", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const root = "/lessons/lesson-001/v1";
+  const actual = await (await admin.get(root + "/manifest.json")).json();
+  const extraPages = [4, 5].map((i) => ({
+    id: "p00" + i,
+    pdf: `page-00${i}.pdf`,
+    metadata: `page-00${i}.json`,
+  }));
+  const context = await browser.newContext({ baseURL });
+  const requests: string[] = [];
+  const canceled: string[] = [];
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await context.route("**/lessons/lesson-001/v1/*", async (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    requests.push(file);
+    if (file === "manifest.json")
+      return route.fulfill({
+        json: { ...actual, pages: [...actual.pages, ...extraPages] },
+      });
+    if (file === "page-002.pdf" || file === "page-003.pdf") await gate;
+    await route.continue().catch(() => undefined);
+  });
+  const page = await context.newPage();
+  page.on("requestfailed", (request) =>
+    canceled.push(new URL(request.url()).pathname),
+  );
+  try {
+    await page.goto(links.studentPath);
+    await join({ context, page });
+    await expect(page.locator("[data-pdf-page=p001]")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect
+      .poll(() => requests)
+      .toEqual(expect.arrayContaining(["page-002.pdf", "page-003.pdf"]));
+    expect(requests.filter((file) => /page-00[45]/.test(file))).toEqual([]);
+    await page.getByRole("button", { name: "Tài liệu", exact: true }).click();
+    await expect
+      .poll(
+        () => canceled.filter((path) => /page-00[23]\.pdf$/.test(path)).length,
+      )
+      .toBe(2);
+  } finally {
+    release();
+    await context.close();
+  }
+});
+
 test("pins one lesson and persists separate, revisioned learning objects", async ({
   baseURL,
   request: anonymous,

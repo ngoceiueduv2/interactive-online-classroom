@@ -1,0 +1,139 @@
+export type LessonReference = {
+  id: string;
+  version: number;
+  title: string;
+  manifestPath: string;
+};
+
+export type Rect = { x: number; y: number; width: number; height: number };
+type FieldBase = { id: string; questionId: string };
+export type Field =
+  | (FieldBase & {
+      type: "text" | "number";
+      region: Rect;
+      maxLength: number;
+      multiline?: boolean;
+    })
+  | (FieldBase & { type: "ink"; region: Rect })
+  | (FieldBase & {
+      type: "single-choice" | "multiple-choice";
+      options: { id: string; region: Rect }[];
+    });
+export type PageMetadata = {
+  schemaVersion: 1;
+  lessonId: string;
+  version: number;
+  pageId: string;
+  fields: Field[];
+};
+
+export type PageFiles = { id: string; pdf: string; metadata: string };
+export type Manifest = {
+  schemaVersion: 1;
+  lessonId: string;
+  version: number;
+  title: string;
+  pages: PageFiles[];
+};
+
+export const safeId = (id: unknown): id is string =>
+  typeof id === "string" && /^[a-z0-9][a-z0-9_.-]{0,99}$/i.test(id);
+
+export async function getManifest(
+  lesson: LessonReference,
+  signal: AbortSignal,
+): Promise<Manifest> {
+  if (
+    !safeId(lesson.id) ||
+    !Number.isSafeInteger(lesson.version) ||
+    lesson.manifestPath !==
+      `/lessons/${lesson.id}/v${lesson.version}/manifest.json`
+  )
+    throw new Error("Invalid lesson reference");
+  const reply = await fetch(lesson.manifestPath, { signal });
+  if (!reply.ok) throw new Error("Lesson unavailable");
+  const manifest = (await reply.json()) as Manifest;
+  if (
+    manifest.schemaVersion !== 1 ||
+    manifest.lessonId !== lesson.id ||
+    manifest.version !== lesson.version ||
+    !Array.isArray(manifest.pages) ||
+    !manifest.pages.length ||
+    manifest.pages.some(
+      (page) =>
+        !page ||
+        !safeId(page.id) ||
+        !/^[a-z0-9][a-z0-9_-]*\.pdf$/i.test(page.pdf) ||
+        !/^[a-z0-9][a-z0-9_-]*\.json$/i.test(page.metadata),
+    ) ||
+    new Set(manifest.pages.map((page) => page.id)).size !==
+      manifest.pages.length
+  )
+    throw new Error("Invalid lesson manifest");
+  return manifest;
+}
+
+export function readMetadata(
+  value: unknown,
+  manifest: Manifest,
+  page: PageFiles,
+): PageMetadata {
+  const metadata = value as Partial<PageMetadata> | null;
+  if (
+    !metadata ||
+    metadata.schemaVersion !== 1 ||
+    metadata.lessonId !== manifest.lessonId ||
+    metadata.version !== manifest.version ||
+    metadata.pageId !== page.id ||
+    !Array.isArray(metadata.fields) ||
+    metadata.fields.some(
+      (field) =>
+        !field ||
+        !safeId(field.id) ||
+        !safeId(field.questionId) ||
+        !validField(field),
+    )
+  )
+    throw new Error("Invalid page metadata");
+  return metadata as PageMetadata;
+}
+
+function validField(field: Field) {
+  switch (field.type) {
+    case "number":
+    case "text":
+      return (
+        validRect(field.region) &&
+        Number.isInteger(field.maxLength) &&
+        field.maxLength > 0 &&
+        field.maxLength <= 2048
+      );
+    case "ink":
+      return validRect(field.region);
+    case "single-choice":
+    case "multiple-choice":
+      return (
+        Array.isArray(field.options) &&
+        field.options.length >= 2 &&
+        field.options.every(
+          (option) => option && safeId(option.id) && validRect(option.region),
+        )
+      );
+    default:
+      return false;
+  }
+}
+
+function validRect(value: Rect) {
+  if (!value) return false;
+  const { x, y, width, height } = value;
+  return (
+    [x, y, width, height].every(Number.isFinite) &&
+    x >= 0 &&
+    y >= 0 &&
+    width > 0 &&
+    height > 0 &&
+    x + width <= 1.000000001 &&
+    y + height <= 1.000000001
+  );
+}

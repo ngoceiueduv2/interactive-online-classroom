@@ -13,6 +13,7 @@ type PeerEvents = {
   remote: (track: MediaStreamTrack) => void;
   status: (state: RTCPeerConnectionState) => void;
   paused: (paused: boolean) => void;
+  constrained: (constrained: boolean) => void;
   error: () => void;
 };
 
@@ -213,6 +214,7 @@ export class Peer {
     } else {
       return;
     }
+    this.events.constrained(this.quality > 0);
     await this.enqueue(() => this.applyVideo());
   }
 }

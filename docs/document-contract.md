@@ -7,6 +7,8 @@ Serve each immutable lesson version by a path such as /lessons/{lessonId}/v{vers
 
 The app bundles the synthetic `lesson-001/v1` package. A deployment may point `Content__Root` to a dedicated directory containing validated lesson/version folders. The endpoint only serves JSON and PDF from those folders and rejects linked descendants. GET and HEAD support ETags. PDF responses support byte ranges. Validate packages before publishing and add a new folder for every changed version.
 
+The document reader is loaded only for classrooms with a pinned version. A workspace can pin an existing version from **Quản lý link** using its package identifier and version number. The initial view fits one page. The screen-share stage takes precedence while a share is active. The reader retains the prior visible page until the new page renders. At most two later file pairs may be in flight as prefetch, with a three-pair byte cache and a rendered canvas budget of eight million pixels across three entries. Disable prefetch on signal reconnect, while sharing, and as soon as the media controller reduces bitrate or frame rate.
+
 ## Field registry
 | kind | metadata | value on server |
 |---|---|---|

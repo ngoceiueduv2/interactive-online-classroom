@@ -5,7 +5,7 @@ internal sealed record RoomState(string SessionId, long Revision, long MediaEpoc
     string? ShareOwner, IReadOnlyList<RecordingPermission> Recordings);
 internal sealed record RecordingPermission(Guid Id, string Role, string Status);
 internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role);
-internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State);
+internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State, LessonReference? Document);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
@@ -57,7 +57,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
             await PublishAsync(room, connection);
-            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot());
+            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), member.Document);
         }
         finally { gate.Release(); }
     }

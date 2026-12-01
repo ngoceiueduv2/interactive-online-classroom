@@ -1,0 +1,85 @@
+.reader {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #edf1f7;
+  color: #172942;
+  overflow: hidden;
+  padding-bottom: 3rem;
+}
+.reader[hidden] {
+  display: none;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.32rem 0.65rem;
+  padding: 0.28rem 0.55rem;
+  background: white;
+  border-bottom: 1px solid #d7e1ee;
+  font-size: 0.8rem;
+}
+.controls strong {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.24rem;
+}
+.controls button,
+.controls select {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #bdc9d8;
+  border-radius: 0.33rem;
+  background: white;
+  padding: 0.18rem 0.42rem;
+  min-height: 1.75rem;
+}
+.controls button[aria-pressed="true"] {
+  background: #e6eeff;
+  border-color: #7994d4;
+}
+.scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+}
+.paper {
+  position: relative;
+  margin-inline: auto;
+  background: white;
+  box-shadow: 0 1px 4px #25365a45;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+.canvas canvas {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.feedback {
+  position: sticky;
+  bottom: 0;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.35rem auto;
+  padding: 0.22rem 0.5rem;
+  border-radius: 0.33rem;
+  background: white;
+  box-shadow: 0 1px 4px #25365a45;
+  font-size: 0.8rem;
+}
+.feedback button {
+  padding: 0.14rem 0.32rem;
+}
