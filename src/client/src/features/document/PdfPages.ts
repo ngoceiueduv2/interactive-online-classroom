@@ -1,16 +1,9 @@
-import {
-  getDocument,
-  GlobalWorkerOptions,
-  PDFWorker,
-  type PDFDocumentLoadingTask,
-  type RenderTask,
-} from "pdfjs-dist";
+import type { PDFWorker, PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { readMetadata, type Manifest, type PageMetadata } from "./contracts";
 
 const maxPixels = 8_000_000;
 const maxPageBytes = 16 * 1024 * 1024;
-GlobalWorkerOptions.workerSrc = workerUrl;
 
 type PageData = { bytes: ArrayBuffer; metadata: PageMetadata };
 type Transfer = {
@@ -28,7 +21,7 @@ export type Frame = {
 };
 
 export class PdfPages {
-  private readonly worker = new PDFWorker();
+  private worker?: PDFWorker;
   private readonly transfers = new Map<number, Transfer>();
   private readonly frames = new Map<string, Frame>();
   private work: Promise<unknown> = Promise.resolve();
@@ -81,7 +74,11 @@ export class PdfPages {
         return hit;
       }
       const data = await this.download(index, "high");
+      const { getDocument, GlobalWorkerOptions, PDFWorker } =
+        await import("pdfjs-dist");
       if (generation !== this.generation || this.closed) return;
+      GlobalWorkerOptions.workerSrc = workerUrl;
+      this.worker ??= new PDFWorker();
       const loading = getDocument({
         data: data.bytes.slice(0),
         worker: this.worker,
@@ -111,6 +108,7 @@ export class PdfPages {
         canvas.width = Math.max(1, Math.floor(viewport.width * dpr));
         canvas.height = Math.max(1, Math.floor(viewport.height * dpr));
         canvas.setAttribute("aria-hidden", "true");
+        canvas.setAttribute("data-pdf-canvas", "");
         this.trim(canvas.width * canvas.height);
         this.painting = page.render({
           canvas,
@@ -168,7 +166,7 @@ export class PdfPages {
     for (const frame of this.frames.values())
       frame.canvas.width = frame.canvas.height = 0;
     this.frames.clear();
-    void this.work.finally(() => this.worker.destroy());
+    void this.work.finally(() => this.worker?.destroy());
   }
 
   private trim(incoming: number) {

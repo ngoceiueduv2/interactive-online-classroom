@@ -1,0 +1,88 @@
+.sheet,
+.vectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sheet[data-editable="true"] :is(input, textarea, label) {
+  pointer-events: auto;
+}
+.vectors:not([data-tool="select"]) {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+  z-index: 2;
+}
+.vectors[data-tool="erase"] {
+  cursor: cell;
+}
+.vectors canvas {
+  pointer-events: none;
+}
+.input,
+.ink,
+.option,
+.annotation {
+  position: absolute;
+}
+.input {
+  display: block;
+  margin: 0;
+  padding: 0.18rem 0.32rem;
+  border: 1px solid transparent;
+  border-radius: 0.27rem;
+  background: #e7eff970;
+  font-size: 0.88rem;
+  color: #152957;
+  resize: none;
+}
+.input:focus {
+  background: #f6f9ff;
+}
+.input[aria-invalid="true"] {
+  border-color: #a42e28;
+}
+.option {
+  display: grid;
+  place-items: center;
+}
+.option input {
+  margin: 0;
+  width: min(70%, 1.15rem);
+  height: min(70%, 1.15rem);
+  accent-color: #3653a2;
+}
+.ink {
+  border: 1px dashed #536a9a64;
+}
+.tools,
+.saves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.18rem;
+  align-items: center;
+}
+.saves {
+  color: #425571;
+  font-size: 0.73rem;
+}
+.annotation {
+  z-index: 3;
+  pointer-events: auto;
+  min-width: 8rem;
+  min-height: 5rem;
+  padding: 0.28rem;
+  background: #fff;
+  box-shadow: 0 2px 12px #16284a45;
+}
+.annotation textarea {
+  display: block;
+  width: 100%;
+  height: 66%;
+  font: inherit;
+  font-size: 0.82rem;
+}
+.annotation button {
+  padding: 0.15rem 0.3rem;
+  font-size: 0.72rem;
+}

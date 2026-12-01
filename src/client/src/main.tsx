@@ -22,7 +22,9 @@ import {
 import { AudioMeter } from "./features/media/AudioMeter";
 import { DeviceControl } from "./features/media/DeviceControl";
 import styles from "./classroom.module.css";
-const LessonReader = lazy(() => import("./features/document/LessonReader"));
+const LearningDocument = lazy(
+  () => import("./features/document/LearningDocument"),
+);
 
 function rememberInvitation() {
   const invitation = location.hash.slice(1);
@@ -171,9 +173,11 @@ function Room({ classroom }: { classroom: Classroom }) {
                 reading ? <div role="status">{documentLabel}…</div> : null
               }
             >
-              <LessonReader
+              <LearningDocument
                 key={room.workspaceId}
                 lesson={room.document}
+                workspace={classroom.learning}
+                role={room.role}
                 language={language}
                 active={reading}
                 canPrefetch={view.phase === "joined" && !view.constrained}

@@ -8,6 +8,7 @@ import { Peer, screenFrameRate, type Signal } from "../media/Peer";
 import { AudioActivity } from "../media/AudioActivity";
 import { ChatThread } from "../chat/ChatThread";
 import type { LessonReference } from "../document/contracts";
+import { LearningWorkspace } from "../document/LearningWorkspace";
 import {
   LocalRecorder,
   type RecordingPermission,
@@ -79,6 +80,7 @@ export class Classroom {
     .configureLogging(LogLevel.None)
     .build();
   readonly chat = new ChatThread(this.hub);
+  readonly learning = new LearningWorkspace(this.hub);
   readonly recording = new LocalRecorder(this.hub, () => [
     this.mic,
     this.view.remoteAudio?.getAudioTracks()[0] ?? null,
@@ -108,6 +110,7 @@ export class Classroom {
     this.hub.onreconnecting(() => {
       if (this.view.phase === "idle" || this.view.phase === "leaving") return;
       this.chat.disconnect();
+      this.learning.disconnect();
       this.recording.disconnect();
       if (this.peer && this.view.media === "connected")
         this.stopSendingScreen();
@@ -444,6 +447,8 @@ export class Classroom {
         : room.state,
     );
     void this.chat.connect(room.workspaceId, room.role);
+    if (room.document)
+      this.learning.attach(room.workspaceId, room.state.sessionId, room.role);
   }
 
   private async rejoin() {
@@ -627,6 +632,7 @@ export class Classroom {
   private reset(notice: RoomNotice, phase: "idle" | "leaving" = "idle") {
     this.generation++;
     this.chat.reset();
+    this.learning.reset();
     this.recording.disconnect();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(

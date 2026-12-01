@@ -1,0 +1,443 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import LessonReader from "./LessonReader";
+import type { Frame } from "./PdfPages";
+import type { LessonReference, Manifest } from "./contracts";
+import {
+  latestDraft,
+  type AnswerValue,
+  type Point,
+  type Role,
+  type Stroke,
+} from "./learningTypes";
+import type { LearningWorkspace } from "./LearningWorkspace";
+import { AnswerField, placement } from "./AnswerFields";
+import {
+  VectorLayer,
+  lineStyle,
+  type DisplayStroke,
+  type Tool,
+} from "./VectorLayer";
+import styles from "./workbench.module.css";
+
+const words = {
+  vi: {
+    select: "Chọn / trả lời",
+    pen: "Bút",
+    highlight: "Tô sáng",
+    text: "Văn bản",
+    erase: "Tẩy",
+    undo: "Hoàn tác",
+    redo: "Làm lại",
+    saved: "Đã lưu",
+    saving: "Đang lưu…",
+    local: "Chờ gửi",
+    offline: "Đang ngoại tuyến",
+    conflict: "Bản lưu đã thay đổi",
+    retry: "Gửi lại",
+    keep: "Giữ bản của tôi",
+    useRemote: "Dùng bản đã lưu",
+    storage: "Chưa lưu được trên thiết bị",
+    readError: "Chưa tải được bài làm",
+    add: "Thêm chữ",
+    cancel: "Hủy",
+    annotation: "Chữ trên PDF",
+  },
+  en: {
+    select: "Select / answer",
+    pen: "Pen",
+    highlight: "Highlight",
+    text: "Text",
+    erase: "Erase",
+    undo: "Undo",
+    redo: "Redo",
+    saved: "Saved",
+    saving: "Saving…",
+    local: "Waiting to send",
+    offline: "Offline",
+    conflict: "The saved version changed",
+    retry: "Retry",
+    keep: "Keep my edit",
+    useRemote: "Use saved version",
+    storage: "Could not save on this device",
+    readError: "Could not load saved work",
+    add: "Add text",
+    cancel: "Cancel",
+    annotation: "Text on the PDF",
+  },
+} as const;
+type Language = keyof typeof words;
+type History = { stroke: Stroke; removed: boolean };
+type Props = {
+  workspace: LearningWorkspace;
+  lesson: LessonReference;
+  role: Role;
+  language: Language;
+  active: boolean;
+  canPrefetch: boolean;
+  pageId?: string;
+  onPage?: (page: string) => void;
+  onFocus?: (page: string, question: string | null) => void;
+  onPreview?: (
+    page: string,
+    kind: "pen" | "highlight",
+    points: Point[],
+  ) => void;
+  remoteStroke?: Stroke;
+  extra?: (manifest: Manifest) => React.ReactNode;
+};
+
+export default function LearningDocument(props: Props) {
+  const {
+    workspace,
+    lesson,
+    role,
+    language,
+    active,
+    canPrefetch,
+    pageId,
+    onPage,
+    onFocus,
+    onPreview,
+    remoteStroke,
+    extra,
+  } = props;
+  const labels = words[language];
+  const page = useSyncExternalStore(workspace.subscribe, workspace.snapshot);
+  const [tool, setTool] = useState<Tool>("select");
+  const [undo, setUndo] = useState<History[]>([]);
+  const [redo, setRedo] = useState<History[]>([]);
+  const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
+  const retry = page.drafts.some((draft) => draft.issue === "retry");
+  const queued = page.drafts.length > 0;
+  const onThisPage = (entry: History) => entry.stroke.pageId === page.page;
+
+  function put(stroke: Stroke) {
+    workspace.submit(
+      { kind: "annotation.upsert", payload: stroke },
+      "annotations/" + stroke.annotationId,
+      stroke.pageId,
+    );
+  }
+  function remove(stroke: Stroke) {
+    workspace.submit(
+      {
+        kind: "annotation.delete",
+        payload: { annotationId: stroke.annotationId },
+      },
+      "annotations/" + stroke.annotationId,
+      stroke.pageId,
+    );
+  }
+  function record(stroke: Stroke, removed: boolean) {
+    if (removed) remove(stroke);
+    else put(stroke);
+    setUndo((history) => [...history.slice(-39), { stroke, removed }]);
+    setRedo([]);
+  }
+  function rewind(backward: boolean) {
+    const history = backward ? undo : redo;
+    const index = history.findLastIndex(onThisPage);
+    const previous = history[index];
+    if (!previous) return;
+    const removed = !previous.removed;
+    const stroke = removed
+      ? previous.stroke
+      : { ...previous.stroke, annotationId: crypto.randomUUID() };
+    if (removed) remove(stroke);
+    else put(stroke);
+    if (backward) {
+      setUndo(undo.filter((_, i) => i !== index));
+      setRedo([...redo, { stroke, removed }]);
+    } else {
+      setRedo(redo.filter((_, i) => i !== index));
+      setUndo([...undo, { stroke, removed }]);
+    }
+  }
+
+  return (
+    <LessonReader
+      lesson={lesson}
+      language={language}
+      active={active}
+      canPrefetch={canPrefetch}
+      pageId={pageId}
+      onPage={onPage}
+      tools={(manifest) => (
+        <>
+          <div
+            className={styles.tools}
+            aria-label={language === "vi" ? "Công cụ PDF" : "PDF tools"}
+          >
+            {(["select", "pen", "highlight", "text", "erase"] as const).map(
+              (mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={tool === mode}
+                  onClick={() => setTool(mode)}
+                  disabled={!page.ready}
+                >
+                  {labels[mode]}
+                </button>
+              ),
+            )}
+            <button
+              type="button"
+              disabled={!undo.some(onThisPage) || queued}
+              onClick={() => rewind(true)}
+            >
+              {labels.undo}
+            </button>
+            <button
+              type="button"
+              disabled={!redo.some(onThisPage) || queued}
+              onClick={() => rewind(false)}
+            >
+              {labels.redo}
+            </button>
+          </div>
+          <div className={styles.saves} role="status">
+            {page.storageError
+              ? labels.storage
+              : page.error
+                ? labels.readError
+                : conflicts.length
+                  ? labels.conflict
+                  : !page.online
+                    ? queued
+                      ? labels.local
+                      : labels.offline
+                    : queued
+                      ? retry
+                        ? labels.local
+                        : labels.saving
+                      : page.ready
+                        ? labels.saved
+                        : ""}
+            {retry && (
+              <button type="button" onClick={() => workspace.retry()}>
+                {labels.retry}
+              </button>
+            )}
+            {page.error && (
+              <button type="button" onClick={() => void workspace.refresh()}>
+                {labels.retry}
+              </button>
+            )}
+            {conflicts.map((draft) => (
+              <span key={draft.id}>
+                <button
+                  type="button"
+                  onClick={() => workspace.resolveConflict(draft.target, true)}
+                >
+                  {labels.keep}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => workspace.resolveConflict(draft.target, false)}
+                >
+                  {labels.useRemote}
+                </button>
+              </span>
+            ))}
+          </div>
+          {extra?.(manifest)}
+        </>
+      )}
+      overlay={(frame) => (
+        <PageWorkbench
+          key={frame.metadata.pageId}
+          frame={frame}
+          workspace={workspace}
+          state={page}
+          role={role}
+          language={language}
+          tool={tool}
+          record={record}
+          focus={onFocus}
+          onPreview={onPreview}
+          remoteStroke={remoteStroke}
+        />
+      )}
+    />
+  );
+}
+
+function PageWorkbench({
+  frame,
+  workspace,
+  state,
+  role,
+  language,
+  tool,
+  record,
+  focus,
+  onPreview,
+  remoteStroke,
+}: {
+  frame: Frame;
+  workspace: LearningWorkspace;
+  state: ReturnType<LearningWorkspace["snapshot"]>;
+  role: Role;
+  language: Language;
+  tool: Tool;
+  record: (stroke: Stroke, removed: boolean) => void;
+  focus?: Props["onFocus"];
+  onPreview?: Props["onPreview"];
+  remoteStroke?: Stroke;
+}) {
+  const labels = words[language];
+  const { pageId, fields } = frame.metadata;
+  const [writing, setWriting] = useState<Point>();
+  const valid = state.page === pageId && state.ready;
+  useEffect(() => workspace.showPage(pageId), [pageId, workspace]);
+  const objects = state.page === pageId ? state.objects : [];
+  const drafts = state.drafts.filter((draft) => draft.page === pageId);
+  const strokeMap = new Map<string, DisplayStroke>();
+  for (const value of objects)
+    if (value.kind === "annotations") {
+      strokeMap.set(value.id, {
+        stroke: value.payload,
+        mine: value.authorRole === role,
+      });
+    }
+  for (const draft of drafts) {
+    if (latestDraft(drafts, draft.target) !== draft) continue;
+    if (draft.change.kind === "annotation.upsert")
+      strokeMap.set(draft.change.payload.annotationId, {
+        stroke: draft.change.payload,
+        mine: true,
+      });
+    if (draft.change.kind === "annotation.delete")
+      strokeMap.delete(draft.change.payload.annotationId);
+  }
+  const strokes = [...strokeMap.values()];
+  if (remoteStroke?.pageId === pageId)
+    strokes.push({ stroke: remoteStroke, mine: false });
+  const ink = fields.filter((field) => field.type === "ink");
+  const hitInk = (point: Point) =>
+    ink.find(
+      ({ region }) =>
+        point.x >= region.x &&
+        point.x <= region.x + region.width &&
+        point.y >= region.y &&
+        point.y <= region.y + region.height,
+    );
+  return (
+    <div className={styles.sheet} data-editable={valid && tool === "select"}>
+      {fields.map((field) => {
+        const target = "responses/" + field.id;
+        const optimistic = latestDraft(drafts, target)?.change;
+        const stored = objects.find(
+          (value) => value.kind === "responses" && value.id === field.id,
+        );
+        const value: AnswerValue =
+          optimistic?.kind === "response.upsert"
+            ? optimistic.payload.value
+            : stored?.kind === "responses"
+              ? stored.payload.value
+              : null;
+        return (
+          <AnswerField
+            key={field.id}
+            field={field}
+            value={value}
+            language={language}
+            writable={valid && role === "student" && !state.storageError}
+            focus={() => focus?.(pageId, field.questionId)}
+            submit={(value, debounce) => {
+              if (
+                stored?.kind === "responses" &&
+                JSON.stringify(value) ===
+                  JSON.stringify(stored.payload.value) &&
+                !optimistic
+              )
+                return;
+              workspace.submit(
+                {
+                  kind: "response.upsert",
+                  payload: { fieldId: field.id, value },
+                },
+                target,
+                pageId,
+                undefined,
+                debounce,
+              );
+            }}
+          />
+        );
+      })}
+      <VectorLayer
+        width={frame.width}
+        height={frame.height}
+        tool={valid ? tool : "select"}
+        strokes={strokes}
+        commit={(points, kind) =>
+          record(
+            {
+              annotationId: crypto.randomUUID(),
+              pageId,
+              fieldId: hitInk(points[0])?.id,
+              kind,
+              points,
+              style: lineStyle(kind),
+            },
+            false,
+          )
+        }
+        erase={(stroke) => record(stroke, true)}
+        openText={setWriting}
+        preview={(points, kind) => onPreview?.(pageId, kind, points)}
+      />
+      {writing && (
+        <form
+          className={styles.annotation}
+          style={placement({
+            x: Math.min(writing.x, 0.58),
+            y: Math.min(writing.y, 0.8),
+            width: 0.42,
+            height: 0.2,
+          })}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const content = String(
+              new FormData(event.currentTarget).get("text"),
+            ).trim();
+            if (content)
+              record(
+                {
+                  annotationId: crypto.randomUUID(),
+                  pageId,
+                  kind: "text",
+                  text: content,
+                  region: {
+                    x: Math.min(writing.x, 0.58),
+                    y: Math.min(writing.y, 0.86),
+                    width: 0.42,
+                    height: 0.14,
+                  },
+                  style: { color: "#253f81", width: 0.01, opacity: 1 },
+                },
+                false,
+              );
+            setWriting(undefined);
+          }}
+        >
+          <textarea
+            name="text"
+            aria-label={labels.annotation}
+            maxLength={300}
+            autoFocus
+            required
+          />
+          <div>
+            <button type="submit">{labels.add}</button>{" "}
+            <button type="button" onClick={() => setWriting(undefined)}>
+              {labels.cancel}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

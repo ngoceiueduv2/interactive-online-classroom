@@ -815,7 +815,7 @@ test("opens a pinned PDF, retains a readable page on failure and bounds canvas m
     await join({ context, page });
     const first = page.locator("[data-pdf-page=p001]");
     await expect(first).toBeVisible({ timeout: 15_000 });
-    await expect(first.locator("canvas")).toHaveCount(1);
+    await expect(first.locator("[data-pdf-canvas]")).toHaveCount(1);
     const pageSelect = page.getByRole("combobox", { name: "Trang PDF" });
     await pageSelect.selectOption("1");
     await expect(page.getByRole("alert")).toContainText(
@@ -843,7 +843,7 @@ test("opens a pinned PDF, retains a readable page on failure and bounds canvas m
         page.locator(`[data-pdf-page=p00${next + 1}]`),
       ).toBeVisible();
       const pixels = await page
-        .locator("[data-pdf-page] canvas")
+        .locator("[data-pdf-canvas]")
         .evaluate((node: HTMLCanvasElement) => node.width * node.height);
       expect(pixels).toBeLessThanOrEqual(4_000_000);
       if (step % 25 > 2) timings.push(performance.now() - started);
@@ -933,6 +933,207 @@ test("prefetches only two pages and cancels them when the reader is hidden", asy
   } finally {
     release();
     await context.close();
+  }
+});
+
+test("answers each typed field, draws owned annotations and reopens saved work", async ({
+  browser,
+  baseURL,
+  admin,
+  request: anonymous,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const selectPage = (side: Seat, index: number) =>
+    side.page
+      .getByRole("combobox", { name: "Trang PDF" })
+      .selectOption(String(index));
+  const saved = (side: Seat) => side.page.getByText("Đã lưu", { exact: true });
+  const snapshot = async (page: string) => {
+    const invite = new URL(links.studentPath, baseURL).hash.slice(1);
+    const reply = await anonymous.get(
+      `/api/v1/workspaces/${links.workspaceId}/snapshot?page=${page}`,
+      {
+        headers: { Authorization: "Bearer " + invite },
+      },
+    );
+    expect(reply.status()).toBe(200);
+    return (await reply.json()) as {
+      objects: {
+        kind: string;
+        authorRole: string;
+        payload: Record<string, unknown>;
+      }[];
+    };
+  };
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await expect(saved(student)).toBeVisible({ timeout: 12_000 });
+    await expect(saved(teacher)).toBeVisible();
+    await student.page.getByRole("radio", { name: "Câu q1 · B" }).check();
+    await expect(
+      teacher.page.getByRole("radio", { name: "Câu q1 · B" }),
+    ).toBeChecked();
+    await expect(
+      teacher.page.getByRole("radio", { name: "Câu q1 · B" }),
+    ).toBeDisabled();
+    await student.page
+      .getByRole("textbox", { name: "Câu q1 · q1-solution" })
+      .fill("Em giải bằng phép trừ.");
+    await expect(
+      teacher.page.getByRole("textbox", { name: "Câu q1 · q1-solution" }),
+    ).toHaveValue("Em giải bằng phép trừ.");
+
+    await Promise.all([selectPage(student, 1), selectPage(teacher, 1)]);
+    const numeric = student.page.getByRole("textbox", {
+      name: "Câu q2 · q2-value",
+    });
+    await expect(numeric).toBeEditable();
+    await numeric.fill("7x");
+    await expect(numeric).toHaveAttribute("aria-invalid", "true");
+    await numeric.fill("7,5");
+    await expect(
+      teacher.page.getByRole("textbox", { name: "Câu q2 · q2-value" }),
+    ).toHaveValue("7.5");
+    await expect(saved(student)).toBeVisible();
+
+    const paper = student.page.locator("[data-pdf-page=p002]");
+    await student.page
+      .getByRole("button", { name: "Bút", exact: true })
+      .click();
+    const bounds = (await paper.boundingBox())!;
+    const x = bounds.x + bounds.width * 0.2;
+    const y = bounds.y + bounds.height * 0.5;
+    await student.page.mouse.move(x, y);
+    await student.page.mouse.down();
+    await student.page.mouse.move(x + 55, y + 20, { steps: 8 });
+    await student.page.mouse.up();
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.filter(
+          (row) => row.kind === "annotations",
+        ),
+      )
+      .toHaveLength(1);
+    await expect(saved(student)).toBeVisible();
+    expect(
+      (await snapshot("p002")).objects.find((row) => row.kind === "annotations")
+        ?.payload,
+    ).toMatchObject({ fieldId: "q2-work", kind: "pen" });
+    await student.page
+      .getByRole("button", { name: "Hoàn tác", exact: true })
+      .click();
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.filter(
+          (row) => row.kind === "annotations",
+        ),
+      )
+      .toHaveLength(0);
+    await student.page
+      .getByRole("button", { name: "Làm lại", exact: true })
+      .click();
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.filter(
+          (row) => row.kind === "annotations",
+        ),
+      )
+      .toHaveLength(1);
+    await expect(saved(student)).toBeVisible();
+    await student.page
+      .getByRole("button", { name: "Tô sáng", exact: true })
+      .click();
+    await student.page.mouse.move(x, y + 40);
+    await student.page.mouse.down();
+    await student.page.mouse.move(x + 40, y + 40, { steps: 6 });
+    await student.page.mouse.up();
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.some(
+          (row) => row.payload.kind === "highlight",
+        ),
+      )
+      .toBe(true);
+    await student.page
+      .getByRole("button", { name: "Văn bản", exact: true })
+      .click();
+    await student.page.mouse.click(x, y + 80);
+    await student.page
+      .getByRole("textbox", { name: "Chữ trên PDF" })
+      .fill("Chú thích");
+    await student.page.getByRole("button", { name: "Thêm chữ" }).click();
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.some(
+          (row) => row.payload.text === "Chú thích",
+        ),
+      )
+      .toBe(true);
+    await teacher.page
+      .getByRole("button", { name: "Tẩy", exact: true })
+      .click();
+    const teacherPaper = (await teacher.page
+      .locator("[data-pdf-page=p002]")
+      .boundingBox())!;
+    await teacher.page.mouse.click(
+      teacherPaper.x + teacherPaper.width * 0.2,
+      teacherPaper.y + teacherPaper.height * 0.5,
+    );
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.some(
+          (row) => row.payload.kind === "pen",
+        ),
+      )
+      .toBe(true);
+    await student.page
+      .getByRole("button", { name: "Tẩy", exact: true })
+      .click();
+    await student.page.mouse.click(x + 20, y + 40);
+    await expect
+      .poll(async () =>
+        (await snapshot("p002")).objects.some(
+          (row) => row.payload.kind === "highlight",
+        ),
+      )
+      .toBe(false);
+    await student.page
+      .getByRole("button", { name: "Chọn / trả lời", exact: true })
+      .click();
+
+    await Promise.all([selectPage(student, 2), selectPage(teacher, 2)]);
+    await student.page.getByRole("checkbox", { name: "Câu q3 · A" }).check();
+    await student.page.getByRole("checkbox", { name: "Câu q3 · C" }).check();
+    await expect(
+      teacher.page.getByRole("checkbox", { name: "Câu q3 · C" }),
+    ).toBeChecked();
+    await expect(saved(student)).toBeVisible();
+    await student.page.reload();
+    await join(student);
+    await expect(
+      student.page.getByRole("radio", { name: "Câu q1 · B" }),
+    ).toBeChecked();
+    await expect(
+      student.page.getByRole("textbox", { name: "Câu q1 · q1-solution" }),
+    ).toHaveValue("Em giải bằng phép trừ.");
+    await selectPage(student, 2);
+    await expect(
+      student.page.getByRole("checkbox", { name: "Câu q3 · A" }),
+    ).toBeChecked();
+    await expect(
+      student.page.getByRole("checkbox", { name: "Câu q3 · C" }),
+    ).toBeChecked();
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
   }
 });
 

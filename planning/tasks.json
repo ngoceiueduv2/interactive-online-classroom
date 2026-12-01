@@ -467,7 +467,7 @@
       "title": "Metadata-driven fields and annotation workbench",
       "gate": "G2",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-003",
         "ILW-004"
@@ -488,6 +488,9 @@
       ],
       "verification": [
         "Unit field/geometry/reducer tests; browser tests for every field kind, draw/erase/undo, reload and zoom"
+      ],
+      "evidence": [
+        "reports/011-pdf-workbench.md"
       ]
     },
     {
