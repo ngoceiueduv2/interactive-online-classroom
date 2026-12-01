@@ -1,0 +1,147 @@
+import type { InputAction, InputKind } from "../media/inputs";
+
+export type RoomLanguage = "vi" | "en";
+
+export const roomText = {
+  vi: {
+    title: "Phòng học 1–1",
+    joinTitle: "Tham gia phòng học",
+    joinHelp: "Bạn có thể bật mic và chọn màn hình chia sẻ sau khi vào phòng.",
+    join: "Vào phòng",
+    joining: "Đang vào phòng…",
+    missingTitle: "Cần link vào phòng",
+    missingHelp: "Hãy mở link riêng được cấp cho bạn.",
+    reconnecting: "Đang kết nối lại",
+    waiting: "Đang chờ người còn lại",
+    connected: "Đã kết nối",
+    connecting: "Đang kết nối âm thanh và hình ảnh",
+    participants: "Người tham gia",
+    screen: "Màn hình chia sẻ",
+    openingScreen: "Đang mở màn hình…",
+    myShare: "Bạn đang chia sẻ",
+    otherShare: (name: string) => name + " đang chia sẻ",
+    paused: "Đang tạm dừng hình vì mạng yếu",
+    controls: "Điều khiển phòng học",
+    share: "Chia sẻ màn hình",
+    picking: "Đang chọn màn hình…",
+    stopShare: "Dừng chia sẻ",
+    leave: "Rời phòng",
+    you: "bạn",
+    audioLevel: (name: string) => "Mức âm thanh của " + name,
+    inputLevel: "Mức thu của mic đang chọn",
+    language: "Ngôn ngữ",
+    device: { mic: "mic", camera: "camera" },
+    deviceHeading: { mic: "Micrô", camera: "Camera" },
+    deviceMenu: (kind: string) => "Thiết bị " + kind,
+    systemDefault: "Mặc định hệ thống",
+    notConnected: "Thiết bị chưa kết nối",
+    enable: "Bật ",
+    disable: "Tắt ",
+    choose: "Chọn ",
+    inputOn: "Đang bật",
+    inputOff: "Đang tắt",
+    allowList: "Cho phép xem danh sách ",
+    openingInput: "Đang mở thiết bị…",
+    inputError: (kind: string, action: InputAction) =>
+      `Không thể ${{ list: "xem danh sách", switch: "đổi", enable: "bật" }[action]} ${kind}. Kiểm tra quyền hoặc kết nối thiết bị.`,
+    notices: {
+      busy: "Vị trí này đang có người sử dụng. Hãy kiểm tra lại link hoặc chờ rồi thử lại.",
+      invalid: "Link phòng không hợp lệ. Hãy dùng link được cấp cho bạn.",
+      offline: "Không thể kết nối tới phòng. Hãy thử lại.",
+      reconnecting:
+        "Đang kết nối lại. Hãy chia sẻ lại khi cả hai đã vào phòng.",
+      micEnded: "Mic đã ngắt kết nối.",
+      cameraEnded: "Camera đã ngắt kết nối.",
+      shareTaken: "Người còn lại đã bắt đầu chia sẻ.",
+      shareCanceled: "Bạn đã hủy hoặc từ chối chia sẻ.",
+      shareFailed:
+        "Không thể bắt đầu chia sẻ. Hãy thử lại khi phòng đã kết nối.",
+      shareStopped: "Đã dừng chia sẻ. Camera sẽ khôi phục khi kết nối lại.",
+      mediaRestarting: "Đang thử nối lại âm thanh và hình ảnh.",
+    },
+  },
+  en: {
+    title: "1–1 classroom",
+    joinTitle: "Join the classroom",
+    joinHelp:
+      "You can enable your microphone and share your screen after joining.",
+    join: "Join",
+    joining: "Joining…",
+    missingTitle: "Invitation link needed",
+    missingHelp: "Open the invitation link for your seat.",
+    reconnecting: "Reconnecting",
+    waiting: "Waiting for the other participant",
+    connected: "Connected",
+    connecting: "Connecting audio and video",
+    participants: "Participants",
+    screen: "Shared screen",
+    openingScreen: "Opening shared screen…",
+    myShare: "You are sharing",
+    otherShare: (name: string) => name + " is sharing",
+    paused: "Video paused because of a weak connection",
+    controls: "Classroom controls",
+    share: "Share screen",
+    picking: "Selecting a screen…",
+    stopShare: "Stop sharing",
+    leave: "Leave",
+    you: "you",
+    audioLevel: (name: string) => "Audio level for " + name,
+    inputLevel: "Selected microphone level",
+    language: "Language",
+    device: { mic: "microphone", camera: "camera" },
+    deviceHeading: { mic: "Microphone", camera: "Camera" },
+    deviceMenu: (kind: string) => "Choose " + kind + " input",
+    systemDefault: "System default",
+    notConnected: "Device disconnected",
+    enable: "Turn on ",
+    disable: "Turn off ",
+    choose: "Select ",
+    inputOn: "On",
+    inputOff: "Off",
+    allowList: "Allow access to list ",
+    openingInput: "Opening device…",
+    inputError: (kind: string, action: InputAction) =>
+      `Could not ${{ list: "list", switch: "switch", enable: "enable" }[action]} the ${kind}. Check permissions and the device connection.`,
+    notices: {
+      busy: "This seat is in use. Check your link or try again in a moment.",
+      invalid: "This invitation link is invalid. Open the link for your seat.",
+      offline: "Could not connect to the classroom. Try again.",
+      reconnecting:
+        "Reconnecting. Start sharing again after both participants are back.",
+      micEnded: "Microphone disconnected.",
+      cameraEnded: "Camera disconnected.",
+      shareTaken: "The other participant started sharing.",
+      shareCanceled: "You canceled or declined screen sharing.",
+      shareFailed: "Could not share the screen. Try again when connected.",
+      shareStopped:
+        "Screen sharing stopped. The camera will recover when reconnected.",
+      mediaRestarting: "Reconnecting audio and video.",
+    },
+  },
+};
+
+export type RoomWords = typeof roomText.vi;
+export type RoomNotice =
+  "" | keyof RoomWords["notices"] | { kind: InputKind; action: InputAction };
+
+export function describeRoomNotice(notice: RoomNotice, text: RoomWords) {
+  if (!notice) return "";
+  if (typeof notice === "string") return text.notices[notice];
+  return text.inputError(text.device[notice.kind], notice.action);
+}
+
+export function readRoomLanguage(): RoomLanguage {
+  try {
+    return localStorage.getItem("ilw.room.language") === "en" ? "en" : "vi";
+  } catch {
+    return "vi";
+  }
+}
+
+export function rememberRoomLanguage(language: RoomLanguage) {
+  try {
+    localStorage.setItem("ilw.room.language", language);
+  } catch {
+    /* The current room can still switch when storage is unavailable. */
+  }
+}

@@ -1,0 +1,39 @@
+.meter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  width: 1.52rem;
+  min-height: 1.2rem;
+  color: #42aa87;
+}
+.meter i {
+  width: 0.16rem;
+  height: 0.28rem;
+  border-radius: 1rem;
+  background: currentColor;
+  opacity: 0.3;
+  transition:
+    height 110ms ease-out,
+    opacity 140ms ease-out;
+}
+.meter[aria-valuenow="1"] i:first-child,
+.meter[aria-valuenow="2"] i:nth-child(-n + 2),
+.meter[aria-valuenow="3"] i:nth-child(-n + 3),
+.meter[aria-valuenow="4"] i {
+  opacity: 1;
+  height: 0.52rem;
+}
+.meter[aria-valuenow="3"] i:nth-child(2),
+.meter[aria-valuenow="4"] i:nth-child(2) {
+  height: 0.75rem;
+}
+.meter[aria-valuenow="4"] i:nth-child(3) {
+  height: 0.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter i {
+    transition: none;
+  }
+}

@@ -5,6 +5,15 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 import { Peer, type Signal } from "../media/Peer";
+import { AudioActivity } from "../media/AudioActivity";
+import type { RoomNotice } from "./roomLanguage";
+import {
+  captureInput,
+  defaultInput,
+  listInputs,
+  type InputChoice,
+  type InputKind,
+} from "../media/inputs";
 
 type Role = "teacher" | "student";
 type RoomState = {
@@ -32,7 +41,8 @@ export type View = {
   muted: boolean;
   videoPaused: boolean;
   picking: boolean;
-  notice: string;
+  notice: RoomNotice;
+  inputs: Record<InputKind, InputChoice>;
 };
 
 const idle: View = {
@@ -42,14 +52,10 @@ const idle: View = {
   videoPaused: false,
   picking: false,
   notice: "",
+  inputs: { mic: defaultInput, camera: defaultInput },
 };
-const messaging = {
-  busy: "Vị trí này đang có người sử dụng. Hãy kiểm tra lại link hoặc chờ rồi thử lại.",
-  invalid: "Link phòng không hợp lệ. Hãy dùng link được cấp cho bạn.",
-  offline: "Không thể kết nối tới phòng. Hãy thử lại.",
-};
-
 export class Classroom {
+  readonly audioActivity = new AudioActivity();
   private view = idle;
   private readonly listeners = new Set<() => void>();
   private readonly hub = new HubConnectionBuilder()
@@ -69,10 +75,9 @@ export class Classroom {
   private screen: MediaStreamTrack | null = null;
   private shareId?: string;
   private restartTimer?: number;
-  private micPending = false;
-  private cameraPending = false;
   private leaving = false;
   private generation = 0;
+  private inventoryRevision = 0;
 
   constructor(
     private readonly token: string,
@@ -91,12 +96,12 @@ export class Classroom {
       else this.resetPeer();
       this.update({
         phase: "reconnecting",
-        notice: "Đang kết nối lại. Hãy chia sẻ lại khi cả hai đã vào phòng.",
+        notice: "reconnecting",
       });
     });
     this.hub.onreconnected(() => void this.rejoin());
     this.hub.onclose(() => {
-      if (this.view.phase !== "idle") this.reset(messaging.offline);
+      if (this.view.phase !== "idle") this.reset("offline");
     });
   }
 
@@ -111,6 +116,7 @@ export class Classroom {
 
   async join() {
     if (this.view.phase !== "idle" || this.leaving) return;
+    this.audioActivity.enable();
     this.update({ phase: "joining", notice: "" });
     try {
       await this.hub.start();
@@ -136,84 +142,162 @@ export class Classroom {
   }
 
   async toggleMic() {
-    if (this.view.phase !== "joined" || this.micPending) return;
+    if (!this.canUseInput("mic")) return;
+    this.audioActivity.enable();
     if (this.mic?.readyState === "live") {
       this.mic.enabled = !this.mic.enabled;
       this.update({ muted: !this.mic.enabled });
       return;
     }
-    const generation = this.generation;
-    this.micPending = true;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          channelCount: 1,
-        },
-      });
-      const track = stream.getAudioTracks()[0];
-      if (generation !== this.generation) {
-        track.stop();
-        return;
-      }
-      this.mic = track;
-      track.onended = () => {
-        if (this.mic === track) this.update({ muted: true });
-      };
-      this.update({ muted: false, notice: "" });
-      await this.peer?.setMicrophone(track);
-    } catch {
-      this.update({
-        notice: "Không bật được mic. Kiểm tra quyền và thiết bị.",
-      });
-    } finally {
-      this.micPending = false;
-    }
+    await this.openInput("mic", this.view.inputs.mic.selected);
   }
 
   async toggleCamera() {
-    if (this.view.phase !== "joined" || this.cameraPending || this.shareId)
-      return;
+    if (!this.canUseInput("camera") || this.shareId) return;
     if (this.camera) {
       this.camera.stop();
       this.camera = null;
       this.update({ camera: undefined });
+      this.updateInput("camera", { label: "" });
       await this.peer?.setCamera(null).catch(() => undefined);
       return;
     }
-    const generation = this.generation;
-    this.cameraPending = true;
+    await this.openInput("camera", this.view.inputs.camera.selected);
+  }
+
+  refreshInputs = async () => {
+    const revision = ++this.inventoryRevision;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-          frameRate: { ideal: 15, max: 15 },
+      const options = await listInputs();
+      if (revision !== this.inventoryRevision || this.view.phase === "idle")
+        return;
+      this.update({
+        inputs: {
+          mic: { ...this.view.inputs.mic, options: options.mic },
+          camera: { ...this.view.inputs.camera, options: options.camera },
         },
       });
-      const track = stream.getVideoTracks()[0];
-      if (generation !== this.generation) {
-        track.stop();
+    } catch {
+      // A hidden document or a browser permission can limit device enumeration.
+    }
+  };
+
+  async allowInputList(kind: InputKind) {
+    if (!this.canUseInput(kind)) return;
+    await this.openInput(kind, "", true);
+  }
+
+  async selectInput(kind: InputKind, id: string) {
+    if (!this.canUseInput(kind)) return;
+    const state = this.view.inputs[kind];
+    if (id && !state.options.some((device) => device.id === id)) return;
+    if (
+      this.currentInput(kind)?.readyState === "live" &&
+      id !== state.selected
+    ) {
+      await this.openInput(kind, id);
+      return;
+    }
+    this.update({ notice: "" });
+    this.updateInput(kind, { selected: id, error: "" });
+  }
+
+  private canUseInput(kind: InputKind) {
+    return this.view.phase === "joined" && !this.view.inputs[kind].busy;
+  }
+
+  private currentInput(kind: InputKind) {
+    return kind === "mic" ? this.mic : this.camera;
+  }
+
+  private async openInput(kind: InputKind, id: string, listOnly = false) {
+    const generation = this.generation;
+    const previous = this.currentInput(kind);
+    const wasLive = previous?.readyState === "live";
+    this.updateInput(kind, { busy: true, error: "" });
+    let stream: MediaStream | undefined;
+    let committed = false;
+    try {
+      stream = await captureInput(kind, id);
+      if (generation !== this.generation) return;
+      if (listOnly) {
+        await this.refreshInputs();
         return;
       }
-      this.camera = track;
-      track.onended = () => {
-        if (this.camera === track) {
-          this.camera = null;
-          this.update({ camera: undefined });
-        }
-      };
-      this.update({ camera: stream, notice: "" });
-      await this.peer?.setCamera(track);
+      const track = stream.getTracks()[0];
+      if (!track || track.readyState !== "live")
+        throw new Error("Capture unavailable");
+      if (kind === "mic")
+        track.enabled = !wasLive || previous?.enabled === true;
+      await this.replaceInput(kind, track, generation);
+      if (generation !== this.generation) return;
+
+      if (kind === "mic") {
+        this.mic = track;
+        this.audioActivity.setInput("local", track);
+        this.update({ muted: !track.enabled, notice: "" });
+      } else {
+        this.camera = track;
+        this.update({ camera: stream, notice: "" });
+      }
+      committed = true;
+      previous?.stop();
+      this.updateInput(kind, { selected: id, label: track.label });
+      track.onended = () => this.inputEnded(kind, track);
+      if (!stream.active) this.inputEnded(kind, track);
+      void this.refreshInputs();
     } catch {
-      this.update({
-        notice: "Không bật được camera. Kiểm tra quyền và thiết bị.",
-      });
+      if (generation !== this.generation) return;
+      const action = listOnly ? "list" : wasLive ? "switch" : "enable";
+      this.updateInput(kind, { error: action });
+      this.update({ notice: { kind, action } });
     } finally {
-      this.cameraPending = false;
+      if (!committed) stream?.getTracks().forEach((track) => track.stop());
+      if (generation === this.generation)
+        this.updateInput(kind, { busy: false });
     }
+  }
+
+  private async replaceInput(
+    kind: InputKind,
+    track: MediaStreamTrack,
+    generation: number,
+  ) {
+    // A reconnect can replace the peer while the browser opens the new device.
+    while (generation === this.generation) {
+      const peer = this.peer;
+      try {
+        if (kind === "mic") await peer?.setMicrophone(track);
+        else await peer?.setCamera(track);
+      } catch (error) {
+        if (generation === this.generation && this.peer === peer) throw error;
+      }
+      if (this.peer === peer) return;
+    }
+  }
+
+  private inputEnded(kind: InputKind, track: MediaStreamTrack) {
+    if (this.currentInput(kind) !== track) return;
+    const notice = kind === "mic" ? "micEnded" : "cameraEnded";
+    if (kind === "mic") {
+      this.mic = null;
+      this.audioActivity.setInput("local");
+      this.update({ muted: true, notice });
+    } else {
+      this.camera = null;
+      this.update({ camera: undefined, notice });
+    }
+    this.updateInput(kind, { label: "" });
+    void this.refreshInputs();
+  }
+
+  private updateInput(kind: InputKind, patch: Partial<InputChoice>) {
+    this.update({
+      inputs: {
+        ...this.view.inputs,
+        [kind]: { ...this.view.inputs[kind], ...patch },
+      },
+    });
   }
 
   async startShare() {
@@ -239,7 +323,7 @@ export class Classroom {
       if (this.peer !== peer || !track || track.readyState !== "live") return;
       id = await this.hub.invoke<string | null>("AcquireShare", peer.epoch);
       if (!id) {
-        this.update({ notice: "Người còn lại đã bắt đầu chia sẻ." });
+        this.update({ notice: "shareTaken" });
         return;
       }
       if (
@@ -255,7 +339,6 @@ export class Classroom {
       track.onended = () => {
         if (this.screen === track) void this.stopShare();
       };
-      if (this.camera) this.camera.enabled = false;
       await peer.setScreen(track);
       if (this.screen === track && this.peer === peer)
         this.update({ screen: stream });
@@ -263,8 +346,8 @@ export class Classroom {
       this.update({
         notice:
           error instanceof DOMException && error.name === "NotAllowedError"
-            ? "Bạn đã hủy hoặc từ chối chia sẻ."
-            : "Không thể bắt đầu chia sẻ. Hãy thử lại khi phòng đã kết nối.",
+            ? "shareCanceled"
+            : "shareFailed",
       });
       if (this.screen === track && track) await this.stopShare();
     } finally {
@@ -284,7 +367,7 @@ export class Classroom {
       await peer?.setScreen(null);
     } catch {
       this.update({
-        notice: "Đã dừng chia sẻ. Camera sẽ khôi phục khi kết nối lại.",
+        notice: "shareStopped",
       });
     }
     if (id) await this.release(id);
@@ -316,6 +399,11 @@ export class Classroom {
     const pending = this.pendingState;
     this.pendingState = undefined;
     this.update({ phase: "joined", room, notice: "" });
+    navigator.mediaDevices?.addEventListener(
+      "devicechange",
+      this.refreshInputs,
+    );
+    void this.refreshInputs();
     this.updateRoom(
       pending?.sessionId === room.state.sessionId &&
         pending.revision > room.state.revision
@@ -334,12 +422,12 @@ export class Classroom {
         await this.joinRoom();
         return;
       } catch (error) {
-        if (this.joinError(error) !== messaging.busy) break;
+        if (this.joinError(error) !== "busy") break;
         await new Promise((resolve) => window.setTimeout(resolve, 1000));
       }
     }
     if (this.view.phase === "reconnecting") {
-      this.reset(messaging.offline);
+      this.reset("offline");
       await this.hub.stop();
     }
   }
@@ -438,15 +526,17 @@ export class Classroom {
         this.view.room?.state.mediaEpoch !== epoch
       )
         return;
-      this.update({ notice: "Đang thử nối lại âm thanh và hình ảnh." });
+      this.update({ notice: "mediaRestarting" });
       void this.hub.invoke("RestartMedia", epoch).catch(() => undefined);
     }, 5500);
   }
 
   private attachRemote(track: MediaStreamTrack, epoch: number) {
     const stream = new MediaStream([track]);
-    if (track.kind === "audio") this.update({ remoteAudio: stream });
-    else {
+    if (track.kind === "audio") {
+      this.audioActivity.setInput("remote", track);
+      this.update({ remoteAudio: stream });
+    } else {
       const updateFrameSource = () => {
         if (this.peer?.epoch === epoch)
           this.update({
@@ -463,7 +553,6 @@ export class Classroom {
     this.shareId = undefined;
     this.screen?.stop();
     this.screen = null;
-    if (this.camera) this.camera.enabled = true;
     this.update({ screen: undefined });
   }
 
@@ -474,6 +563,7 @@ export class Classroom {
   }
 
   private resetPeer() {
+    this.audioActivity.setInput("remote");
     window.clearTimeout(this.restartTimer);
     this.restartTimer = undefined;
     this.configuring = undefined;
@@ -489,9 +579,15 @@ export class Classroom {
     });
   }
 
-  private reset(notice: string) {
+  private reset(notice: RoomNotice) {
     this.generation++;
+    this.inventoryRevision++;
+    navigator.mediaDevices?.removeEventListener(
+      "devicechange",
+      this.refreshInputs,
+    );
     this.resetPeer();
+    this.audioActivity.close();
     this.mic?.stop();
     this.camera?.stop();
     this.mic = this.camera = null;
@@ -502,9 +598,9 @@ export class Classroom {
 
   private joinError(error: unknown) {
     const message = error instanceof Error ? error.message : "";
-    if (message.includes("seat is already in use")) return messaging.busy;
-    if (message.includes("Invalid room link")) return messaging.invalid;
-    return messaging.offline;
+    if (message.includes("seat is already in use")) return "busy";
+    if (message.includes("Invalid room link")) return "invalid";
+    return "offline";
   }
 
   private update(patch: Partial<View>) {

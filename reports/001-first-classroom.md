@@ -20,3 +20,10 @@ Ngày 2026-12-01. Bản triển khai local trên nhánh `feat/ILW-015-screen-sha
 - `dotnet restore src/server/ILW.Api/ILW.Api.csproj --locked-mode`, `dotnet build`, `dotnet publish -c Release` và `npm run lint`, `npm run format:check`, `npm run build` — exit 0. Publish chứa HTML, CSS và JavaScript. Hai endpoint health trả 200. Kiểm tra MariaDB sau các lượt chạy tích lũy ghi nhận 11 workspace thử nghiệm, 8 phiên đã bắt đầu và kết thúc, 2 lần nối lại ghế.
 - `python scripts/check_project.py` — 15 task, đồ thị không vòng lặp, ba schema và các mẫu hợp lệ. Workflow GitHub Actions đã được thêm để lặp lại build và E2E cùng MariaDB. CI từ xa và triển khai vẫn chờ.
 - Chưa có số đo CPU/GPU, độ rõ giọng người, giới hạn đường truyền hoặc kích thước chữ khi chia sẻ qua WAN. Các task giữ trạng thái đang triển khai cho đến khi có bằng chứng và merge.
+
+## Cập nhật giao diện và thiết bị — ILW-009
+
+- Bỏ hàng tiêu đề của phòng. Trạng thái kết nối và nút VI/EN nằm trong cột người tham gia. Ở 1280×720, khung chia sẻ cao 712 px và thanh nổi cao khoảng 51 px. Menu ngôn ngữ nằm trong cửa sổ 590×650.
+- Menu cạnh từng nút hiện nguồn được chọn và có cách xin quyền xem danh sách khi Chrome chưa hiện tên. Mức âm thanh bốn nấc ở mỗi người và trong menu mic được tính từ luồng đang sử dụng. VI/EN đổi điều khiển, trạng thái và thông báo ngay trong phòng, sau đó giữ lựa chọn khi tải lại.
+- `npm test -- --reporter=line` với `ILW_CHROME_CHANNEL=chrome` và `ILW_NATIVE_CAPTURE=1` — 7 bài qua trong 12,9 giây. Kiểm thử tín hiệu nhỏ/lớn và tắt mic trên hai đầu WebRTC, vị trí thanh nổi, đổi ngôn ngữ và làm mới màn hình vào lớp. Kịch bản đổi thiết bị chạy thêm ba lượt, đều qua.
+- Build, typecheck, lint, kiểm tra format và hợp đồng đều qua. Thiết bị dùng nhãn giả lập và track của Chrome. Chưa kiểm chứng các tổ hợp mic/camera vật lý. Ghi hình vẫn ở ILW-011.

@@ -1,0 +1,156 @@
+.group {
+  display: flex;
+  width: max-content;
+  max-width: min(100%, 10.8rem);
+  min-width: 0;
+  background: #f1f4f9;
+  border: 1px solid #d2ddeb;
+  border-radius: 0.65rem;
+}
+.active {
+  background: #edf1ff;
+  border-color: #c7d0f6;
+}
+.group > button {
+  color: #263659;
+  background: transparent;
+  border: 0;
+}
+.group > button:not(:disabled):hover {
+  background: #e0e7f6;
+}
+.toggle {
+  min-width: 0;
+  min-height: 2.1rem;
+  text-align: left;
+  line-height: 1.15;
+  padding: 0.31rem 0.48rem;
+  font-size: 0.8rem;
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+.toggle small {
+  display: block;
+  color: #4b5e7d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  font-size: 0.66rem;
+}
+.group > .trigger {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  border-left: 1px solid #ccd8e8;
+  border-radius: 0 0.6rem 0.6rem 0;
+  padding: 0;
+}
+.group:has(.menu:popover-open) > .trigger {
+  background: #dde5fb;
+}
+.chevron {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(0.1rem) rotate(225deg);
+}
+.micTrigger {
+  anchor-name: --classroom-mic;
+}
+.cameraTrigger {
+  anchor-name: --classroom-camera;
+}
+.micMenu {
+  position-anchor: --classroom-mic;
+}
+.cameraMenu {
+  position-anchor: --classroom-camera;
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  position-area: block-start span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  justify-self: start;
+  width: min(19rem, calc(100vw - 1rem));
+  max-height: min(60vh, 26rem);
+  margin: 0.6rem 0;
+  padding: 0.45rem;
+  border: 1px solid #ced9e9;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 0.7rem 2rem #1426422b;
+  color: #13223a;
+  overflow: auto;
+}
+.menuHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.55rem 0.5rem;
+  color: #425571;
+  font-size: 0.8rem;
+}
+.menuHeader h2 {
+  font-size: 1rem;
+  color: #13223a;
+}
+.menuState {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.option {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 0.75rem 1fr;
+  gap: 0.65rem;
+  align-items: center;
+  text-align: left;
+  .marker {
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 1px solid #8193b6;
+    border-radius: 50%;
+  }
+}
+.menu button {
+  border: 0;
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+.menu button:not(:disabled):hover {
+  background: #f0f4fd;
+}
+.option[aria-pressed="true"] {
+  color: #243d98;
+  background: #ebf0ff;
+}
+.option[aria-pressed="true"] .marker {
+  background: #3d52b0;
+  border-color: #3d52b0;
+}
+.allow {
+  width: 100%;
+  margin-top: 0.3rem;
+  text-align: left;
+  color: #3445a5;
+}
+.progress,
+.error {
+  font-size: 0.82rem;
+  padding: 0.4rem 0.55rem;
+}
+.progress {
+  color: #425571;
+}
+.error {
+  color: #81371f;
+}

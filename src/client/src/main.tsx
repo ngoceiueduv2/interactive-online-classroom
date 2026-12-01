@@ -1,7 +1,17 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Admin } from "./features/admin/Admin";
 import { Classroom } from "./features/classroom/Classroom";
+import { LanguagePicker } from "./features/classroom/LanguagePicker";
+import {
+  describeRoomNotice,
+  readRoomLanguage,
+  rememberRoomLanguage,
+  roomText,
+  type RoomLanguage,
+} from "./features/classroom/roomLanguage";
+import { AudioMeter } from "./features/media/AudioMeter";
+import { DeviceControl } from "./features/media/DeviceControl";
 import styles from "./classroom.module.css";
 
 function rememberInvitation() {
@@ -53,23 +63,45 @@ function Media({
 
 function Room({ classroom }: { classroom: Classroom }) {
   const view = useSyncExternalStore(classroom.subscribe, classroom.snapshot);
+  const [language, setLanguage] = useState(readRoomLanguage);
+  const text = roomText[language];
+  const notice = describeRoomNotice(view.notice, text);
+  const changeLanguage = (next: RoomLanguage) => {
+    setLanguage(next);
+    rememberRoomLanguage(next);
+  };
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = roomText[language].title;
+  }, [language]);
+
+  const languagePicker = (
+    <LanguagePicker
+      language={language}
+      label={text.language}
+      onChange={changeLanguage}
+    />
+  );
   const room = view.room;
   if (!room)
     return (
       <main className={styles.entry}>
         <section className={styles.panel}>
-          <h1>Tham gia phòng học</h1>
-          <p>Bạn có thể bật mic và chọn màn hình chia sẻ sau khi vào phòng.</p>
+          <div className={styles.joinTitle}>
+            <h1>{text.joinTitle}</h1>
+            {languagePicker}
+          </div>
+          <p>{text.joinHelp}</p>
           <button
             className={styles.primary}
             disabled={view.phase !== "idle"}
             onClick={() => void classroom.join()}
           >
-            {view.phase === "joining" ? "Đang vào phòng…" : "Vào phòng"}
+            {view.phase === "joining" ? text.joining : text.join}
           </button>
-          {view.notice && (
+          {notice && (
             <p role="status" className={styles.notice}>
-              {view.notice}
+              {notice}
             </p>
           )}
         </section>
@@ -91,29 +123,17 @@ function Room({ classroom }: { classroom: Classroom }) {
     view.phase === "joined" && peerOnline && view.media === "connected";
   const status =
     view.phase === "reconnecting"
-      ? "Đang kết nối lại"
+      ? text.reconnecting
       : !peerOnline
-        ? "Đang chờ người còn lại"
+        ? text.waiting
         : connected
-          ? "Đã kết nối"
-          : "Đang kết nối âm thanh và hình ảnh";
+          ? text.connected
+          : text.connecting;
 
   return (
-    <main className={styles.room}>
-      <header className={styles.header}>
-        <div>
-          <h1>Phòng học 1–1</h1>
-          <p>
-            {room.teacherName} · {room.studentName}
-          </p>
-        </div>
-        <span className={styles.status} role="status">
-          <i className={connected ? styles.online : ""} />
-          {status}
-        </span>
-      </header>
-      <div className={styles.workspace}>
-        <section className={styles.stage} aria-label="Màn hình chia sẻ">
+    <main className={styles.room} aria-label={text.title}>
+      <div className={styles.stageFrame}>
+        <section className={styles.stage} aria-label={text.screen}>
           {sharing && stage ? (
             <Media
               key={mineSharing ? "local-share" : "remote-share"}
@@ -122,89 +142,122 @@ function Room({ classroom }: { classroom: Classroom }) {
             />
           ) : (
             <div className={styles.empty}>
-              <h2>{sharing ? "Đang mở màn hình…" : "Màn hình chia sẻ"}</h2>
-              {!sharing && (
-                <p>
-                  {connected
-                    ? "Giáo viên hoặc học sinh có thể bắt đầu chia sẻ."
-                    : "Màn hình sẽ hiện khi cả hai đã kết nối."}
-                </p>
-              )}
+              <h2>{sharing ? text.openingScreen : text.screen}</h2>
             </div>
           )}
           {sharing && (
             <div className={styles.badge}>
-              {mineSharing ? "Bạn đang chia sẻ" : other + " đang chia sẻ"}
-              {mineSharing && view.videoPaused
-                ? " · Đang tạm dừng hình vì mạng yếu"
-                : ""}
+              {mineSharing ? text.myShare : text.otherShare(other)}
+              {mineSharing && view.videoPaused ? " · " + text.paused : ""}
             </div>
           )}
         </section>
-        <aside className={styles.participants} aria-label="Người tham gia">
-          <div className={styles.tile}>
-            <div>
-              {view.camera && !mineSharing ? (
-                <Media stream={view.camera} muted />
-              ) : (
-                <Avatar name={mine} />
-              )}
-            </div>
-            <p>
-              {mine} <small>(bạn)</small>
-            </p>
-          </div>
-          <div className={styles.tile}>
-            <div>
-              {connected && view.remoteVideo && !peerSharing ? (
-                <Media stream={view.remoteVideo} muted />
-              ) : (
-                <Avatar name={other} />
-              )}
-            </div>
-            <p>{other}</p>
-          </div>
-        </aside>
-      </div>
-      <Media stream={view.remoteAudio} audio />
-      {view.notice && (
-        <p className={styles.notice} role="status">
-          {view.notice}
-        </p>
-      )}
-      <nav className={styles.toolbar} aria-label="Điều khiển phòng học">
-        <button
-          disabled={view.phase !== "joined"}
-          onClick={() => void classroom.toggleMic()}
-        >
-          {view.muted ? "Bật mic" : "Tắt mic"}
-        </button>
-        <button
-          disabled={view.phase !== "joined" || mineSharing}
-          onClick={() => void classroom.toggleCamera()}
-        >
-          {view.camera ? "Tắt camera" : "Bật camera"}
-        </button>
-        {mineSharing ? (
-          <button
-            className={styles.primary}
-            onClick={() => void classroom.stopShare()}
-          >
-            Dừng chia sẻ
-          </button>
-        ) : (
-          <button
-            className={styles.primary}
-            disabled={!connected || peerSharing || view.picking}
-            onClick={() => void classroom.startShare()}
-          >
-            {view.picking ? "Đang chọn màn hình…" : "Chia sẻ màn hình"}
-          </button>
+        {notice && (
+          <p className={styles.roomNotice} role="status">
+            {notice}
+          </p>
         )}
-        <button className={styles.leave} onClick={() => void classroom.leave()}>
-          Rời phòng
-        </button>
-      </nav>
+        <nav className={styles.toolbar} aria-label={text.controls}>
+          <DeviceControl
+            kind="mic"
+            text={text}
+            input={view.inputs.mic}
+            meter={
+              <AudioMeter
+                activity={classroom.audioActivity}
+                slot="local"
+                label={text.inputLevel}
+              />
+            }
+            active={!view.muted}
+            disabled={view.phase !== "joined"}
+            toggle={() => void classroom.toggleMic()}
+            refresh={() => void classroom.refreshInputs()}
+            allowList={() => void classroom.allowInputList("mic")}
+            select={(id) => void classroom.selectInput("mic", id)}
+          />
+          <DeviceControl
+            kind="camera"
+            text={text}
+            input={view.inputs.camera}
+            active={!!view.camera}
+            disabled={view.phase !== "joined"}
+            toggleDisabled={mineSharing}
+            toggle={() => void classroom.toggleCamera()}
+            refresh={() => void classroom.refreshInputs()}
+            allowList={() => void classroom.allowInputList("camera")}
+            select={(id) => void classroom.selectInput("camera", id)}
+          />
+          {mineSharing ? (
+            <button
+              className={styles.primary}
+              onClick={() => void classroom.stopShare()}
+            >
+              {text.stopShare}
+            </button>
+          ) : (
+            <button
+              className={styles.primary}
+              disabled={!connected || peerSharing || view.picking}
+              onClick={() => void classroom.startShare()}
+            >
+              {view.picking ? text.picking : text.share}
+            </button>
+          )}
+          <button
+            className={styles.leave}
+            onClick={() => void classroom.leave()}
+          >
+            {text.leave}
+          </button>
+        </nav>
+      </div>
+      <aside className={styles.participants} aria-label={text.participants}>
+        <div className={styles.statusLine}>
+          <div className={styles.status} role="status">
+            <i aria-hidden="true" className={connected ? styles.online : ""} />
+            <span>{status}</span>
+          </div>
+          {languagePicker}
+        </div>
+        <div className={styles.tile}>
+          <div>
+            {view.camera && !mineSharing ? (
+              <Media stream={view.camera} muted />
+            ) : (
+              <Avatar name={mine} />
+            )}
+          </div>
+          <footer>
+            <span title={mine}>
+              {mine} <small>({text.you})</small>
+            </span>
+            <AudioMeter
+              activity={classroom.audioActivity}
+              slot="local"
+              label={text.audioLevel(mine)}
+            />
+          </footer>
+        </div>
+        <div className={styles.tile}>
+          <div>
+            {connected && view.remoteVideo && !peerSharing ? (
+              <Media stream={view.remoteVideo} muted />
+            ) : (
+              <Avatar name={other} />
+            )}
+          </div>
+          <footer>
+            <span title={other}>{other}</span>
+            <AudioMeter
+              activity={classroom.audioActivity}
+              slot="remote"
+              label={text.audioLevel(other)}
+            />
+          </footer>
+        </div>
+      </aside>
+      <Media stream={view.remoteAudio} audio />
     </main>
   );
 }
@@ -219,6 +272,7 @@ function Avatar({ name }: { name: string }) {
 
 const roomPath = location.pathname === "/room";
 const classroom = roomPath ? rememberInvitation() : undefined;
+const invitationText = roomText[readRoomLanguage()];
 createRoot(document.getElementById("root")!).render(
   roomPath ? (
     classroom ? (
@@ -226,8 +280,8 @@ createRoot(document.getElementById("root")!).render(
     ) : (
       <main className={styles.entry}>
         <section className={styles.panel}>
-          <h1>Cần link vào phòng</h1>
-          <p>Hãy mở link riêng được cấp cho bạn.</p>
+          <h1>{invitationText.missingTitle}</h1>
+          <p>{invitationText.missingHelp}</p>
         </section>
       </main>
     )

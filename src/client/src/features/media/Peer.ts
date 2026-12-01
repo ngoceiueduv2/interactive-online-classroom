@@ -102,15 +102,21 @@ export class Peer {
 
   setMicrophone(track: MediaStreamTrack | null) {
     return this.enqueue(async () => {
-      this.microphone = track;
       await this.audio?.replaceTrack(track);
+      this.microphone = track;
     });
   }
 
   setCamera(track: MediaStreamTrack | null) {
     return this.enqueue(async () => {
+      const previous = this.camera;
       this.camera = track;
-      await this.applyVideo();
+      try {
+        await this.applyVideo();
+      } catch (error) {
+        this.camera = previous;
+        throw error;
+      }
     });
   }
 
@@ -128,6 +134,7 @@ export class Peer {
     this.connection.onicecandidate = null;
     this.connection.onconnectionstatechange = null;
     this.connection.close();
+    if (this.camera) this.camera.enabled = true;
   }
 
   private enqueue<T>(action: () => Promise<T>) {
@@ -157,6 +164,7 @@ export class Peer {
   }
 
   private async applyVideo() {
+    if (this.camera) this.camera.enabled = this.screen === null;
     if (!this.video) return;
     const paused = this.quality === 2;
     const track = paused ? null : (this.screen ?? this.camera);

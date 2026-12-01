@@ -16,6 +16,11 @@ type FixtureWindow = Window & {
   testEndShare?: () => void;
   testAudioPackets?: () => Promise<number>;
   testConnectedPeers?: () => number;
+  testOutgoing?: (
+    kind: "audio" | "video",
+  ) => { label: string; enabled: boolean } | null;
+  testLiveInputs?: () => string[];
+  testSetSignalGain?: (gain: number) => void;
 };
 
 function adminCredentials() {
@@ -158,6 +163,16 @@ async function seat(
           if (socket.readyState === NativeSocket.OPEN) socket.close();
         });
       fixture.testConnectedPeers = () => peers.size;
+      fixture.testOutgoing = (kind) => {
+        for (const peer of peers) {
+          if (peer.connectionState !== "connected") continue;
+          const track = peer
+            .getSenders()
+            .find((sender) => sender.track?.kind === kind)?.track;
+          if (track) return { label: track.label, enabled: track.enabled };
+        }
+        return null;
+      };
       fixture.testAudioPackets = async () => {
         let packets = 0;
         for (const peer of peers) {
@@ -242,6 +257,293 @@ async function seesColor(page: Page, channel: "red" | "green") {
     )
     .toBe(true);
 }
+
+test("keeps the stage tall and shows the actual local and remote audio levels", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const links = await createRoom(request);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  try {
+    const page = teacher.page;
+    await page.evaluate(() => {
+      const fixture = window as FixtureWindow;
+      const media = navigator.mediaDevices;
+      const nativeCapture = media.getUserMedia.bind(media);
+      media.getUserMedia = async (constraints) => {
+        if (!constraints?.audio) return nativeCapture(constraints);
+        const context = new AudioContext();
+        const oscillator = context.createOscillator();
+        const volume = context.createGain();
+        const destination = context.createMediaStreamDestination();
+        oscillator.frequency.value = 370;
+        volume.gain.value = 0;
+        oscillator.connect(volume).connect(destination);
+        oscillator.start();
+        fixture.testSetSignalGain = (gain) => {
+          volume.gain.value = gain;
+        };
+        await context.resume();
+        return destination.stream;
+      };
+    });
+
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    const people = page.getByRole("complementary", { name: "Người tham gia" });
+    await expect(people.getByRole("status")).toHaveText("Đã kết nối");
+    await expect(
+      page.getByRole("heading", { name: "Phòng học 1–1" }),
+    ).toHaveCount(0);
+    const stage = await page
+      .getByLabel("Màn hình chia sẻ", { exact: true })
+      .boundingBox();
+    const toolbar = await page
+      .getByRole("navigation", { name: "Điều khiển phòng học" })
+      .boundingBox();
+    expect(stage!.height).toBeGreaterThan(page.viewportSize()!.height * 0.95);
+    expect(toolbar!.width).toBeLessThan(stage!.width * 0.65);
+    expect(toolbar!.y + toolbar!.height).toBeLessThanOrEqual(
+      stage!.y + stage!.height,
+    );
+
+    const local = people.getByRole("meter", {
+      name: "Mức âm thanh của teacher1",
+    });
+    const remote = student.page.getByRole("meter", {
+      name: "Mức âm thanh của teacher1",
+    });
+    await page.getByRole("button", { name: "Bật mic", exact: true }).click();
+    await expect(local).toHaveAttribute("aria-valuenow", "0");
+    await expect(remote).toHaveAttribute("aria-valuenow", "0");
+    const gain = (level: number) =>
+      page.evaluate(
+        (level) => (window as FixtureWindow).testSetSignalGain!(level),
+        level,
+      );
+    await page.waitForFunction(
+      () => !!(window as FixtureWindow).testSetSignalGain,
+    );
+    await gain(0.028);
+    await expect(local).toHaveAttribute("aria-valuenow", "2");
+    await expect
+      .poll(async () => Number(await remote.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(0);
+    const remoteQuiet = Number(await remote.getAttribute("aria-valuenow"));
+    await gain(0.34);
+    await expect(local).toHaveAttribute("aria-valuenow", "4");
+    await expect
+      .poll(async () => Number(await remote.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(remoteQuiet);
+    await page.getByRole("button", { name: "Tắt mic", exact: true }).click();
+    await expect(local).toHaveAttribute("aria-valuenow", "0");
+    await expect(remote).toHaveAttribute("aria-valuenow", "0");
+
+    await people.getByRole("button", { name: "Ngôn ngữ", exact: true }).click();
+    await people.getByRole("button", { name: "English", exact: true }).click();
+    await expect(
+      page
+        .getByRole("complementary", { name: "Participants" })
+        .getByRole("status"),
+    ).toHaveText("Connected");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByRole("button", { name: "Select microphone" }).click();
+    await expect(
+      page
+        .getByRole("group", { name: "Choose microphone input" })
+        .getByRole("button", { name: "System default" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => (window as FixtureWindow).testPicker!("reject"));
+    await page
+      .getByRole("button", { name: "Share screen", exact: true })
+      .click();
+    await expect(
+      page.getByText("You canceled or declined screen sharing."),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Join the classroom" }),
+    ).toBeVisible();
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("switches inputs in a live call and preserves mute and screen sharing", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const links = await createRoom(request);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const page = teacher.page;
+  try {
+    await page.evaluate(() => {
+      const fixture = window as FixtureWindow;
+      const sources = [
+        { deviceId: "mic-internal", kind: "audioinput", label: "Mic tích hợp" },
+        { deviceId: "mic-usb", kind: "audioinput", label: "Mic USB" },
+        {
+          deviceId: "mic-unavailable",
+          kind: "audioinput",
+          label: "Mic đang bận",
+        },
+        {
+          deviceId: "camera-internal",
+          kind: "videoinput",
+          label: "Camera tích hợp",
+        },
+        { deviceId: "camera-usb", kind: "videoinput", label: "Camera USB" },
+      ] as const;
+      const permitted = new Set<MediaDeviceKind>();
+      const opened: MediaStreamTrack[] = [];
+      const media = navigator.mediaDevices;
+      const nativeCapture = media.getUserMedia.bind(media);
+      media.enumerateDevices = async () =>
+        sources
+          .filter((source) => permitted.has(source.kind))
+          .map((source) => ({
+            ...source,
+            groupId: source.deviceId,
+            toJSON: () => source,
+          }));
+      media.getUserMedia = async (constraints) => {
+        const kind = constraints?.audio ? "audioinput" : "videoinput";
+        const wanted =
+          kind === "audioinput" ? constraints?.audio : constraints?.video;
+        const selector =
+          typeof wanted === "object" ? wanted.deviceId : undefined;
+        const id =
+          typeof selector === "object" && !Array.isArray(selector)
+            ? selector.exact
+            : undefined;
+        if (id === "mic-unavailable")
+          throw new DOMException(
+            "Synthetic input unavailable",
+            "NotReadableError",
+          );
+        const source = sources.find(
+          (device) => device.kind === kind && (!id || device.deviceId === id),
+        );
+        const stream = await nativeCapture(
+          kind === "audioinput" ? { audio: true } : { video: true },
+        );
+        const track = stream.getTracks()[0];
+        Object.defineProperty(track, "label", { value: source?.label });
+        permitted.add(kind);
+        opened.push(track);
+        return stream;
+      };
+      fixture.testLiveInputs = () =>
+        opened
+          .filter((track) => track.readyState === "live")
+          .map((track) => track.label);
+    });
+
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    const outgoing = (kind: "audio" | "video") =>
+      page.evaluate(
+        (kind) => (window as FixtureWindow).testOutgoing!(kind),
+        kind,
+      );
+    const receiveAudio = () =>
+      student.page.evaluate(() =>
+        (window as FixtureWindow).testAudioPackets!(),
+      );
+    const mic = page.getByRole("group", { name: "Thiết bị mic", exact: true });
+
+    await page.getByRole("button", { name: "Chọn mic", exact: true }).click();
+    await mic
+      .getByRole("button", { name: "Cho phép xem danh sách mic" })
+      .click();
+    await expect(mic.getByRole("button", { name: "Mic USB" })).toBeEnabled();
+    expect(
+      await page.evaluate(() => (window as FixtureWindow).testLiveInputs!()),
+    ).toEqual([]);
+    await mic.getByRole("button", { name: "Mic tích hợp" }).click();
+    await page.keyboard.press("Escape");
+    await expect(mic).toBeHidden();
+    await page.getByRole("button", { name: "Bật mic", exact: true }).click();
+    await expect
+      .poll(() => outgoing("audio"))
+      .toEqual({ label: "Mic tích hợp", enabled: true });
+    await expect.poll(receiveAudio).toBeGreaterThan(0);
+    const audioBefore = await receiveAudio();
+    await page.getByRole("button", { name: "Chọn mic", exact: true }).click();
+    await mic.getByRole("button", { name: "Mic đang bận" }).click();
+    await expect(mic.getByText(/Không thể đổi mic/)).toBeVisible();
+    expect(await outgoing("audio")).toEqual({
+      label: "Mic tích hợp",
+      enabled: true,
+    });
+    await mic.getByRole("button", { name: "Mic USB" }).click();
+    await expect
+      .poll(() => outgoing("audio"))
+      .toEqual({ label: "Mic USB", enabled: true });
+    await expect(mic.getByRole("button", { name: "Mic USB" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect.poll(receiveAudio).toBeGreaterThan(audioBefore);
+    expect(
+      await page.evaluate(() => (window as FixtureWindow).testLiveInputs!()),
+    ).toEqual(["Mic USB"]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Tắt mic", exact: true }).click();
+    await page.getByRole("button", { name: "Chọn mic", exact: true }).click();
+    await mic.getByRole("button", { name: "Mic tích hợp" }).click();
+    await expect
+      .poll(() => outgoing("audio"))
+      .toEqual({ label: "Mic tích hợp", enabled: false });
+    await page.keyboard.press("Escape");
+
+    const camera = page.getByRole("group", {
+      name: "Thiết bị camera",
+      exact: true,
+    });
+    await page
+      .getByRole("button", { name: "Chọn camera", exact: true })
+      .click();
+    await camera
+      .getByRole("button", { name: "Cho phép xem danh sách camera" })
+      .click();
+    await camera.getByRole("button", { name: "Camera USB" }).click();
+    expect(await outgoing("video")).toBeNull();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Bật camera", exact: true }).click();
+    await expect
+      .poll(() => outgoing("video"))
+      .toEqual({ label: "Camera USB", enabled: true });
+    await page.getByRole("button", { name: "Chia sẻ màn hình" }).click();
+    await seesColor(student.page, "red");
+    await page
+      .getByRole("button", { name: "Chọn camera", exact: true })
+      .click();
+    await camera.getByRole("button", { name: "Camera tích hợp" }).click();
+    await expect(
+      camera.getByRole("button", { name: "Camera tích hợp" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await seesColor(student.page, "red");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Dừng chia sẻ" }).click();
+    await expect
+      .poll(() => outgoing("video"))
+      .toEqual({ label: "Camera tích hợp", enabled: true });
+    for (const seat of [teacher, student])
+      expect(
+        await seat.page.evaluate(() =>
+          (window as FixtureWindow).testConnectedPeers!(),
+        ),
+      ).toBe(1);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
 
 test("both roles transmit real WebRTC video in turn while audio keeps flowing", async ({
   browser,

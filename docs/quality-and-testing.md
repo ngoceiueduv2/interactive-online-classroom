@@ -6,6 +6,9 @@ All numerical values are engineering targets/budgets, not benchmarks already ach
 
 - Provision a room with no lesson and distinct links. Verify authorization, session persistence and rejection of an occupied seat.
 - Open two independent Chrome contexts. Verify teacher-to-student and student-to-teacher frame delivery with audio alongside both. Test simultaneous requests, capture cancel, browser stop, leave and signal reconnect.
+- With several synthetic input labels over Chrome fake devices, verify that selecting a mic or camera reuses the peer connection, capture permission alone sends no media, failed switches preserve the old mic, mute remains set, and choosing a camera during a share preserves the shared screen.
+- Inject silent, low- and high-level audio into a room and verify distinct levels in the local meter and peer meter. Verify that muting clears both. Check that connection status is in the side rail and the stage uses the viewport with the toolbar docked inside it.
+- Switch to English next to connection status. Verify translated device choices, canceled-share feedback and the join screen after reload.
 - Before internet rollout, repeat on physical Chrome Windows/macOS with the native picker and physical mics, direct and forced TURN. Record the actual device/network coverage and assess audio under constrained uplink.
 
 ## Test layers

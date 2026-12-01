@@ -1,10 +1,14 @@
 # Learning-centered interaction
 
 ## Layout (desktop Chrome)
+- The first classroom fills the viewport with the shared stage. Keep connection status and both participants in the side rail, using a compact row while a camera is off. Place the mic, camera, share and leave controls in a small dock over the lower edge of the stage.
+- Put a VI/EN picker beside connection status and in the invitation join view. Switch the classroom controls, accessibility labels and notices in place. Remember the choice in the browser and use Vietnamese by default.
 - PDF workbench is ~80% of available viewport, visible controls compact; right rail with two small labeled camera tiles, mic/camera buttons, connection and record status. Remote student tile remains clearly visible to teacher; click expands, does not obscure critical controls.
 - One consistent toolbar: select/pointer, pen, highlighter, eraser, text, undo/redo (own operations), zoom, page navigation. Keyboard shortcuts with visible tooltips; don't intercept typing/IME. Support mouse, touchpad and pen pressure where present.
 - Toggle Chat/Notes pane (collapsed by default), page thumbnail/navigation optional if it does not hurt primary view. Compact progress by question; no dashboards during teaching.
 - Distinguish teacher/student colors and role labels; color is not sole status indicator. Native inputs, keyboard tab order, focus indicators and readable contrast.
+- Give each mic and camera toggle its own device menu on the same toolbar. Show the selected input name and on/off state. Put the system default and available inputs in the menu, with a visible mark beside the selected item. Opening the menu does not activate capture. If Chrome hides labels, let the user explicitly grant permission to list inputs.
+- Show a four-level audio meter beside each participant and inside the mic chooser. A person can speak after switching mics and check that the bars respond. Keep silence or mute at zero and respect reduced motion. [Google Meet mic checks and device switching](https://support.google.com/meet/answer/10409699)
 
 ## Workflows
 

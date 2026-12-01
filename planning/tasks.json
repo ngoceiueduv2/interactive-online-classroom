@@ -78,11 +78,14 @@
       ],
       "acceptance": [
         "One peer connection with deterministic teacher offer, trickle ICE, mic/camera controls and reconnect; stable audio/video transceivers",
+        "Choose among named mic/camera inputs in the toolbar; preserve mute, camera off and screen share state when switching, and keep the old input if replacement fails",
+        "Use the viewport for the shared stage with a floating action dock, connection status beside participants, and audio meters for the local and received tracks",
+        "Expose a VI/EN picker beside connection status that translates classroom controls and notices without rejoining and persists on reload",
         "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
         "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps"
       ],
       "verification": [
-        "Mock/unit negotiation tests; browser fake device smoke; independent networks direct/force relay; inspect traffic and cleanup"
+        "Mock/unit negotiation tests; Chrome fake input selection, mute and failure tests; independent networks direct/force relay; inspect traffic and cleanup"
       ]
     },
     {
