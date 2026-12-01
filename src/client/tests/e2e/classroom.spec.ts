@@ -36,6 +36,7 @@ type FixtureWindow = Window & {
   testSetSignalGain?: (gain: number) => void;
   testReplayChat?: () => boolean;
   testMediaSample?: () => Promise<MediaSample | null>;
+  testIceDiagnostics?: () => Promise<unknown>;
 };
 
 function adminCredentials() {
@@ -297,6 +298,7 @@ async function seat(
       const peers = new Set<RTCPeerConnection>();
       const NativeSocket = window.WebSocket;
       const NativePeer = window.RTCPeerConnection;
+      const iceErrors = new Set<number>();
       let sentChat: { socket: WebSocket; payload: string } | undefined;
       window.WebSocket = class extends NativeSocket {
         constructor(url: string | URL, protocols?: string | string[]) {
@@ -323,6 +325,10 @@ async function seat(
               : configuration,
           );
           peers.add(this);
+          if (forceRelay)
+            this.addEventListener("icecandidateerror", ({ errorCode }) =>
+              iceErrors.add(errorCode),
+            );
         }
       };
       fixture.testCloseSocket = () =>
@@ -381,6 +387,27 @@ async function seat(
           videoHeight: video?.frameHeight ?? null,
         };
       };
+      fixture.testIceDiagnostics = async () => ({
+        errors: [...iceErrors],
+        peers: await Promise.all(
+          [...peers].map(async (peer) => {
+            const reports = [...(await peer.getStats()).values()];
+            return {
+              state: peer.iceConnectionState,
+              gathering: peer.iceGatheringState,
+              candidates: reports
+                .filter(
+                  ({ type }) =>
+                    type === "local-candidate" || type === "remote-candidate",
+                )
+                .map(({ type, candidateType }) => [type, candidateType]),
+              pairs: reports
+                .filter(({ type }) => type === "candidate-pair")
+                .map(({ state }) => state),
+            };
+          }),
+        ),
+      });
       let mode: "hold" | "reject" | "normal" = "normal";
       fixture.testPicker = (value) => {
         mode = value;
@@ -1352,7 +1379,13 @@ test("uses authenticated relay for both room directions when forced", async ({
     page.evaluate(() => (window as FixtureWindow).testMediaSample!());
   try {
     await Promise.all(peers.map(join));
-    await connected(...peers);
+    await Promise.all(
+      peers.map(({ page }) =>
+        expect(page.getByText("Đã kết nối", { exact: true })).toBeVisible({
+          timeout: 12_000,
+        }),
+      ),
+    );
     for (const side of peers)
       await side.page
         .getByRole("button", { name: "Bật mic", exact: true })
@@ -1373,6 +1406,21 @@ test("uses authenticated relay for both room directions when forced", async ({
       "Sanitized TURN samples",
       JSON.stringify(await Promise.all(peers.map(getSample))),
     );
+  } catch (error) {
+    const failures = await Promise.allSettled(
+      peers.map(({ page }) =>
+        page.evaluate(() => (window as FixtureWindow).testIceDiagnostics!()),
+      ),
+    );
+    console.log(
+      "Sanitized ICE diagnostics",
+      JSON.stringify(
+        failures.flatMap((result) =>
+          result.status === "fulfilled" ? [result.value] : [],
+        ),
+      ),
+    );
+    throw error;
   } finally {
     await Promise.all(peers.map(({ context }) => context.close()));
   }

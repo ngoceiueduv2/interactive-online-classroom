@@ -57,7 +57,6 @@ jobs:
           Seed__AdminUsername: admin-ci
           Provisioning__RequestsPerMinute: "50"
           ILW_FORCE_RELAY: "1"
-          Turn__Urls__0: turn:127.0.0.1:3478?transport=udp
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"
@@ -68,9 +67,32 @@ jobs:
           export Turn__SharedSecret="$turn_secret"
           relay_ip="$(ip -4 route get 203.0.113.1 | awk '{for (i=1;i<NF;i++) if ($i=="src") {print $(i+1); exit}}')"
           test -n "$relay_ip"
-          docker run --detach --name ilw-turn --network host coturn/coturn:4.19.2-r0 +            -n --no-cli --no-tls --no-dtls --no-multicast-peers +            --listening-ip=127.0.0.1 --relay-ip="$relay_ip" --realm=ilw-ci +            --min-port=49160 --max-port=49180 --use-auth-secret --static-auth-secret="$turn_secret" +            --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip="$relay_ip" >/dev/null
+          export Turn__Urls__0="turn:$relay_ip:3478?transport=udp"
+          turn_options=(
+            -n --log-file=stdout --simple-log --verbose --no-cli --no-tcp --no-tls --no-dtls --no-multicast-peers
+            --listening-ip="$relay_ip" --relay-ip="$relay_ip" --realm=ilw-ci
+            --min-port=49160 --max-port=49180 --use-auth-secret --static-auth-secret="$turn_secret"
+            --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip="$relay_ip"
+          )
+          docker run --detach --name ilw-turn --network host coturn/coturn:4.19.2-r0 "${turn_options[@]}" >/dev/null
+          trap 'docker stop ilw-turn >/dev/null' EXIT
+          for attempt in {1..30}; do
+            if ss -H -lun "sport = :3478" | grep -q 3478; then break; fi
+            sleep 0.2
+          done
+          ss -H -lun "sport = :3478" | grep -q 3478
           dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls http://localhost:5078 > "$RUNNER_TEMP/ilw.log" 2>&1 &
           app_pid=$!
           trap 'kill "$app_pid"; docker stop ilw-turn >/dev/null' EXIT
           curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 http://localhost:5078/health/ready || { cat "$RUNNER_TEMP/ilw.log"; exit 1; }
-          npm --prefix src/client test || { cat "$RUNNER_TEMP/ilw.log"; exit 1; }
+          npm --prefix src/client test || {
+            cat "$RUNNER_TEMP/ilw.log"
+            docker logs ilw-turn 2>&1 | awk '
+              /ALLOCATE processed, success/ { success++ }
+              /Unauthorized|Wrong credentials/ { unauthorized++ }
+              /Forbidden IP/ { forbidden++ }
+              /ERROR|Cannot bind/ { errors++ }
+              END { printf "TURN allocations=%d authorization_challenges=%d peer_denials=%d server_errors=%d\n", success, unauthorized, forbidden, errors }
+            '
+            exit 1
+          }
