@@ -12,6 +12,7 @@ appsettings.Local.json
 **/obj/
 **/node_modules/
 **/dist/
+src/server/ILW.Api/wwwroot/
 **/.vite/
 **/coverage/
 **/TestResults/

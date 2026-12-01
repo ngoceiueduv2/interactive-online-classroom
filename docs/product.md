@@ -1,8 +1,10 @@
 # Product requirements — accepted baseline
 
-Date: 2026-11-30. Status: design approved by conversation; implementation not started. The project is a personal tutoring tool, not a commercial conferencing platform.
+Baseline: 2026-11-30. First usable release updated 2026-12-01. The project is a personal tutoring tool, not a commercial conferencing platform.
 
 ## Users and workflow
+
+First usable release (G1): the owner provisions a room with distinct teacher and student links. Both enter without a participant account, use their microphones, and take turns sharing a Chrome-selected tab, window or screen. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
 
 A teacher selects a prepared, versioned lesson and creates/reopens a student workspace. The student opens the workspace link, joins the two-person classroom, permits camera/mic and collaborates on the same page. Students type/select answers and write solutions; teacher sees live changes, gives separate feedback and annotations. They may chat, add page/question notes and navigate independently or follow the teacher. After leaving, both reopen the same workspace with saved work. Either participant can explicitly record the visible tab and mixed audio locally; both see recording status.
 
@@ -10,7 +12,7 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-01 | Stable student workspace linked to a pinned lesson version; repeat sessions, teacher/student link, exactly two active seats. | MVP |
+| FR-01 | Stable student workspace and repeat sessions, separate teacher/student links, exactly two active seats. A room can start without a lesson. Once assigned, PDF interactions use a pinned lesson version. | MVP |
 | FR-02 | Static, pre-split one-page PDF + manifest + page JSON; render current page, prefetch 1–2 next files; bounded cache. | MVP |
 | FR-03 | Metadata-driven text, multiline, number, single choice, multiple choice, handwriting zone; free text, pen/highlighter/eraser/undo. | MVP |
 | FR-04 | Page-level/shared focus + independent view; normalized coordinates; live answer drafts/annotations/cursors. | MVP |
@@ -22,9 +24,16 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 | FR-10 | Session history: created/start/end/join/leave/reconnect timestamps; stable display names; optional operational ICE/quality aggregates. | MVP |
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |
+| FR-13 | Either participant can share a tab, window or screen, with one active source per room. The other participant can share after the current one stops. Mic remains independent. Available in the first usable release. | MVP |
 
 ## Non-goals
-No full-screen sharing, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics or auto grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
+No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics or auto grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
+
+## First release acceptance
+
+- Open distinct links on two desktop Chrome clients without a PDF assignment. A third connection cannot take an occupied seat.
+- Both participants can speak, mute and use a camera. Teacher shares and stops, then student shares and stops. Verify audio during the handoff, cancellation, concurrent requests, browser capture stop, and reconnect.
+- Only one screen source appears. The classroom indicates who is sharing, and an interrupted share releases its reservation. Validate direct and forced TURN on approved networks before internet rollout.
 
 ## Owner acceptance
 - Two Chrome desktop users can join by link, speak clearly, see each other, interact on PDF.

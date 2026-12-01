@@ -2,6 +2,12 @@
 
 All numerical values are engineering targets/budgets, not benchmarks already achieved. Record browser/OS/CPU/GPU/RAM, connection path, input resolution/FPS/codec, lesson fixture sizes, network setup and duration for every measurement. Compare baseline and candidate at equal media/visual quality. Do not claim Google Meet parity without controlled comparable test.
 
+## First usable classroom (G1)
+
+- Provision a room with no lesson and distinct links. Verify authorization, session persistence and rejection of an occupied seat.
+- Open two independent Chrome contexts. Verify teacher-to-student and student-to-teacher frame delivery with audio alongside both. Test simultaneous requests, capture cancel, browser stop, leave and signal reconnect.
+- Before internet rollout, repeat on physical Chrome Windows/macOS with the native picker and physical mics, direct and forced TURN. Record the actual device/network coverage and assess audio under constrained uplink.
+
 ## Test layers
 - Unit: metadata schema/coordinate transforms, cache LRU/generation cancellation, field validators, optimistic reducer/outbox and revision gaps, quality controller hysteresis, recording state/error handling, admission/expiry, command validation/dedupe. Test Vietnamese IME (browser E2E too).
 - Integration: ASP.NET Core + disposable supported MariaDB (actual engine), migration, transactional ACK, idempotency, stale conflicts, workspace isolation and rehydration, session join race, restart, history consistency, API/hub payload validation. No test writes to actual server.

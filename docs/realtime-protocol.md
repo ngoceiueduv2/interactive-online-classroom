@@ -3,14 +3,18 @@
 Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed envelopes. Proposed surface is normative behavior, exact route naming may be refined with tests and OpenAPI in ILW-001/003. No untyped arbitrary user-supplied method dispatch. All access scoped by workspace capability/session authorization; server derives authoritative role and membership, never trusts role/client display name for authorization.
 
 ## HTTP
-- POST /api/v1/workspaces — teacher-authorized creation for pinned lesson and existing/new stable student; return scoped invite links. Gate teacher creation by locally configured owner secret or existing app identity, not public anonymous creation. Do not log link tokens.
-- GET /api/v1/workspaces/{id}/snapshot — authorized snapshot including revision, session state, lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
+- POST /api/v1/workspaces — owner-authorized provisioning with teacher/student display names, returning separate scoped links. G1 does not require a lesson. Gate provisioning by the configured owner secret or existing app identity. Return the tokens in URL fragments so the navigation request does not carry them.
+- GET /api/v1/workspaces/{id}/snapshot (learning core) — authorized snapshot including revision, session state, optional pinned lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
 - GET /api/v1/workspaces/{id}/history — paginated sessions and participation.
-- POST /api/v1/turn-credentials — bounded, short-lived, scoped coturn credentials if joined; no shared secret in client.
+- Hub `IceServers()` — configured STUN URLs and short-lived coturn credentials for a joined seat. The client never sees the TURN shared secret.
 - GET /health/live, /health/ready — no sensitive detail. Static lesson URLs versioned immutable.
 
 ## Session flow
-JoinWorkspace(capability/session credential, reconnect token) -> authorized seat, membership, initial snapshot/revision, session id. Atomically admit exactly one teacher and one student; reject third distinct seat with clear UI. Reconnect within grace period resumes seat for same participant; stale connection cannot both send. End/leave semantics explicit: participant leaves, server tracks close/timeout; if both absent beyond grace window end session. New session can reuse workspace. On SignalR automatic reconnect explicitly rejoin group and request resync (new connection ID); do not assume membership retained. First startup retries separate. Media reconnect separately; no forced stop of useful P2P during brief signaling trouble.
+`Join(capability, reconnectKey, retainedMediaEpoch?)` returns authoritative role, display names and room state. Atomically admit one teacher and one student and reject duplicate seats. Rejoin explicitly after SignalR reconnect. A refresh/reconnect with the same key can resume a reserved seat within the grace period. When the same client retains a healthy peer connection and resumes its seat on the same epoch, use that connection to preserve audio. Explicit leave releases a seat immediately; when both seats are free, close the session. The workspace and links can be reused. Scope negotiation to the current media epoch so stale offers or candidates cannot reach a new peer. The teacher initiates each negotiation and the student answers.
+
+### Screen sharing
+
+The browser prompts for a tab, window or screen from a user gesture. After capture selection, invoke `AcquireShare(mediaEpoch)`; the server atomically returns one opaque reservation ID (or null if occupied) and publishes `RoomChanged` with the share owner. A denied client stops its captured tracks. The winner attaches the screen to its existing video sender. The mic sender is independent. After stopping the track, the winner invokes `ReleaseShare(reservationId)`, which is idempotent and only applies to the current holder. A departing or disconnected seat clears the reservation. Ignore delayed releases that name a prior reservation.
 
 ## Messages
 | Kind | Direction | Durable? | Behavior |

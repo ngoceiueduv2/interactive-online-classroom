@@ -1,0 +1,235 @@
+:global(*) {
+  box-sizing: border-box;
+}
+:global(body) {
+  margin: 0;
+  color: #13223a;
+  background: #f0f3f8;
+  font:
+    16px/1.55 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+:global(h1),
+:global(h2),
+:global(p) {
+  margin: 0;
+}
+:global(h1) {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+:global(button),
+:global(input) {
+  font: inherit;
+}
+:global(button),
+:global(input) {
+  border: 1px solid #bdc9d8;
+  border-radius: 0.55rem;
+}
+:global(button) {
+  padding: 0.6rem 0.9rem;
+  color: inherit;
+  background: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+:global(button:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:global(button:focus-visible),
+:global(input:focus-visible) {
+  outline: 3px solid #8a99ff;
+  outline-offset: 2px;
+}
+:global(input) {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  color: inherit;
+}
+.entry {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+.panel {
+  width: min(100%, 30rem);
+  border: 1px solid #d5dfeb;
+  padding: 2rem;
+  border-radius: 1rem;
+  background: white;
+}
+.panel > p {
+  margin-block: 0.65rem 1.25rem;
+  color: #425571;
+}
+.panel form,
+.links {
+  display: grid;
+  gap: 0.9rem;
+}
+.panel label {
+  font-weight: 600;
+}
+.panel input {
+  margin-top: 0.25rem;
+}
+.links {
+  margin-top: 1.25rem;
+}
+.links button {
+  margin-top: 0.35rem;
+}
+.primary {
+  background: #3445a5;
+  color: white;
+  border-color: #3445a5;
+}
+.room {
+  max-width: 92rem;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+  display: grid;
+  gap: 1rem;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+}
+.header p {
+  color: #425571;
+  margin-top: 0.2rem;
+}
+.status {
+  background: white;
+  border: 1px solid #d5dfeb;
+  border-radius: 1rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.9rem;
+}
+.status i {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #8c6100;
+  margin-right: 0.5rem;
+}
+.status .online {
+  background: #138152;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+  gap: 1rem;
+}
+.stage {
+  background: #111c30;
+  color: #f0f4ff;
+  border-radius: 0.8rem;
+  min-height: min(65dvh, 43rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.stage video {
+  width: 100%;
+  height: min(65dvh, 43rem);
+  object-fit: contain;
+}
+.empty {
+  text-align: center;
+  padding: 1rem;
+}
+.empty h2 {
+  font-size: 1.3rem;
+}
+.empty p {
+  color: #b5c5de;
+  margin-top: 0.3rem;
+}
+.badge {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  border-radius: 0.4rem;
+  background: #243751;
+  padding: 0.2rem 0.6rem;
+}
+.participants {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+.tile {
+  min-width: 0;
+  background: white;
+  border: 1px solid #d5dfeb;
+  border-radius: 0.7rem;
+  overflow: hidden;
+}
+.tile > div {
+  background: #e1e8f8;
+  aspect-ratio: 16 / 10;
+  display: grid;
+  place-items: center;
+}
+.tile video {
+  width: 100%;
+  height: 100%;
+  max-height: 8rem;
+  object-fit: cover;
+}
+.tile p {
+  padding: 0.35rem 0.65rem;
+  overflow-wrap: anywhere;
+}
+.tile small {
+  color: #425571;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #273987;
+  background: #c9d4f6;
+  font-weight: 700;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  background: white;
+  border: 1px solid #d5dfeb;
+  border-radius: 0.75rem;
+  padding: 0.65rem;
+}
+.leave {
+  margin-left: auto;
+  color: #a22b32;
+  border-color: #e1b7bd;
+}
+.notice {
+  color: #81371f;
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .participants {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

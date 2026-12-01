@@ -2,12 +2,13 @@
 
 Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và học sinh cùng đọc tài liệu, viết tay, trả lời câu hỏi, trao đổi và tiếp tục bài học qua nhiều buổi; âm thanh và camera truyền P2P khi có thể. Bản ghi buổi học chỉ lưu trên thiết bị người dùng.
 
-**Tình trạng:** thiết kế và bootstrap, chưa có ứng dụng chạy được. Không triển khai lên server thật ở giai đoạn này. Baseline: 2026-11-30.
+**Tình trạng** — Bản G1 chạy local. Chủ phòng tạo hai link riêng, giáo viên và học sinh nói chuyện và lần lượt chia sẻ màn hình. Bài PDF tương tác bắt đầu từ G2.
 
 ## Dành cho chủ dự án
 
 - [Tổng quan sản phẩm và tiêu chí nghiệm thu](docs/product.md)
 - [Báo cáo khởi tạo (tiếng Việt)](reports/000-bootstrap.md)
+- [Báo cáo bản phòng học đầu tiên](reports/001-first-classroom.md)
 - [Roadmap và các mốc bàn giao](docs/implementation-plan.md)
 - [Báo cáo tiến độ](reports/README.md)
 
@@ -22,10 +23,42 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 
 - ASP.NET Core + SignalR, existing MariaDB, same-origin HTTPS; no separate Node backend, Redis, SFU, or third-party cloud recording.
 - React/TypeScript/Vite; native WebRTC, PDF.js, HTML controls, Konva; optional perfect-freehand and RNNoise after measured need.
-- One workspace per student + pinned lesson version; many live sessions. Persist answers, annotations, notes, chat and session metadata.
-- Two people only; Chrome desktop on Windows/macOS; audio prioritized, 240p/360p camera and local 15 FPS video recording.
+- A room and its links can be used without a book. G2 adds a pinned lesson version, answers and annotations. G3 adds live PDF collaboration and chat.
+- Two people only; Chrome desktop on Windows/macOS; audio prioritized and 240p/360p camera. G4 adds local 15 FPS video recording.
+- Either role can share a tab, window or entire screen. One source at a time; the sharer's video track changes and the microphone stays separate.
 - Record via tab capture + mixed audio + MediaRecorder + local file writing. No event-replay product in MVP.
-- No full-screen transmission, virtual backgrounds, meetings with >2 participants, complex accounts/permissions, AI or LMS.
+- No system audio in screen sharing, virtual backgrounds, meetings with >2 participants, complex accounts/permissions, AI or LMS.
+
+## Chạy bản đầu trên máy local
+
+Cần .NET SDK 10.0.401, Node 24.21.0 với npm 11.19.0, Chrome desktop và một database MariaDB local rỗng. Dùng database riêng cho thử nghiệm.
+
+```powershell
+npm.cmd --prefix src/client ci
+npm.cmd --prefix src/client run build
+dotnet restore src/server/ILW.Api/ILW.Api.csproj --locked-mode
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__LearningDb = '<connection string của MariaDB local>'
+$env:Classroom__TeacherProvisionSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:Database__Initialize = 'true'
+dotnet run --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls http://localhost:5078
+```
+
+Mở `http://localhost:5078` bằng Chrome, nhập mã quản trị đã tạo từ biến môi trường và tạo phòng. Mở hai link trong hai cửa sổ Chrome, bấm **Vào phòng**, bật mic và thử chia sẻ lần lượt. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
+
+## Kiểm thử bản đầu
+
+Chạy ứng dụng và dùng cùng mã quản trị local cho `ILW_TEST_PROVISION_SECRET` trong shell kiểm thử. Mặc định Playwright dùng Chromium tải bằng lệnh `npx playwright install chromium` tại `src/client`. Đặt `ILW_CHROME_CHANNEL=chrome` để dùng Chrome cài sẵn, `ILW_NATIVE_CAPTURE=1` để chạy thêm bài kiểm thử chụp tab thật bằng Chrome và `ILW_TEST_URL` nếu dùng cổng khác.
+
+```powershell
+npm.cmd --prefix src/client run typecheck
+npm.cmd --prefix src/client run lint
+npm.cmd --prefix src/client run format:check
+npm.cmd --prefix src/client test
+dotnet build src/server/ILW.Api/ILW.Api.csproj --no-restore
+```
+
+Thiết lập HTTPS, MariaDB và STUN/TURN cho môi trường ngoài local theo [tài liệu deployment](docs/deployment.md).
 
 ## Bootstrap checks
 

@@ -6,7 +6,7 @@
       "title": "Scaffold and verify host compatibility",
       "gate": "G0",
       "priority": "MVP",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": [],
       "requirements": [
         "FR-01"
@@ -18,7 +18,7 @@
         "deploy",
         "README.md",
         ".github/workflows",
-        "reports/001-g0.md"
+        "reports/001-first-classroom.md"
       ],
       "acceptance": [
         "Record observed ASP.NET Core and MariaDB host versions (or explicitly unavailable); no production changes",
@@ -30,9 +30,122 @@
       ]
     },
     {
+      "id": "ILW-006",
+      "title": "Provisioning, two-seat room and signaling without a lesson",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-001"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-10"
+      ],
+      "outputs": [
+        "src/server/ILW.Api",
+        "src/client classroom",
+        "deploy/migrations/001_classroom.sql",
+        "tests/e2e"
+      ],
+      "acceptance": [
+        "Owner-gated provisioning returns distinct stable teacher and student links for an unbound workspace; no book or participant login required",
+        "MariaDB persists workspace, session and participation; two explicit seats, atomic admission and third seat rejection",
+        "SignalR reconnect rejoins scoped seat; typed peer-only offer/answer/ICE and no sensitive payload in logs"
+      ],
+      "verification": [
+        "Integration race tests; two-context join/leave/reconnect/third seat; server restart; timestamps"
+      ]
+    },
+    {
+      "id": "ILW-009",
+      "title": "WebRTC media and authenticated TURN fallback",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-07",
+        "FR-08"
+      ],
+      "outputs": [
+        "src/client media",
+        "src/server signaling/turn config",
+        "docs/deployment.md",
+        "src/client/tests/e2e"
+      ],
+      "acceptance": [
+        "One peer connection with deterministic teacher offer, trickle ICE, mic/camera controls and reconnect; stable audio/video transceivers",
+        "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
+        "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps"
+      ],
+      "verification": [
+        "Mock/unit negotiation tests; browser fake device smoke; independent networks direct/force relay; inspect traffic and cleanup"
+      ]
+    },
+    {
+      "id": "ILW-010",
+      "title": "Audio-first media quality",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-009"
+      ],
+      "requirements": [
+        "FR-07",
+        "FR-08"
+      ],
+      "outputs": [
+        "src/client media",
+        "src/client/tests/e2e"
+      ],
+      "acceptance": [
+        "Default camera 240p\u2013360p/15 FPS, cap bitrate; hysteresis reduces then pauses outgoing video; respects manual off",
+        "Camera and share quality can drop independently of audio; audio continues, video recovers after the network is stable",
+        "Record actual resolution, FPS, RTT, loss and selected candidate type as sanitized test evidence"
+      ],
+      "verification": [
+        "Quality controller deterministic tests; network throttling/physical calls; measure stream stats and A/V continuity"
+      ]
+    },
+    {
+      "id": "ILW-015",
+      "title": "Alternating screen sharing in the first 1\u20131 release",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-009",
+        "ILW-010"
+      ],
+      "requirements": [
+        "FR-07",
+        "FR-08",
+        "FR-13"
+      ],
+      "outputs": [
+        "src/client media/classroom",
+        "src/server room hub",
+        "src/client/tests/e2e",
+        "reports/001-first-classroom.md"
+      ],
+      "acceptance": [
+        "Both teacher and student can share a Chrome-selected tab, window or screen; one active source per room and no book required",
+        "Simultaneous requests are arbitrated by server; stopping, browser stop, disconnect and leave release the slot",
+        "Screen video reuses the sharer video sender; mic remains independent and active; WebRTC direct/authorized TURN only",
+        "Test Chrome two-context alternation/race/cancel/reconnect and visible screen transfer with continuous audio; record physical/network evidence or gaps"
+      ],
+      "verification": [
+        "Run browser E2E; real Chrome screen picker, both roles, audio, direct/forced TURN and degraded-network checks where available"
+      ]
+    },
+    {
       "id": "ILW-002",
       "title": "Versioned lesson package and synthetic fixtures",
-      "gate": "G1",
+      "gate": "G2",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
@@ -58,13 +171,13 @@
     },
     {
       "id": "ILW-003",
-      "title": "Workspace persistence and transactional operations",
-      "gate": "G1",
+      "title": "Versioned lesson binding and learning state persistence",
+      "gate": "G2",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
-        "ILW-001",
-        "ILW-002"
+        "ILW-002",
+        "ILW-006"
       ],
       "requirements": [
         "FR-01",
@@ -78,7 +191,7 @@
         "deploy/migrations"
       ],
       "acceptance": [
-        "Disposable MariaDB migrations for workspace/session/response/review/annotation/note/chat; scope tokens, no production mutation",
+        "Extend local classroom schema with immutable lesson references and learning entities for response/review/annotation/note/chat; existing room links and sessions stay valid",
         "Durable commands validate field/version, idempotency, role, object revision, ACK after commit; snapshot API and history",
         "Two student workspaces isolated; restart restores committed answers and notes; stale/retry/failed write regressions"
       ],
@@ -89,12 +202,12 @@
     {
       "id": "ILW-004",
       "title": "Single-page PDF renderer, prefetch and cache",
-      "gate": "G1",
+      "gate": "G2",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
-        "ILW-001",
-        "ILW-002"
+        "ILW-002",
+        "ILW-010"
       ],
       "requirements": [
         "FR-02"
@@ -106,7 +219,8 @@
       "acceptance": [
         "PDF.js current page + at most 2 next file/metadata prefetch; abort stale requests; <=3 render canvases and 8 MP retained budget or justified adjustment",
         "Shared viewport coordinates, correct zoom/DPR alignment; PDF worker lifecycle releases resources",
-        "Cached switch p95 target <=250ms on fixture; record actual CPU/RAM and request count"
+        "Cached switch p95 target <=250ms on fixture; record actual CPU/RAM and request count",
+        "Prefetch pauses when the audio-first media controller reports degradation"
       ],
       "verification": [
         "Unit LRU/abort tests; browser network assertions; 100 page jumps/zoom; measure actual switch times"
@@ -115,7 +229,7 @@
     {
       "id": "ILW-005",
       "title": "Metadata-driven fields and annotation workbench",
-      "gate": "G1",
+      "gate": "G2",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
@@ -141,37 +255,9 @@
       ]
     },
     {
-      "id": "ILW-006",
-      "title": "Two-seat classroom and signaling lifecycle",
-      "gate": "G2",
-      "priority": "MVP",
-      "status": "planned",
-      "dependsOn": [
-        "ILW-003"
-      ],
-      "requirements": [
-        "FR-01",
-        "FR-04",
-        "FR-10"
-      ],
-      "outputs": [
-        "src/server room hub",
-        "src/client classroom/collaboration",
-        "tests"
-      ],
-      "acceptance": [
-        "Two explicit seat capabilities, atomic admission and rejection of third, join/start/end/heartbeat timestamps",
-        "SignalR reconnect rejoin and resync; scope every event to active workspace/session; stale connections rejected",
-        "Typed signaling offer/answer/ICE relays scoped to peer; no SDP logged"
-      ],
-      "verification": [
-        "Integration race tests; two-context join/leave/reconnect/third seat; server restart; timestamps"
-      ]
-    },
-    {
       "id": "ILW-007",
       "title": "Realtime lessons, autosave outbox and focus",
-      "gate": "G2",
+      "gate": "G3",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
@@ -200,7 +286,7 @@
     {
       "id": "ILW-008",
       "title": "Chat, anchored shared notes and progress review",
-      "gate": "G2",
+      "gate": "G3",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
@@ -216,71 +302,16 @@
         "src/client notes-chat",
         "src/server notes/review/chat",
         "tests/e2e",
-        "reports/002-g2.md"
+        "reports/003-g3.md"
       ],
       "acceptance": [
-        "Collapsed side rail, plain chat and notes linked to workspace/page/question, authored by both",
+        "Collapsed side rail with plain chat and notes authored by both; capture the sender's page and optional question on chat send when a PDF is open",
+        "Opening a chat anchor restores the pinned PDF page and question locally, with a way to resume following the teacher",
         "Question progress status & teacher feedback; no teacher overwrite, notes/chat restored next session",
         "Keyboard/IME and plain-text escaping; no attachments or hidden private notes"
       ],
       "verification": [
         "Two-context note/chat/progress tests, reload and next-day resume; synthetic demo"
-      ]
-    },
-    {
-      "id": "ILW-009",
-      "title": "WebRTC media and authenticated TURN fallback",
-      "gate": "G3",
-      "priority": "MVP",
-      "status": "planned",
-      "dependsOn": [
-        "ILW-006"
-      ],
-      "requirements": [
-        "FR-07",
-        "FR-08"
-      ],
-      "outputs": [
-        "src/client media",
-        "src/server signaling/turn config",
-        "deploy/coturn",
-        "tests"
-      ],
-      "acceptance": [
-        "One peer connection with perfect negotiation, trickle ICE, device preview/mute/camera switch, recovery & disposal",
-        "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
-        "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps"
-      ],
-      "verification": [
-        "Mock/unit negotiation tests; browser fake device smoke; independent networks direct/force relay; inspect traffic and cleanup"
-      ]
-    },
-    {
-      "id": "ILW-010",
-      "title": "Audio-first adaptive quality and prefetch coordination",
-      "gate": "G3",
-      "priority": "MVP",
-      "status": "planned",
-      "dependsOn": [
-        "ILW-004",
-        "ILW-009"
-      ],
-      "requirements": [
-        "FR-07",
-        "FR-08"
-      ],
-      "outputs": [
-        "src/client media/quality and document cache",
-        "tests",
-        "reports/003-g3.md"
-      ],
-      "acceptance": [
-        "Default 240p\u2013360p/15 FPS, cap bitrate; hysteresis reduces camera then pauses; respects manual off",
-        "Audio-first; prefetch pauses during degradation; independent view stays usable; camera recovers only when stable",
-        "Log non-sensitive aggregate stats incl RTT/loss/actual resolution/FPS/relay time; no universal direct rate claims"
-      ],
-      "verification": [
-        "Quality controller deterministic tests; network throttling/physical calls; measure stream stats and A/V continuity"
       ]
     },
     {
@@ -292,7 +323,7 @@
       "dependsOn": [
         "ILW-007",
         "ILW-008",
-        "ILW-010"
+        "ILW-015"
       ],
       "requirements": [
         "FR-09"
@@ -319,8 +350,8 @@
       "status": "planned",
       "dependsOn": [
         "ILW-008",
-        "ILW-010",
-        "ILW-011"
+        "ILW-011",
+        "ILW-015"
       ],
       "requirements": [
         "FR-01",
@@ -332,7 +363,8 @@
         "FR-07",
         "FR-08",
         "FR-09",
-        "FR-10"
+        "FR-10",
+        "FR-13"
       ],
       "outputs": [
         "tests",

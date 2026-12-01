@@ -15,8 +15,8 @@ In case of contradiction: explicit latest owner instructions > accepted decision
 ## Hard constraints
 - Only two simultaneous participants; stable student workspace identity, distinct session identity. Desktop Chrome Windows/macOS only for MVP.
 - Existing ASP.NET Core/MariaDB must be reused. No production access, schema changes, host upgrades or deployments without owner authorization. Inspect actual versions in ILW-001; prefer .NET 10 LTS for new code; do not assume the host already runs it.
-- Direct WebRTC media with ICE/STUN and authenticated TURN fallback; no SFU, media server, screen-share transport, or recording upload. No background effects.
-- Source PDF per page + paired versioned metadata; no full-book fetch. Preload at most next two page files, bounded render cache. No media encoded for document sync.
+- Direct WebRTC media with ICE/STUN and authenticated TURN fallback; no SFU, media server, or recording upload. First usable release supports either participant sharing a tab, window or screen, with one active source per room. Share video uses the existing WebRTC video sender; keep the mic independent. No background effects.
+- A link-based room must work before a lesson is assigned. Source PDF per page + paired versioned metadata when available; no full-book fetch. Preload at most next two page files, bounded render cache. No media encoded for document sync.
 - Audio is highest priority; camera degrades independently, default 240–360p at 15 FPS. Stop prefetch and suppress camera when necessary, never silently disable audio.
 - Keep learning state durable in MariaDB, not tied solely to a session. Separate answers from teacher feedback and vector annotations. Server validates writes and versions; commit before ACK; no unsaved-state success claims.
 - Record locally with tab capture, mixed local/remote audio and MediaRecorder. Acknowledge capture permission, consent/visible recording state, disk/write errors; no event replay/player in MVP.

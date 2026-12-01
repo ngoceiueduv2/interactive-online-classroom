@@ -1,0 +1,64 @@
+name: First classroom
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: classroom-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.4.12
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+          MARIADB_DATABASE: ilw_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: src/client/.node-version
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+      - name: Check and build client
+        working-directory: src/client
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Restore and build server
+        run: |
+          dotnet restore src/server/ILW.Api/ILW.Api.csproj --locked-mode
+          dotnet build src/server/ILW.Api/ILW.Api.csproj --no-restore
+      - name: Test two-browser classroom against MariaDB
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__LearningDb: Server=127.0.0.1;Database=ilw_ci;User ID=root;SslMode=None;Connection Timeout=4
+          Database__Initialize: "true"
+          Logging__LogLevel__Microsoft: Warning
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          export Classroom__TeacherProvisionSecret="$secret" ILW_TEST_PROVISION_SECRET="$secret"
+          dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls http://localhost:5078 > "$RUNNER_TEMP/ilw.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 http://localhost:5078/health/ready || { cat "$RUNNER_TEMP/ilw.log"; exit 1; }
+          npm --prefix src/client test || { cat "$RUNNER_TEMP/ilw.log"; exit 1; }

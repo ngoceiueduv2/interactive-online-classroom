@@ -6,7 +6,7 @@ One modular ASP.NET Core application on the existing host. Same-origin static fr
 
 ```mermaid
 flowchart LR
-  A[Teacher Chrome] <-->|WebRTC audio + camera| B[Student Chrome]
+  A[Teacher Chrome] <-->|WebRTC mic + camera or share video| B[Student Chrome]
   A <-->|HTTPS static files/API + WSS SignalR| S[ASP.NET Core]
   B <-->|HTTPS static files/API + WSS SignalR| S
   S --> DB[(MariaDB)]
@@ -26,9 +26,9 @@ flowchart LR
 | Annotation | Vector scene, stroke preview, final commit, text, undo | Re-render static PDF every frame |
 | Workspace state | Hydration, cached snapshot, ACK/revision, pending queue | Trust client IDs as authorization |
 | Collaboration | SignalR groups, focus/presence, committed state, ephemeral messages | Carry media or raw PDF/recordings |
-| Media | One RTCPeerConnection, device management, native audio, stats, quality state | Upload recording, encode screen for peer |
+| Media | One RTCPeerConnection, native audio and video, stats, replace sharer's camera with screen video | Upload recording, carry document state |
 | Recording | Tab capture, audio mix, MediaRecorder, stream-to-disk | Send video to server |
-| Server | Room admission, API, protocol validation, persistence, timestamps, STUN/TURN credential endpoint | Decode/record/mix audio or video |
+| Server | Room admission, single share reservation, API, protocol validation, persistence, timestamps, STUN/TURN configuration | Decode/record/mix audio or video |
 
 ## Proposed repository layout (materialize at ILW-001, not placeholder files)
 
@@ -46,9 +46,9 @@ src/
       features/media/
       features/recording/
       shared/
+    tests/e2e/                  # Playwright two-context tests
 tests/
   server/                     # unit + integration
-  e2e/                        # Playwright two-context tests
 contracts/                    # canonical JSON schemas + examples
 deploy/                       # example local/coturn/reverse-proxy configuration
 docs/

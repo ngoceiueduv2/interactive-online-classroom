@@ -1,7 +1,7 @@
 # Workspace data and persistence (MariaDB)
 
 ## Domain model
-A lesson version is immutable static content. A workspace belongs to one stable student and one lesson version, continues across days; a live session is a single meeting of two participants inside it. Initial approach: owner/teacher creates a workspace with minimal high-entropy invite capabilities (teacher and student distinct), no public registration or account UI. Store hashed capabilities, scope to workspace/role, exchange for short-lived session authorization; avoid putting tokens in logs or requests to third parties. User-facing display name is self-declared, not identity proof. Implement only what is necessary for isolation. Do not allow entry from guessed display names. Do not persist camera/audio or recording state file path.
+A lesson version is immutable static content. A workspace belongs to one stable student and optionally a pinned lesson version, and continues across days. A live session is a single meeting of two participants within it. G1 persists student, workspace, session and participation in MariaDB; G2 adds lesson assignment and learning tables. The owner provisions distinct high-entropy teacher and student links. Store hashed capabilities scoped to workspace and role, submit them inside the hub join request, and authorize subsequent commands against the current connection. Strip invite fragments from the visible URL and avoid logging them. Display names label the provisioned seats. The share reservation lives only in active room state.
 
 ## Proposed tables (names may map to existing schema after inspection)
 Use explicit versioned SQL migrations or existing vetted ORM; agents must inspect host schema and provider before committing migration. UTC timestamps with microsecond precision if supported, unique IDs generated server-side or validated UUIDs, utf8mb4, InnoDB, indexes and FK constraints. Don't execute on production.
@@ -10,7 +10,7 @@ Use explicit versioned SQL migrations or existing vetted ORM; agents must inspec
 |---|---|
 | lessons | lesson_id, version PK; title, manifest_path, manifest_hash, created_at |
 | students | student_id PK, display_name; don't require sensitive identifiers |
-| workspaces | workspace_id PK; student_id, lesson_id/version FK; teacher/student capability digests, state_revision; last_focus_page, created_at, updated_at; unique logical assignment or explicit separate attempt workspace |
+| workspaces | workspace_id PK; student_id FK; optional lesson_id/version FK when lessons are introduced; teacher/student capability digests, teacher display name, state_revision; last_focus_page, created_at, updated_at; unique logical assignment or explicit separate attempt workspace |
 | sessions | session_id PK; workspace_id FK; created_at, started_at (both seats joined), ended_at, close_reason; one active session/room at a time |
 | participation | participant_id PK; session_id, role, display_name, joined_at, last_seen_at, left_at, disconnect_reason; separate participation for reconnect if needed |
 | responses | (workspace_id, field_id) PK; value JSON, response_revision, updated_at, actor; latest student's committed answer; check kind/options from lesson metadata |
@@ -20,7 +20,7 @@ Use explicit versioned SQL migrations or existing vetted ORM; agents must inspec
 | messages | (workspace_id, message_id) PK; session_id optional, author_role, body plain text, created_at (server), revision |
 | applied_operations | (workspace_id, operation_id) PK; actor_role, resulting_revision, applied_at; bounded retention long enough for outbox retry; retain state/object revision guards so expired op IDs cannot duplicate irreversible effects |
 
-Defer detailed schema until ILW-003; no separate recording database or full event sourcing. Draft vs persisted: student local draft can be broadcast ephemerally, teacher sees label; persisted answers update latest value and revision only after validation/commit. Persist completed vector strokes rather than frame captures or every pointer movement. Teacher feedback never overwrites response. Chat/notes shared per workspace, authored by both; no private notes MVP.
+The first room schema is in [migration 001](../deploy/migrations/001_classroom.sql); ILW-003 adds the learning schema. Draft vs persisted: student local draft can be broadcast ephemerally, teacher sees label; persisted answers update latest value and revision only after validation/commit. Persist completed vector strokes rather than frame captures or every pointer movement. Teacher feedback never overwrites response. Chat/notes shared per workspace, authored by both; no private notes MVP.
 
 ## Durable writes and concurrency
 - Each mutation: stable operationId UUID, workspace and session capability (server derives role), object ID, expected object revision for edits/deletes, schemaVersion, typed payload. One transaction validates scope/current pinned metadata/ownership/limits, detects duplicate, updates relevant entity, increments workspace revision, writes dedupe record, commits. ACK returns committed revision; broadcast only after commit. Retries return same result; stale conflict returns authoritative object and explicit retry/merge UI rather than silent overwrite.
