@@ -44,7 +44,7 @@ jobs:
           test -n "$relay_ip"
           turn_port=34781
           turn_options=(
-            -n --log-file=stdout --pidfile=/tmp/ilw-turn.pid --no-cli --no-tls --no-dtls --no-multicast-peers
+            -n --log-file=stdout --pidfile=/tmp/ilw-turn.pid --no-cli --no-tcp --no-tls --no-multicast-peers
             --listening-port="$turn_port" --listening-ip="$relay_ip" --relay-ip="$relay_ip" --realm=ilw-ci
             --min-port=49160 --max-port=49180 --use-auth-secret --static-auth-secret="$turn_secret"
             --relay-threads=1 --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip="$relay_ip"
@@ -59,7 +59,7 @@ jobs:
             sleep 0.2
           done
           docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{.State.Error}}' ilw-turn
-          docker logs ilw-turn 2>&1 | tail -35
+          docker logs ilw-turn 2>&1 | sed -n '1,55p'
           exit 1
       - name: Check and build client
         working-directory: src/client
