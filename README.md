@@ -2,7 +2,7 @@
 
 Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và học sinh cùng đọc tài liệu, viết tay, trả lời câu hỏi, trao đổi và tiếp tục bài học qua nhiều buổi; âm thanh và camera truyền P2P khi có thể. Bản ghi buổi học chỉ lưu trên thiết bị người dùng.
 
-**Tình trạng** — Bản G1 chạy local. Chủ phòng tạo hai link riêng, giáo viên và học sinh nói chuyện và lần lượt chia sẻ màn hình. Bài PDF tương tác bắt đầu từ G2.
+**Tình trạng** — Bản G1 chạy local với chia sẻ màn hình, chat, ghi hình và báo cáo học theo tháng. G2 đã có gói PDF mẫu tách theo trang.
 
 ## Dành cho chủ dự án
 
@@ -11,6 +11,8 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Báo cáo bản phòng học đầu tiên](reports/001-first-classroom.md)
 - [Báo cáo trang quản trị và seed local](reports/002-admin-local.md)
 - [Báo cáo chat và độ trễ chia sẻ](reports/003-chat-and-share-latency.md)
+- [Báo cáo ghi hình](reports/004-recording-and-room-polish.md)
+- [Báo cáo quản trị lớp và xuất dữ liệu](reports/006-admin-links-and-monthly-report.md)
 - [Roadmap và các mốc bàn giao](docs/implementation-plan.md)
 - [Báo cáo tiến độ](reports/README.md)
 
@@ -47,7 +49,7 @@ dotnet run --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --url
 
 Trước lần khởi chạy đầu tiên trên database thử nghiệm, đặt `Seed:Enabled=true`, `Seed:AdminUsername` và `Seed:AdminPassword` trong .NET User Secrets của dự án API. Cấu hình cùng tên qua biến môi trường dùng dấu gạch dưới đôi, ví dụ `Seed__AdminUsername`. Mặc định tạo hai hồ sơ giáo viên và hai hồ sơ học sinh. `Seed:TeacherCount` và `Seed:StudentCount` điều chỉnh số lượng. Khởi động lại giữ nguyên hồ sơ và mật khẩu đã có.
 
-Mở `http://localhost:5078/admin` bằng Chrome, đăng nhập và chọn giáo viên cùng học sinh để tạo lớp. Bảng **Danh sách lớp** giữ hai link để sao chép lại. Giáo viên và học sinh mở link của mình, bấm **Vào phòng**, bật mic và thử chia sẻ lần lượt. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
+Mở `http://localhost:5078/admin` bằng Chrome và đăng nhập. Chọn **Tạo lớp**, sau đó mở **Quản lý link** để sao chép hai link đúng vai trò hoặc tạm khóa lớp. Mục **Lịch sử** hiển thị buổi học và chat. Mục **Báo cáo** xuất CSV theo tháng. Trong phòng, mỗi bên có thể chia sẻ lần lượt và yêu cầu ghi hình cục bộ. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
 
 ## Kiểm thử bản đầu
 
@@ -70,4 +72,4 @@ python3 -m pip install -r scripts/requirements.txt
 python3 scripts/check_project.py
 ```
 
-The checks validate the task dependency graph, example JSON contracts, cross-references, and required files. App build/test checks become mandatory when task ILW-001 creates application code. No secrets, real student data, recordings, generated bundles, or production database dumps belong in this repository.
+The checks validate the task dependency graph, example JSON contracts, single-page synthetic PDFs and cross-references. To verify the example PDFs are reproducible, run `python3 scripts/generate_lesson_fixture.py --check`. The app serves the sample manifest at `/lessons/lesson-001/v1/manifest.json`. Keep real student data, recordings and database dumps outside the repository.

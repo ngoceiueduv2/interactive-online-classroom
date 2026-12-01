@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from jsonschema import Draft202012Validator, FormatChecker
+from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "contracts/schemas"
@@ -43,6 +44,8 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
     pv = validator("page-metadata.schema.json")
     manifest = load(manifest_path)
     mv.validate(manifest)
+    require(manifest_path.parent.name == f"v{manifest['version']}", "version directory mismatch")
+    require(manifest_path.parent.parent.name == manifest["lessonId"], "lesson directory mismatch")
     page_ids: set[str] = set()
     field_ids: set[str] = set()
     pdf_paths: set[str] = set()
@@ -54,6 +57,12 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         page_ids.add(page["id"])
         pdf_paths.add(page["pdf"])
         metadata_paths.add(page["metadata"])
+        with (manifest_path.parent / page["pdf"]).open("rb") as source:
+            pdf = PdfReader(source, strict=True)
+            require(not pdf.is_encrypted and len(pdf.pages) == 1, f"expected one readable PDF page: {page['pdf']}")
+            source_page = pdf.pages[0]
+            require(source_page.rotation == 0 and source_page.cropbox.width > 0 and source_page.cropbox.height > 0,
+                    f"expected normalized PDF page geometry: {page['pdf']}")
         md = load(manifest_path.parent / page["metadata"])
         pv.validate(md)
         for key in ("lessonId", "version", "schemaVersion"):
@@ -157,7 +166,7 @@ def main() -> None:
     require(not validator("page-metadata.schema.json").is_valid(bad_page), "unsupported field accepted")
     tasks = verify_tasks()
     links = check_links()
-    print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} pages; {fields} fields")
+    print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} single-page PDFs; {fields} fields")
     print("PASS: three schemas; durable operation example; three negative schema checks")
     print(f"PASS: {tasks} task IDs, dependencies acyclic, all FRs mapped; {links} local Markdown links")
     print("Bootstrap only: no app runtime, real media, database or production deployment was tested.")

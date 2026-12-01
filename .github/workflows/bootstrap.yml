@@ -22,4 +22,6 @@ jobs:
           python3 -m venv .venv
           .venv/bin/python -m pip install -r scripts/requirements.txt
       - name: Validate docs, contracts and task queue
-        run: .venv/bin/python scripts/check_project.py
+        run: |
+          .venv/bin/python scripts/check_project.py
+          .venv/bin/python scripts/generate_lesson_fixture.py --check

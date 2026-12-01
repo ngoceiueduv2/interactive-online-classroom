@@ -368,7 +368,7 @@
       "title": "Versioned lesson package and synthetic fixtures",
       "gate": "G2",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-001"
       ],
@@ -377,9 +377,9 @@
         "FR-03"
       ],
       "outputs": [
-        "contracts",
-        "src/server content endpoint",
-        "tests/fixtures"
+        "contracts/examples/lesson-001/v1",
+        "src/server/ILW.Api/LessonContent.cs",
+        "src/client/tests/e2e/lesson-assets.spec.ts"
       ],
       "acceptance": [
         "Generate 3 one-page synthetic PDFs matching example metadata; verify schema, all page IDs/regions and one-page PDFs",
@@ -388,6 +388,9 @@
       ],
       "verification": [
         "Schema positive/negative tests; HTTP MIME/cache/traversal tests; open generated pages"
+      ],
+      "evidence": [
+        "reports/007-versioned-lesson-package.md"
       ]
     },
     {

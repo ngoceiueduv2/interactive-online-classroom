@@ -5,6 +5,8 @@ Canonical machine-readable schemas: [manifest](../contracts/schemas/lesson-manif
 ## Package and invariants
 Serve each immutable lesson version by a path such as /lessons/{lessonId}/v{version}/manifest.json. Each ordered page references a separate PDF containing exactly one page and paired metadata. Relative safe file names only; no absolute URL, traversal, remote scripts or external content. Use immutable versioned URLs, cache-control & ETag, correct MIME, no per-learner state inside static assets. Manifest lists page order; pageId stable within a version, fieldId globally unique within lesson version (questionId groups fields). Metadata identifies pinned lesson/version/page. If source PDF changes, issue new version; never overwrite old assets in place. Record content hash or verified version in ingestion; reject mismatch. Use fixed visual crop orientation: coordinates origin top left of the displayed, rotation-normalized page, x/y/w/h in [0,1]; map via PDF.js viewport, zoom and device pixel ratio. Validate x+w <=1 and y+h<=1; choice hit zones should not overlap accidentally. Multiple answers to same question have distinct field IDs.
 
+The app bundles the synthetic `lesson-001/v1` package. A deployment may point `Content__Root` to a dedicated directory containing validated lesson/version folders. The endpoint only serves JSON and PDF from those folders and rejects linked descendants. GET and HEAD support ETags. PDF responses support byte ranges. Validate packages before publishing and add a new folder for every changed version.
+
 ## Field registry
 | kind | metadata | value on server |
 |---|---|---|

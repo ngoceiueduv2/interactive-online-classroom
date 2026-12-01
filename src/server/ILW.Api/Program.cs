@@ -98,6 +98,7 @@ app.MapGet("/health/ready", async (ClassroomStore store, CancellationToken cance
 });
 
 app.MapAdmin();
+app.MapLessonContent();
 app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 app.MapFallbackToFile("index.html");
