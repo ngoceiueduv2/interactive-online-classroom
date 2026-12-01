@@ -1,7 +1,7 @@
 import {
   chromium,
   expect,
-  test,
+  test as base,
   type APIRequestContext,
   type Browser,
   type BrowserContext,
@@ -34,11 +34,29 @@ function adminCredentials() {
   return { username, password };
 }
 
+let adminState: Awaited<ReturnType<APIRequestContext["storageState"]>>;
+const test = base.extend<{ admin: APIRequestContext }>({
+  admin: async ({ playwright, baseURL }, use) => {
+    const api = await playwright.request.newContext({
+      baseURL,
+      storageState: adminState,
+    });
+    try {
+      if (!adminState) {
+        const login = await api.post("/api/v1/login", {
+          data: adminCredentials(),
+        });
+        expect(login.status()).toBe(200);
+        adminState = await api.storageState();
+      }
+      await use(api);
+    } finally {
+      await api.dispose();
+    }
+  },
+});
+
 async function createRoom(request: APIRequestContext) {
-  const login = await request.post("/api/v1/login", {
-    data: adminCredentials(),
-  });
-  expect(login.status()).toBe(200);
   const participants = await request.get("/api/v1/accounts");
   expect(participants.status()).toBe(200);
   const accounts = (await participants.json()) as {
@@ -55,6 +73,7 @@ async function createRoom(request: APIRequestContext) {
   });
   expect(response.status()).toBe(200);
   return (await response.json()) as {
+    workspaceId: string;
     teacherPath: string;
     studentPath: string;
   };
@@ -287,7 +306,7 @@ async function seesColor(page: Page, channel: "red" | "green") {
 test("streams only already-granted inputs after Join and remembers off state through reconnect", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(
@@ -347,7 +366,7 @@ test("streams only already-granted inputs after Join and remembers off state thr
 test("delivers durable chat only within its classroom and keeps a retried message once", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const separate = await createRoom(request);
@@ -418,10 +437,103 @@ test("delivers durable chat only within its classroom and keeps a retried messag
   }
 });
 
+test("keeps one paired lesson through refresh and shows scoped history to admins", async ({
+  browser,
+  baseURL,
+  page,
+  admin: request,
+}) => {
+  const links = await createRoom(request);
+  const separate = await createRoom(request);
+  const root = `/api/v1/workspaces/${links.workspaceId}`;
+  type Attendance = {
+    id: string;
+    startedAt: string;
+    endedAt: string | null;
+    pairedSeconds: number;
+  };
+  async function history() {
+    const response = await request.get(root + "/history");
+    expect(response.status()).toBe(200);
+    return ((await response.json()) as { rows: Attendance[] }).rows;
+  }
+
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#e82030");
+  const student = await seat(browser, baseURL!, links.studentPath, "#18df25");
+  const leave = async (side: Seat) =>
+    side.page.getByRole("button", { name: "Rời phòng", exact: true }).click();
+  try {
+    await join(teacher);
+    expect(await history()).toHaveLength(0);
+    expect((await teacher.page.request.get(root + "/history")).status()).toBe(
+      401,
+    );
+    expect((await teacher.page.request.get(root + "/chat")).status()).toBe(401);
+
+    await join(student);
+    await connected(teacher, student);
+    const [opened] = await history();
+    expect(opened.endedAt).toBeNull();
+    const note = "Lịch sử của lớp thử nghiệm";
+    await student.page
+      .getByRole("textbox", { name: "Nhập tin nhắn" })
+      .fill(note);
+    await student.page
+      .getByRole("button", { name: "Gửi", exact: true })
+      .click();
+    await expect(teacher.page.getByText(note, { exact: true })).toBeVisible();
+
+    await student.page.reload();
+    await new Promise((resolve) => setTimeout(resolve, 2400));
+    await join(student);
+    await connected(teacher, student);
+    expect((await history()).map((row) => row.id)).toEqual([opened.id]);
+    await leave(teacher);
+    await leave(student);
+    await expect.poll(async () => (await history())[0].endedAt).not.toBeNull();
+    const [closed] = await history();
+    expect(
+      (Date.parse(closed.endedAt!) - Date.parse(closed.startedAt)) / 1000 -
+        closed.pairedSeconds,
+    ).toBeGreaterThanOrEqual(2);
+
+    await join(student);
+    expect(await history()).toHaveLength(1);
+    await join(teacher);
+    await connected(teacher, student);
+    const after = await history();
+    expect(after).toHaveLength(2);
+    expect(after[1].id).toBe(opened.id);
+    const unrelated = await request.get(
+      `/api/v1/workspaces/${separate.workspaceId}/chat`,
+    );
+    expect(await unrelated.json()).toEqual({ messages: [], hasOlder: false });
+
+    await page.context().addCookies((await request.storageState()).cookies);
+    await page.goto("/admin");
+    const row = page.getByRole("row").filter({
+      has: page.locator(
+        `input[value="${new URL(links.teacherPath, baseURL).href}"]`,
+      ),
+    });
+    await row.getByRole("button", { name: "Xem lịch sử" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("table", { name: "Các buổi học" }).getByRole("row"),
+    ).toHaveCount(3);
+    await dialog.getByRole("button", { name: "Lịch sử chat" }).click();
+    await expect(dialog.getByText(note, { exact: true })).toBeVisible();
+    await dialog.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
 test("keeps the stage tall and shows the actual local and remote audio levels", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
@@ -535,7 +647,7 @@ test("keeps the stage tall and shows the actual local and remote audio levels", 
 test("switches inputs in a live call and preserves mute and screen sharing", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
@@ -708,7 +820,7 @@ test("switches inputs in a live call and preserves mute and screen sharing", asy
 test("both roles transmit real WebRTC video in turn while audio keeps flowing", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
@@ -758,7 +870,7 @@ test("both roles transmit real WebRTC video in turn while audio keeps flowing", 
 test("rejects a duplicate seat and arbitrates simultaneous share requests", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
@@ -769,7 +881,9 @@ test("rejects a duplicate seat and arbitrates simultaneous share requests", asyn
     await connected(teacher, student);
     await join(duplicate);
     await expect(
-      duplicate.page.getByText(/Vị trí này đang có người sử dụng/),
+      duplicate.page.getByText(
+        /Link này đang mở trong tab hoặc trình duyệt khác/,
+      ),
     ).toBeVisible();
     const participants = [teacher, student];
     await Promise.all(
@@ -808,6 +922,12 @@ test("rejects a duplicate seat and arbitrates simultaneous share requests", asyn
         return counts.reduce((sum, count) => sum + count, 0);
       })
       .toBe(1);
+    await teacher.context.close();
+    await expect(
+      student.page.getByText("Đang chờ người còn lại", { exact: true }),
+    ).toBeVisible();
+    await join(duplicate);
+    await connected(duplicate, student);
   } finally {
     await Promise.all([
       teacher.context.close(),
@@ -817,10 +937,37 @@ test("rejects a duplicate seat and arbitrates simultaneous share requests", asyn
   }
 });
 
+test("opening a different link in the same tab uses that link's seat", async ({
+  browser,
+  baseURL,
+  admin: request,
+}) => {
+  const links = await createRoom(request);
+  const initial = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ee1020");
+  try {
+    await join(initial);
+    await expect(
+      initial.page.locator("footer").getByText("teacher1"),
+    ).toBeVisible();
+    await initial.page.evaluate((path) => {
+      location.hash = new URL(path, location.href).hash;
+    }, links.studentPath);
+    await join(initial);
+    await expect(
+      initial.page.locator("footer").filter({ hasText: "student1 (bạn)" }),
+    ).toBeVisible();
+    await join(teacher);
+    await connected(teacher, initial);
+  } finally {
+    await Promise.all([initial.context.close(), teacher.context.close()]);
+  }
+});
+
 test("cancel and reconnect return the screen slot to both roles", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const links = await createRoom(request);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
@@ -884,7 +1031,7 @@ type RecordingFixture = Window & {
 test("records a playable classroom tab with peer consent and both voices", async ({
   browser,
   baseURL,
-  request,
+  admin: request,
 }) => {
   const nativeCapture = process.env.ILW_NATIVE_CAPTURE === "1";
   const longSample = process.env.ILW_RECORDING_SAMPLE === "1";
@@ -1155,7 +1302,7 @@ test("records a playable classroom tab with peer consent and both voices", async
 
 test("Chrome captures a real tab and delivers it to the other seat", async ({
   baseURL,
-  request,
+  admin: request,
 }) => {
   test.skip(
     process.env.ILW_NATIVE_CAPTURE !== "1",

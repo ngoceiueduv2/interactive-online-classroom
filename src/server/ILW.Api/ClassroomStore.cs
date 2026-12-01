@@ -22,7 +22,9 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
             SELECT w.teacher_invite_protected
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
-            LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id LIMIT 1
+            LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
+            LEFT JOIN lessons l ON l.workspace_id = w.workspace_id
+            LEFT JOIN paired_intervals p ON p.lesson_id = l.lesson_id LIMIT 1
             """;
         await command.ExecuteScalarAsync(cancellationToken);
         return true;
@@ -31,7 +33,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql" })
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql" })
         {
             await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);
@@ -105,7 +107,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
             : null;
     }
 
-    public async Task JoinAsync(string workspace, string session, string participant, string role,
+    public async Task<long?> JoinAsync(string workspace, string session, string participant, string role,
         bool newSession, bool resumed, bool bothPresent, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
@@ -117,7 +119,8 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
                 SET p.left_at = UTC_TIMESTAMP(6)
                 WHERE s.workspace_id = @workspace AND s.ended_at IS NULL AND p.left_at IS NULL;
                 UPDATE sessions SET ended_at = UTC_TIMESTAMP(6) WHERE workspace_id = @workspace AND ended_at IS NULL;
-                INSERT INTO sessions (session_id, workspace_id, created_at) VALUES (@session, @workspace, UTC_TIMESTAMP(6));
+                INSERT INTO sessions (session_id, workspace_id, created_at, tracks_paired_time)
+                VALUES (@session, @workspace, UTC_TIMESTAMP(6), TRUE);
                 """, cancellationToken, ("@workspace", workspace), ("@session", session));
         }
 
@@ -136,17 +139,30 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
                 """, cancellationToken, ("@participant", participant), ("@session", session), ("@role", role));
         }
 
+        long? lesson = null;
         if (bothPresent)
+        {
             await ExecuteAsync(connection, transaction, "UPDATE sessions SET started_at = UTC_TIMESTAMP(6) WHERE session_id = @session AND started_at IS NULL",
                 cancellationToken, ("@session", session));
+            lesson = await LessonStore.StartPairAsync(connection, transaction, workspace, cancellationToken);
+        }
         await transaction.CommitAsync(cancellationToken);
+        return lesson;
     }
 
-    public async Task LeaveAsync(string participant, CancellationToken cancellationToken)
+    public async Task LeaveAsync(string participant, long? lesson, bool brokePair, bool bothLeft,
+        DateTime observedAt, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        await ExecuteAsync(connection, null, "UPDATE participation SET left_at = UTC_TIMESTAMP(6) WHERE participant_id = @participant AND left_at IS NULL",
-            cancellationToken, ("@participant", participant));
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await ExecuteAsync(connection, transaction, "UPDATE participation SET left_at = @observed WHERE participant_id = @participant AND left_at IS NULL",
+            cancellationToken, ("@participant", participant), ("@observed", observedAt));
+        if (lesson is long lessonId)
+        {
+            if (brokePair) await LessonStore.EndPairAsync(connection, transaction, lessonId, observedAt, cancellationToken);
+            if (bothLeft) await LessonStore.FinishLessonAsync(connection, transaction, lessonId, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task EndAsync(string session, CancellationToken cancellationToken)

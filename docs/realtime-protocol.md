@@ -8,12 +8,15 @@ Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed env
 - GET /api/v1/workspaces?page=1 — admin-only paginated classroom mappings including both protected invite links recovered by the server. Legacy rows may have null links.
 - POST /api/v1/workspaces — admin creates a workspace from teacher and student profile IDs and receives two scoped links. Return invite tokens in URL fragments so the navigation request does not carry them.
 - GET /api/v1/workspaces/{id}/snapshot (learning core) — authorized snapshot including revision, session state, optional pinned lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
-- GET /api/v1/workspaces/{id}/history — paginated sessions and participation.
+- GET /api/v1/workspaces/{id}/history?page=1 — admin-only lesson history for a stable classroom, with overlapping attendance duration.
+- GET /api/v1/workspaces/{id}/chat?before={ordinal} — admin-only chat history for that classroom, with the same 50-message pagination as chat in the room.
 - Hub `IceServers()` — configured STUN URLs and short-lived coturn credentials for a joined seat. The client never sees the TURN shared secret.
 - GET /health/live, /health/ready — no sensitive detail. Static lesson URLs versioned immutable.
 
 ## Session flow
-`Join(capability, reconnectKey, retainedMediaEpoch?)` returns authoritative role, display names and room state. Atomically admit one teacher and one student and reject duplicate seats. Rejoin explicitly after SignalR reconnect. A refresh/reconnect with the same key can resume a reserved seat within the grace period. When the same client retains a healthy peer connection and resumes its seat on the same epoch, use that connection to preserve audio. Explicit leave releases a seat immediately; when both seats are free, close the session. The workspace and links can be reused. Scope negotiation to the current media epoch so stale offers or candidates cannot reach a new peer. The teacher initiates each negotiation and the student answers.
+`Join(capability, reconnectKey, retainedMediaEpoch?)` returns authoritative role, display names and room state. Atomically admit one connection per role. Once SignalR observes a disconnect, any client with that role's link can join the empty seat immediately. For 25 seconds the same reconnect key can resume the old seat state if nobody has taken the seat. A client that resumes with a healthy peer on the same media epoch can preserve audio. A client with a fresh key starts a new media epoch. Explicit leave clears the old seat state immediately. Scope negotiation to the current media epoch so old offers or candidates cannot reach a new peer. The teacher initiates negotiation and the student answers.
+
+Paired lesson IDs are separate from media sessions. A lesson starts on the first overlap. A gap of up to three minutes resumes the same lesson with a new attendance interval. Two explicit leaves end it at the last overlap. The server checkpoints overlap every 12 seconds for recovery after process loss. If a network path silently drops, overlap closes when SignalR observes the disconnect, subject to its 20-second timeout and check cadence. Legacy sessions remain visible with unavailable paired duration.
 
 ### Screen sharing
 

@@ -35,7 +35,7 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, IConfiguration c
     {
         if (before is <= 0) throw new HubException("Invalid chat history cursor.");
         var member = await rooms.GetChatMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
-        try { return await chat.HistoryAsync(member, before, Context.ConnectionAborted); }
+        try { return await chat.HistoryAsync(member.WorkspaceId, before, Context.ConnectionAborted); }
         catch (MySqlException) { throw new HubException("Chat is unavailable."); }
     }
 

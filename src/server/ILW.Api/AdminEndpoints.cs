@@ -32,6 +32,20 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapPost("/workspaces", CreateWorkspaceAsync).RequireRateLimiting("provision");
+        admin.MapGet("/workspaces/{workspace:guid}/history", async (Guid workspace, int? page,
+            LessonStore store, CancellationToken cancellationToken) =>
+        {
+            if (page is < 1) return Results.BadRequest();
+            try { return Results.Ok(await store.HistoryAsync(workspace, page ?? 1, cancellationToken)); }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        });
+        admin.MapGet("/workspaces/{workspace:guid}/chat", async (Guid workspace, long? before,
+            ChatStore store, CancellationToken cancellationToken) =>
+        {
+            if (before is < 1) return Results.BadRequest();
+            try { return Results.Ok(await store.HistoryAsync(workspace.ToString("D"), before, cancellationToken)); }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        });
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext context,

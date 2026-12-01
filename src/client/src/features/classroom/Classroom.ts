@@ -443,21 +443,23 @@ export class Classroom {
   }
 
   private async rejoin() {
+    let reason: RoomNotice = "offline";
     for (
       let attempt = 0;
-      attempt < 12 && this.view.phase === "reconnecting";
+      attempt < 22 && this.view.phase === "reconnecting";
       attempt++
     ) {
       try {
         await this.joinRoom();
         return;
       } catch (error) {
-        if (this.joinError(error) !== "busy") break;
+        reason = this.joinError(error);
+        if (reason !== "busy") break;
         await new Promise((resolve) => window.setTimeout(resolve, 1000));
       }
     }
     if (this.view.phase === "reconnecting") {
-      this.reset("offline");
+      this.reset(reason);
       await this.hub.stop();
     }
   }
@@ -639,6 +641,8 @@ export class Classroom {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("seat is already in use")) return "busy";
     if (message.includes("Invalid room link")) return "invalid";
+    if (message.includes("classroom database is unavailable"))
+      return "dataUnavailable";
     return "offline";
   }
 

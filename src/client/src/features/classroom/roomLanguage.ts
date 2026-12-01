@@ -84,7 +84,9 @@ export const roomText = {
     inputError: (kind: string, action: InputAction) =>
       `Không thể ${{ list: "xem danh sách", switch: "đổi", enable: "bật" }[action]} ${kind}. Kiểm tra quyền hoặc kết nối thiết bị.`,
     notices: {
-      busy: "Vị trí này đang có người sử dụng. Hãy kiểm tra lại link hoặc chờ rồi thử lại.",
+      busy: "Link này đang mở trong tab hoặc trình duyệt khác. Hãy rời phòng ở đó rồi thử lại.",
+      dataUnavailable:
+        "Phòng học tạm thời không truy cập được dữ liệu. Hãy thử lại sau.",
       invalid: "Link phòng không hợp lệ. Hãy dùng link được cấp cho bạn.",
       offline: "Không thể kết nối tới phòng. Hãy thử lại.",
       reconnecting:
@@ -181,7 +183,9 @@ export const roomText = {
     inputError: (kind: string, action: InputAction) =>
       `Could not ${{ list: "list", switch: "switch", enable: "enable" }[action]} the ${kind}. Check permissions and the device connection.`,
     notices: {
-      busy: "This seat is in use. Check your link or try again in a moment.",
+      busy: "This link is open in another tab or browser. Leave the room there, then try again.",
+      dataUnavailable:
+        "The classroom cannot access its data right now. Try again shortly.",
       invalid: "This invitation link is invalid. Open the link for your seat.",
       offline: "Could not connect to the classroom. Try again.",
       reconnecting:

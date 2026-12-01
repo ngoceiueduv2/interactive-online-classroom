@@ -7,7 +7,7 @@ internal sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, bool HasOld
 
 internal sealed class ChatStore(ClassroomStore database)
 {
-    public async Task<ChatPage> HistoryAsync(ChatMember member, long? before, CancellationToken cancellationToken)
+    public async Task<ChatPage> HistoryAsync(string workspace, long? before, CancellationToken cancellationToken)
     {
         const int pageSize = 50;
         await using var connection = await database.OpenAsync(cancellationToken);
@@ -18,7 +18,7 @@ internal sealed class ChatStore(ClassroomStore database)
             WHERE workspace_id = @workspace AND ordinal < @before
             ORDER BY ordinal DESC LIMIT @limit
             """;
-        query.Parameters.AddWithValue("@workspace", member.WorkspaceId);
+        query.Parameters.AddWithValue("@workspace", workspace);
         query.Parameters.AddWithValue("@before", before ?? long.MaxValue);
         query.Parameters.AddWithValue("@limit", pageSize + 1);
         await using var rows = await query.ExecuteReaderAsync(cancellationToken);

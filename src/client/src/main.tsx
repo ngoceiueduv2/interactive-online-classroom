@@ -18,11 +18,18 @@ import styles from "./classroom.module.css";
 
 function rememberInvitation() {
   const invitation = location.hash.slice(1);
-  if (invitation) history.replaceState(null, "", location.pathname);
-  if (/^[\da-f]{64}$/i.test(invitation))
-    sessionStorage.setItem("ilw.invite", invitation);
-  const token = invitation || sessionStorage.getItem("ilw.invite");
-  if (!token || !/^[\da-f]{64}$/i.test(token)) return;
+  if (invitation) {
+    history.replaceState(null, "", location.pathname);
+    if (!/^[\da-f]{64}$/i.test(invitation)) {
+      sessionStorage.removeItem("ilw.invite");
+      return;
+    }
+    sessionStorage.setItem("ilw.invite", invitation.toUpperCase());
+  }
+  return sessionStorage.getItem("ilw.invite")?.toUpperCase();
+}
+
+function makeClassroom(token: string) {
   const key = "ilw.seat." + token;
   const resume = sessionStorage.getItem(key) ?? crypto.randomUUID();
   sessionStorage.setItem(key, resume);
@@ -289,22 +296,33 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
-const roomPath = location.pathname === "/room";
-const classroom = roomPath ? rememberInvitation() : undefined;
-const invitationText = roomText[readRoomLanguage()];
-createRoot(document.getElementById("root")!).render(
-  roomPath ? (
-    classroom ? (
-      <Room classroom={classroom} />
-    ) : (
-      <main className={styles.entry}>
-        <section className={styles.panel}>
-          <h1>{invitationText.missingTitle}</h1>
-          <p>{invitationText.missingHelp}</p>
-        </section>
-      </main>
-    )
-  ) : (
-    <Admin />
-  ),
-);
+const root = createRoot(document.getElementById("root")!);
+if (location.pathname === "/room") {
+  let activeToken: string | undefined;
+  let activeRoom: Classroom | undefined;
+  let navigation = 0;
+  function renderRoom() {
+    const token = rememberInvitation();
+    if (token && token === activeToken) return;
+    void activeRoom?.leave();
+    activeToken = token;
+    activeRoom = token ? makeClassroom(token) : undefined;
+    const invitationText = roomText[readRoomLanguage()];
+    root.render(
+      activeRoom ? (
+        <Room key={++navigation} classroom={activeRoom} />
+      ) : (
+        <main className={styles.entry}>
+          <section className={styles.panel}>
+            <h1>{invitationText.missingTitle}</h1>
+            <p>{invitationText.missingHelp}</p>
+          </section>
+        </main>
+      ),
+    );
+  }
+  renderRoom();
+  window.addEventListener("hashchange", renderRoom);
+} else {
+  root.render(<Admin />);
+}

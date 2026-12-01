@@ -102,6 +102,46 @@
   flex: none;
   font-size: 0.9rem;
 }
+.history {
+  width: min(44rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  color: #13223a;
+  border: 0;
+  border-radius: 0.85rem;
+}
+.history::backdrop {
+  background: rgb(19 34 58 / 45%);
+}
+.history button[aria-pressed="true"] {
+  border-color: #314190;
+  background: #eef1ff;
+}
+.historyMessages {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.historyMessages li {
+  padding: 0.55rem;
+  border-bottom: 1px solid #e2e8f1;
+}
+.historyMessages li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.historyMessages time {
+  flex-shrink: 0;
+  color: #425571;
+  font-size: 0.85rem;
+}
+.historyMessages p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 @media (max-width: 640px) {
   .forms {
     grid-template-columns: 1fr;

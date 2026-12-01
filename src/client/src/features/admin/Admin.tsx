@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ui from "../../classroom.module.css";
+import { WorkspaceHistory } from "./WorkspaceHistory";
 import styles from "./admin.module.css";
 
 type Session = { username: string };
@@ -165,6 +166,7 @@ function Dashboard({
   const [saving, setSaving] = useState("");
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [history, setHistory] = useState<Mapping>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -335,6 +337,7 @@ function Dashboard({
                   <th>Học sinh</th>
                   <th>Link giáo viên</th>
                   <th>Link học sinh</th>
+                  <th>Hoạt động</th>
                 </tr>
               </thead>
               <tbody>
@@ -366,6 +369,11 @@ function Dashboard({
                         label={"Link học sinh cho " + row.studentName}
                       />
                     </td>
+                    <td>
+                      <button type="button" onClick={() => setHistory(row)}>
+                        Xem lịch sử
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -396,6 +404,14 @@ function Dashboard({
           </div>
         )}
       </section>
+      {history && (
+        <WorkspaceHistory
+          key={history.workspaceId}
+          workspace={history}
+          close={() => setHistory(undefined)}
+          expired={expired}
+        />
+      )}
     </main>
   );
 }

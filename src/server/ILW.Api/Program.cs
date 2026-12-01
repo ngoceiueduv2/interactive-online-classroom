@@ -7,6 +7,7 @@ using MySqlConnector;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<ClassroomStore>();
 builder.Services.AddSingleton<ChatStore>();
+builder.Services.AddSingleton<LessonStore>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<Rooms>();

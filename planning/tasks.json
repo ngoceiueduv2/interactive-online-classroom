@@ -284,7 +284,7 @@
       "title": "Durable pair attendance and per-link admin history",
       "gate": "G1",
       "priority": "MVP",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": [
         "ILW-006",
         "ILW-016",
