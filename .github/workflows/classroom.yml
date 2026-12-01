@@ -82,6 +82,7 @@ jobs:
           Seed__AdminUsername: admin-ci
           Provisioning__RequestsPerMinute: "50"
           ILW_FORCE_RELAY: "1"
+          ILW_SHAPE_RELAY: "1"
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"

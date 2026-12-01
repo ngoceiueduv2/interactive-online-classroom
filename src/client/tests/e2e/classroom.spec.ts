@@ -12,6 +12,7 @@ import {
   HttpTransportType,
   LogLevel,
 } from "@microsoft/signalr";
+import { delayLocalTurn } from "./turn-delay";
 
 type Seat = { context: BrowserContext; page: Page };
 type MediaSample = {
@@ -21,6 +22,8 @@ type MediaSample = {
   audioPackets: number;
   videoWidth: number | null;
   videoHeight: number | null;
+  videoCap: number | null;
+  sendingVideo: boolean;
 };
 type FixtureWindow = Window & {
   testPicker?: (mode: "hold" | "reject" | "normal") => void;
@@ -277,10 +280,11 @@ async function seat(
   color: string,
   nativePermissions = false,
   forceRelay = false,
+  relayDelayPort?: number,
 ): Promise<Seat> {
   const context = await browser.newContext({ baseURL });
   await context.addInitScript(
-    ({ color, nativePermissions, forceRelay }) => {
+    ({ color, nativePermissions, forceRelay, relayDelayPort }) => {
       const fixture = window as FixtureWindow;
       if (!nativePermissions) {
         const query = navigator.permissions.query.bind(navigator.permissions);
@@ -319,9 +323,21 @@ async function seat(
       };
       window.RTCPeerConnection = class extends NativePeer {
         constructor(configuration?: RTCConfiguration) {
+          const iceServers = configuration?.iceServers?.map((server) => {
+            if (!relayDelayPort) return server;
+            const urls = [server.urls]
+              .flat()
+              .map((url) =>
+                url.replace(
+                  /^(turn:[^:]+):\d+\?transport=udp$/,
+                  `$1:${relayDelayPort}?transport=udp`,
+                ),
+              );
+            return { ...server, urls };
+          });
           super(
             forceRelay
-              ? { ...configuration, iceTransportPolicy: "relay" }
+              ? { ...configuration, iceServers, iceTransportPolicy: "relay" }
               : configuration,
           );
           peers.add(this);
@@ -375,6 +391,9 @@ async function seat(
         const video = [...stats.values()].find(
           (report) => report.type === "inbound-rtp" && report.kind === "video",
         );
+        const videoSender = peer
+          .getTransceivers()
+          .find((item) => item.receiver.track.kind === "video")?.sender;
         return {
           local: stats.get(pair.localCandidateId)?.candidateType ?? "unknown",
           remote: stats.get(pair.remoteCandidateId)?.candidateType ?? "unknown",
@@ -385,6 +404,9 @@ async function seat(
           audioPackets: audio?.packetsReceived ?? 0,
           videoWidth: video?.frameWidth ?? null,
           videoHeight: video?.frameHeight ?? null,
+          videoCap:
+            videoSender?.getParameters().encodings[0]?.maxFramerate ?? null,
+          sendingVideo: !!videoSender?.track,
         };
       };
       fixture.testIceDiagnostics = async () => ({
@@ -440,7 +462,7 @@ async function seat(
         return stream;
       };
     },
-    { color, nativePermissions, forceRelay },
+    { color, nativePermissions, forceRelay, relayDelayPort },
   );
   const page = await context.newPage();
   await page.goto(path);
@@ -1357,7 +1379,12 @@ test("uses authenticated relay for both room directions when forced", async ({
     process.env.ILW_FORCE_RELAY !== "1",
     "Run against a test host configured with authenticated TURN.",
   );
+  const shape = process.env.ILW_SHAPE_RELAY === "1";
+  if (shape) test.setTimeout(90_000);
   const links = await createRoom(request);
+  const delayed = shape
+    ? await delayLocalTurn(process.env.Turn__Urls__0!)
+    : undefined;
   const teacher = await seat(
     browser,
     baseURL!,
@@ -1365,6 +1392,7 @@ test("uses authenticated relay for both room directions when forced", async ({
     "#ef1020",
     false,
     true,
+    delayed?.port,
   );
   const student = await seat(
     browser,
@@ -1373,6 +1401,7 @@ test("uses authenticated relay for both room directions when forced", async ({
     "#14ef25",
     false,
     true,
+    delayed?.port,
   );
   const peers = [teacher, student];
   const getSample = ({ page }: Seat) =>
@@ -1406,6 +1435,45 @@ test("uses authenticated relay for both room directions when forced", async ({
       "Sanitized TURN samples",
       JSON.stringify(await Promise.all(peers.map(getSample))),
     );
+    if (delayed) {
+      delayed.setDelay(220);
+      await expect
+        .poll(async () => (await getSample(teacher))?.rttMs ?? 0, {
+          timeout: 25_000,
+        })
+        .toBeGreaterThan(650);
+      await expect
+        .poll(() => getSample(teacher), { timeout: 15_000 })
+        .toMatchObject({
+          sendingVideo: true,
+          videoCap: 8,
+        });
+      await expect
+        .poll(() => getSample(teacher), { timeout: 15_000 })
+        .toMatchObject({
+          sendingVideo: false,
+        });
+      const during = await Promise.all(peers.map(getSample));
+      for (const [index, side] of peers.entries()) {
+        await expect
+          .poll(async () => (await getSample(side))?.audioPackets ?? 0)
+          .toBeGreaterThan(during[index]!.audioPackets);
+      }
+      console.log("Delayed TURN samples", JSON.stringify(during));
+      delayed.setDelay(0);
+      await expect
+        .poll(() => getSample(teacher), { timeout: 35_000 })
+        .toMatchObject({
+          sendingVideo: true,
+          videoCap: 24,
+        });
+      await seesColor(student.page, "red");
+      expect(delayed.hasError()).toBe(false);
+      console.log(
+        "Recovered TURN samples",
+        JSON.stringify(await Promise.all(peers.map(getSample))),
+      );
+    }
   } catch (error) {
     const failures = await Promise.allSettled(
       peers.map(({ page }) =>
@@ -1422,7 +1490,11 @@ test("uses authenticated relay for both room directions when forced", async ({
     );
     throw error;
   } finally {
-    await Promise.all(peers.map(({ context }) => context.close()));
+    try {
+      await Promise.all(peers.map(({ context }) => context.close()));
+    } finally {
+      delayed?.close();
+    }
   }
 });
 
