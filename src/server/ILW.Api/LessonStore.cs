@@ -2,6 +2,8 @@ using MySqlConnector;
 
 internal sealed record LessonHistoryRow(string Id, DateTime StartedAt, DateTime? EndedAt, long? PairedSeconds);
 internal sealed record LessonHistoryPage(IReadOnlyList<LessonHistoryRow> Rows, bool HasMore);
+internal sealed record MonthlyLessonRow(string WorkspaceId, string? Label, string TeacherName, string StudentName,
+    long LessonCount, long PairedSeconds);
 
 internal sealed class LessonStore(ClassroomStore database)
 {
@@ -95,6 +97,35 @@ internal sealed class LessonStore(ClassroomStore database)
                 reader.IsDBNull(3) ? null : reader.GetInt64(3)));
         }
         return new(rows, rows.Count == pageSize && await reader.ReadAsync(cancellationToken));
+    }
+
+    public async Task<IReadOnlyList<MonthlyLessonRow>> MonthlyAsync(DateTime from, DateTime until, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT w.workspace_id, w.label, w.teacher_name, s.display_name, COUNT(DISTINCT l.lesson_id),
+                SUM(TIMESTAMPDIFF(MICROSECOND, GREATEST(p.started_at, @from),
+                    LEAST(COALESCE(p.ended_at, l.last_paired_at), @until))) DIV 1000000 AS paired_seconds
+            FROM paired_intervals p
+            JOIN lessons l ON l.lesson_id = p.lesson_id
+            JOIN workspaces w ON w.workspace_id = l.workspace_id
+            JOIN students s ON s.student_id = w.student_id
+            WHERE p.started_at < @until AND COALESCE(p.ended_at, l.last_paired_at) > @from
+              AND COALESCE(p.ended_at, l.last_paired_at) > p.started_at
+            GROUP BY w.workspace_id, w.label, w.teacher_name, s.display_name
+            ORDER BY w.teacher_name, s.display_name, w.label, w.workspace_id
+            """;
+        command.Parameters.AddWithValue("@from", from);
+        command.Parameters.AddWithValue("@until", until);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var rows = new List<MonthlyLessonRow>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            rows.Add(new(reader.GetGuid(0).ToString("D"), reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.GetString(2), reader.GetString(3), reader.GetInt64(4), reader.GetInt64(5)));
+        }
+        return rows;
     }
 
     private static DateTime Utc(DateTime date) => DateTime.SpecifyKind(date, DateTimeKind.Utc);

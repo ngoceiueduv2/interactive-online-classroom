@@ -88,6 +88,7 @@ export const roomText = {
       dataUnavailable:
         "Phòng học tạm thời không truy cập được dữ liệu. Hãy thử lại sau.",
       invalid: "Link phòng không hợp lệ. Hãy dùng link được cấp cho bạn.",
+      linkDisabled: "Link lớp đang tạm khóa. Hãy liên hệ quản trị viên.",
       offline: "Không thể kết nối tới phòng. Hãy thử lại.",
       reconnecting:
         "Đang kết nối lại. Hãy chia sẻ lại khi cả hai đã vào phòng.",
@@ -187,6 +188,8 @@ export const roomText = {
       dataUnavailable:
         "The classroom cannot access its data right now. Try again shortly.",
       invalid: "This invitation link is invalid. Open the link for your seat.",
+      linkDisabled:
+        "This classroom link is disabled. Contact the administrator.",
       offline: "Could not connect to the classroom. Try again.",
       reconnecting:
         "Reconnecting. Start sharing again after both participants are back.",

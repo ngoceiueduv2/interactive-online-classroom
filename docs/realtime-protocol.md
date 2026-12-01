@@ -5,11 +5,13 @@ Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed env
 ## HTTP
 - POST /api/v1/login, GET /api/v1/session, POST /api/v1/logout — admin authentication with a same-origin HttpOnly session cookie.
 - GET /api/v1/accounts, POST /api/v1/accounts — admin-only participant list and creation. Accept username, display name and teacher or student role. Participant profiles have no passwords.
-- GET /api/v1/workspaces?page=1 — admin-only paginated classroom mappings including both protected invite links recovered by the server. Legacy rows may have null links.
-- POST /api/v1/workspaces — admin creates a workspace from teacher and student profile IDs and receives two scoped links. Return invite tokens in URL fragments so the navigation request does not carry them.
+- GET /api/v1/workspaces?page=1&search={query}&status={enabled|disabled} — admin-only paginated classroom mappings including two role links, optional name and availability. Legacy rows may have null links.
+- POST /api/v1/workspaces — admin creates a distinct workspace from teacher and student profile IDs and an optional class name, and receives two scoped links. Multiple workspaces may use the same pair. Invite tokens are returned in URL fragments.
+- PATCH /api/v1/workspaces/{id}/links with `{"enabled":false}` — admin sets the admission state of both links on that class. Active seat connections continue. Admission and rejoin recheck enabled status. History and invite tokens remain available to admin.
 - GET /api/v1/workspaces/{id}/snapshot (learning core) — authorized snapshot including revision, session state, optional pinned lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
 - GET /api/v1/workspaces/{id}/history?page=1 — admin-only lesson history for a stable classroom, with overlapping attendance duration.
 - GET /api/v1/workspaces/{id}/chat?before={ordinal} — admin-only chat history for that classroom, with the same 50-message pagination as chat in the room.
+- GET /api/v1/reports/monthly?month=YYYY-MM and /api/v1/reports/monthly.csv?month=YYYY-MM — admin-only preview and CSV using the UTC+7 school calendar. Each class gets one row. A lesson is counted once in each month in which it has actual overlap. Its duration is clipped to the selected month. The CSV excludes legacy unknown durations, chat and invitations.
 - Hub `IceServers()` — configured STUN URLs and short-lived coturn credentials for a joined seat. The client never sees the TURN shared secret.
 - GET /health/live, /health/ready — no sensitive detail. Static lesson URLs versioned immutable.
 

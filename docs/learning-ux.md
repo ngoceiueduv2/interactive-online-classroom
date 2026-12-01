@@ -14,6 +14,14 @@
 
 In the first release, the admin signs in, selects a teacher and student, and provisions two role links without assigning a book. The admin can add profiles and copy links from the classroom list. Participants enter by their own links. The shared-screen area is the main stage. Either role can use the Chrome picker and start sharing when the other role has stopped. Show the current sharer to both participants, allow the sharer to stop in Chrome or in the app, and restore the sharer's camera if it was enabled and conditions allow. Microphone controls stay available during sharing. If capture is canceled or the peer leaves, return the stage to its ready/waiting view. The PDF workbench is introduced by the following workflows.
 
+### Administration
+
+- Open on the classroom list. Search across pages by class name, class ID, participant name or profile code. Filter by invitation availability. Give each class an optional name so recurring classes for the same pair are easy to distinguish.
+- Put participant profiles and monthly reports in their own navigation sections. Open creation forms when requested and keep the form open with an actionable error on failure. Immediately show both role links after successful class creation.
+- Keep links inside the class detail dialog with clear teacher/student labels, copy actions and a selectable text fallback. Give each class one switch for both role links. Disabling blocks new admission and rejoin while letting currently connected seats finish. Enabling restores the exact links.
+- Open lesson and chat history from the class row. Show the start, end and shared duration of each merged lesson. Display the report with the chosen month, school time zone, totals and per-class details before the CSV action.
+- Check the workflows with a keyboard, several classes for the same pair, long Vietnamese names, an empty result, and a failed request. After pilot use, count the steps to find a class, copy the correct role link, audit a lesson and export a month. Use the resulting friction points to prioritize further changes.
+
 1. Teacher opens prepared lesson and creates/reopens workspace; gets separate high-entropy teacher/student capability links; both join respective seat; device preview with explicit Join. No account setup.
 2. Page opens quickly; data hydrates for the correct content version. Show loading/error retry if fetch or cached asset fails. Never blank an existing usable page while prefetching.
 3. Teacher issues focus command to page/question. Student in follow mode navigates to target; independent view can decline/return to current teacher focus. Do not forcibly scroll input while IME composing or dragging. Teacher sees student's page presence (no monitoring beyond explicit classroom state).

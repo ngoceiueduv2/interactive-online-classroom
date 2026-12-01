@@ -19,6 +19,8 @@ G1's [room schema](../deploy/migrations/001_classroom.sql) can initialize a disp
 
 [Migration 002](../deploy/migrations/002_accounts.sql) adds the admin hash, participant profiles and encrypted copies of new invitation links. Provision a real administrator through the approved rollout and preserve the ASP.NET Core Data Protection key ring across runs and restores. The Development-only seed reads its admin password from User Secrets or environment and inserts only missing test profiles. Never use the test admin on an external deployment.
 
+[Migration 004](../deploy/migrations/004_attendance.sql) adds paired teaching intervals and preserves older session rows. [Migration 005](../deploy/migrations/005_workspace_management.sql) adds optional class names and link availability. Existing invitation pairs start enabled. The application applies these migrations automatically only for configured Development databases.
+
 ## Security/data minimization
 Personal app, not public commercial identity product. Still enforce HTTPS/WSS, random scoped seat tokens, validate and authorize every command, host creation gated, 2-seat limit, bounded requests and rate limits, plain-text escaping, no open TURN. Capability URLs must not be leaked in logs or referer; exchange for session credential and strip token from URL. Protect actual student data and backups, never commit real PDFs, data or recorded files. Explicit visible recording consent and destination picker; no server media handling. No production telemetry containing student answers, chats, SDP, camera frames or filenames. Retention owner-defined; do not silently delete saved work.
 

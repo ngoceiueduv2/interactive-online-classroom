@@ -284,7 +284,7 @@
       "title": "Durable pair attendance and per-link admin history",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-006",
         "ILW-016",
@@ -307,6 +307,10 @@
       ],
       "verification": [
         "MariaDB tests for rapid rejoin, one-seat visits, server restart, gaps, deliberate close, role isolation and chronological history."
+      ],
+      "evidence": [
+        "reports/005-seat-and-history.md",
+        "https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46699543996"
       ]
     },
     {
@@ -314,7 +318,7 @@
       "title": "Monthly classroom attendance export",
       "gate": "G1",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-019"
       ],
@@ -333,6 +337,30 @@
       ],
       "verification": [
         "Boundary tests for cross-month lessons and time zones, empty months, CSV safety, totals and authorization."
+      ],
+      "evidence": [
+        "reports/006-admin-links-and-monthly-report.md"
+      ]
+    },
+    {
+      "id": "ILW-021",
+      "title": "Admin workspace navigation and managed invitation links",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-016", "ILW-019"],
+      "requirements": ["FR-17"],
+      "outputs": ["src/client/src/features/admin", "src/server/ILW.Api", "deploy/migrations/005_workspace_management.sql"],
+      "acceptance": [
+        "Separate classroom, profile and report tasks. Search the entire classroom list and filter by invitation state.",
+        "Create several named, independently managed classrooms for the same teacher and student, each with its own two reusable role links.",
+        "Admin can disable new admission to a class, enable the same links again, and continue to view per-class history."
+      ],
+      "verification": [
+        "Desktop Chrome can create and search classes and profiles, manage links, and open history and reports. Verify duplicate pairs, authorization, active class continuity, disabled admission in both roles and re-enable."
+      ],
+      "evidence": [
+        "reports/006-admin-links-and-monthly-report.md"
       ]
     },
     {

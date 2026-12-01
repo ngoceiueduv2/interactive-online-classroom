@@ -641,6 +641,7 @@ export class Classroom {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("seat is already in use")) return "busy";
     if (message.includes("Invalid room link")) return "invalid";
+    if (message.includes("classroom link is disabled")) return "linkDisabled";
     if (message.includes("classroom database is unavailable"))
       return "dataUnavailable";
     return "offline";

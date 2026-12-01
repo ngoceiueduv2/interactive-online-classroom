@@ -25,13 +25,24 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapPost("/accounts", CreateAccountAsync).RequireRateLimiting("provision");
-        admin.MapGet("/workspaces", async (int? page, ClassroomStore store, CancellationToken cancellationToken) =>
+        admin.MapGet("/workspaces", async (int? page, string? search, string? status, ClassroomStore store, CancellationToken cancellationToken) =>
         {
-            if (page is < 1) return Results.BadRequest();
-            try { return Results.Ok(await store.ListWorkspacesAsync(page ?? 1, cancellationToken)); }
+            if (page is < 1 || search?.Length > 100 || status is not (null or "enabled" or "disabled")) return Results.BadRequest();
+            try { return Results.Ok(await store.ListWorkspacesAsync(page ?? 1, search?.Trim(), status, cancellationToken)); }
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapPost("/workspaces", CreateWorkspaceAsync).RequireRateLimiting("provision");
+        admin.MapPatch("/workspaces/{workspace:guid}/links", async (Guid workspace, SetLinks request,
+            ClassroomStore store, CancellationToken cancellationToken) =>
+        {
+            if (request.Enabled is not bool enabled) return Results.BadRequest();
+            try
+            {
+                return await store.SetLinksEnabledAsync(workspace, enabled, cancellationToken)
+                    ? Results.NoContent() : Results.NotFound();
+            }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        }).RequireRateLimiting("provision");
         admin.MapGet("/workspaces/{workspace:guid}/history", async (Guid workspace, int? page,
             LessonStore store, CancellationToken cancellationToken) =>
         {
@@ -46,6 +57,7 @@ internal static class AdminEndpoints
             try { return Results.Ok(await store.HistoryAsync(workspace.ToString("D"), before, cancellationToken)); }
             catch (MySqlException) { return Results.StatusCode(503); }
         });
+        admin.MapMonthlyReport();
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext context,
@@ -92,10 +104,12 @@ internal static class AdminEndpoints
     private static async Task<IResult> CreateWorkspaceAsync(CreateWorkspace request, ClassroomStore store,
         CancellationToken cancellationToken)
     {
-        if (request.TeacherId == Guid.Empty || request.StudentId == Guid.Empty) return Results.BadRequest();
+        var label = request.Label?.Trim();
+        if (request.TeacherId == Guid.Empty || request.StudentId == Guid.Empty ||
+            label is { Length: > 100 } || label?.Any(char.IsControl) == true) return Results.BadRequest();
         try
         {
-            var links = await store.CreateAsync(request.TeacherId, request.StudentId, cancellationToken);
+            var links = await store.CreateAsync(request.TeacherId, request.StudentId, label is "" ? null : label, cancellationToken);
             return links is null
                 ? Results.BadRequest()
                 : Results.Ok(new { links.WorkspaceId, TeacherPath = $"/room#{links.TeacherToken}", StudentPath = $"/room#{links.StudentToken}" });
@@ -105,5 +119,6 @@ internal static class AdminEndpoints
 
     private sealed record LoginRequest(string? Username, string? Password);
     private sealed record CreateAccount(string? Username, string? DisplayName, string? Role);
-    private sealed record CreateWorkspace(Guid TeacherId, Guid StudentId);
+    private sealed record CreateWorkspace(Guid TeacherId, Guid StudentId, string? Label);
+    private sealed record SetLinks(bool? Enabled);
 }

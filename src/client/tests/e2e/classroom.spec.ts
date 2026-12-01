@@ -56,7 +56,7 @@ const test = base.extend<{ admin: APIRequestContext }>({
   },
 });
 
-async function createRoom(request: APIRequestContext) {
+async function createRoom(request: APIRequestContext, label?: string) {
   const participants = await request.get("/api/v1/accounts");
   expect(participants.status()).toBe(200);
   const accounts = (await participants.json()) as {
@@ -65,6 +65,7 @@ async function createRoom(request: APIRequestContext) {
   }[];
   const response = await request.post("/api/v1/workspaces", {
     data: {
+      label,
       teacherId: accounts.find((account) => account.username === "teacher1")
         ?.id,
       studentId: accounts.find((account) => account.username === "student1")
@@ -99,30 +100,43 @@ test("admin adds passwordless profiles and recovers both room links after reload
   await page.getByLabel("Mật khẩu").fill(password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Quản trị lớp học" }),
+    page.getByRole("heading", { name: "Lớp học", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Mật khẩu")).toHaveCount(0);
+  await page.getByRole("button", { name: "Hồ sơ", exact: true }).click();
   await expect(
-    page.getByRole("option", { name: "teacher2", exact: true }),
+    page.getByRole("row").filter({ hasText: "teacher2" }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("option", { name: "student2", exact: true }),
+    page.getByRole("row").filter({ hasText: "student2" }),
   ).toHaveCount(1);
 
   const suffix = Date.now().toString(36);
   const teacher = "teacher-" + suffix;
   const student = "student-" + suffix;
   const add = async (role: "teacher" | "student", username: string) => {
-    await page.getByLabel("Vai trò").selectOption(role);
-    await page.getByLabel("Mã hồ sơ").fill(username);
-    await page.getByLabel("Tên hiển thị").fill(username);
-    await page.getByRole("button", { name: "Thêm hồ sơ" }).click();
+    await page.getByRole("button", { name: "Thêm hồ sơ", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Vai trò").selectOption(role);
+    await dialog.getByLabel("Mã hồ sơ").fill(username);
+    await dialog.getByLabel("Tên hiển thị").fill(username);
+    await dialog.getByRole("button", { name: "Lưu hồ sơ" }).click();
     await expect(
-      page.getByRole("option", { name: username, exact: true }),
+      page.getByRole("row").filter({ hasText: username }),
     ).toHaveCount(1);
   };
   await add("teacher", teacher);
   await add("student", student);
+  await page
+    .getByRole("combobox", { name: "Lọc vai trò" })
+    .selectOption("student");
+  await expect(page.getByRole("row").filter({ hasText: teacher })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Lớp học", exact: true }).click();
+  await page.getByRole("button", { name: "Tạo lớp", exact: true }).click();
+  const classroomName = "Toán chiều thứ Ba " + suffix;
+  await page.getByLabel("Tên lớp").fill(classroomName);
   await page
     .getByLabel("Giáo viên", { exact: true })
     .selectOption({ label: teacher });
@@ -143,13 +157,102 @@ test("admin adds passwordless profiles and recovers both room links after reload
   expect(paths.every((path) => /\/room#[0-9a-f]{64}$/i.test(path))).toBe(true);
   expect(paths[0] !== paths[1]).toBe(true);
   await page.reload();
+  await page
+    .getByRole("searchbox", { name: "Tìm lớp học" })
+    .fill(classroomName.replace("Toán", "Toan"));
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
+  const results = page.getByRole("row").filter({ hasText: classroomName });
+  await expect(results).toHaveCount(1);
+  await results.getByRole("button", { name: "Quản lý link" }).click();
   expect((await teacherLink.inputValue()) === paths[0]).toBe(true);
   expect((await studentLink.inputValue()) === paths[1]).toBe(true);
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await expect(
     page.getByRole("heading", { name: "Đăng nhập quản trị" }),
   ).toBeVisible();
   expect((await page.request.get("/api/v1/workspaces")).status()).toBe(401);
+});
+
+test("keeps multiple links for one pair and controls new admissions independently", async ({
+  browser,
+  baseURL,
+  page,
+  admin: request,
+}) => {
+  const label = "Lớp Toán " + Date.now().toString(36);
+  const links = await createRoom(request, label);
+  const other = await createRoom(request, label + " nâng cao");
+  expect(links.teacherPath).not.toBe(other.teacherPath);
+  const oldTeacher = await seat(
+    browser,
+    baseURL!,
+    links.teacherPath,
+    "#e82a30",
+  );
+  const oldStudent = await seat(
+    browser,
+    baseURL!,
+    links.studentPath,
+    "#13e82a",
+  );
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#e82830");
+  const student = await seat(browser, baseURL!, links.studentPath, "#13e827");
+  const second = await seat(browser, baseURL!, other.teacherPath, "#23e888");
+  try {
+    await Promise.all([join(oldTeacher), join(oldStudent)]);
+    await connected(oldTeacher, oldStudent);
+    const update = `/api/v1/workspaces/${links.workspaceId}/links`;
+    expect(
+      (
+        await teacher.page.request.patch(update, { data: { enabled: false } })
+      ).status(),
+    ).toBe(401);
+    await page.context().addCookies((await request.storageState()).cookies);
+    await page.goto("/admin");
+    const row = page
+      .getByRole("row")
+      .filter({ has: page.getByText(label, { exact: true }) });
+    await row.getByRole("button", { name: "Quản lý link" }).click();
+    const dialog = page.getByRole("dialog");
+    const before = await dialog
+      .getByRole("textbox", { name: "Link giáo viên cho teacher1" })
+      .inputValue();
+    await dialog.getByRole("button", { name: "Tạm khóa link" }).click();
+    await expect(
+      dialog.getByRole("button", { name: "Bật lại link" }),
+    ).toBeVisible();
+    await connected(oldTeacher, oldStudent);
+    await Promise.all([join(teacher), join(student), join(second)]);
+    for (const side of [teacher, student]) {
+      await expect(
+        side.page.getByText(
+          "Link lớp đang tạm khóa. Hãy liên hệ quản trị viên.",
+        ),
+      ).toBeVisible();
+    }
+    await expect(
+      second.page.getByText("Đang chờ người còn lại", { exact: true }),
+    ).toBeVisible();
+    await Promise.all([oldTeacher.context.close(), oldStudent.context.close()]);
+    await dialog.getByRole("button", { name: "Bật lại link" }).click();
+    await expect(
+      dialog.getByRole("button", { name: "Tạm khóa link" }),
+    ).toBeVisible();
+    expect(
+      await dialog
+        .getByRole("textbox", { name: "Link giáo viên cho teacher1" })
+        .inputValue(),
+    ).toBe(before);
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+  } finally {
+    await Promise.all(
+      [oldTeacher, oldStudent, teacher, student, second].map(({ context }) =>
+        context.close(),
+      ),
+    );
+  }
 });
 
 async function seat(
@@ -443,7 +546,8 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
   page,
   admin: request,
 }) => {
-  const links = await createRoom(request);
+  const classLabel = "Lịch sử " + Date.now().toString(36);
+  const links = await createRoom(request, classLabel);
   const separate = await createRoom(request);
   const root = `/api/v1/workspaces/${links.workspaceId}`;
   type Attendance = {
@@ -511,12 +615,8 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
 
     await page.context().addCookies((await request.storageState()).cookies);
     await page.goto("/admin");
-    const row = page.getByRole("row").filter({
-      has: page.locator(
-        `input[value="${new URL(links.teacherPath, baseURL).href}"]`,
-      ),
-    });
-    await row.getByRole("button", { name: "Xem lịch sử" }).click();
+    const row = page.getByRole("row").filter({ hasText: classLabel });
+    await row.getByRole("button", { name: "Lịch sử", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(
       dialog.getByRole("table", { name: "Các buổi học" }).getByRole("row"),
@@ -525,6 +625,49 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
     await expect(dialog.getByText(note, { exact: true })).toBeVisible();
     await dialog.press("Escape");
     await expect(dialog).toHaveCount(0);
+
+    await leave(teacher);
+    await leave(student);
+    const month = new Intl.DateTimeFormat("sv-SE", {
+      year: "numeric",
+      month: "2-digit",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date());
+    const reportUrl = "/api/v1/reports/monthly";
+    expect(
+      (
+        await teacher.page.request.get(reportUrl + ".csv?month=" + month)
+      ).status(),
+    ).toBe(401);
+    expect((await request.get(reportUrl + "?month=2026-13")).status()).toBe(
+      400,
+    );
+    expect(
+      (await (await request.get(reportUrl + "?month=2000-01")).json()).rows,
+    ).toEqual([]);
+    const report = (await (
+      await request.get(reportUrl + "?month=" + month)
+    ).json()) as { rows: { label: string; lessonCount: number }[] };
+    expect(
+      report.rows.find((entry) => entry.label === classLabel)?.lessonCount,
+    ).toBe(2);
+    const csv = await request.get(reportUrl + ".csv?month=" + month);
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    const payload = await csv.body();
+    expect(payload.subarray(0, 3).toString("hex")).toBe("efbbbf");
+    expect(payload.toString("utf8")).toContain(`"${classLabel}"`);
+    expect(payload.toString("utf8")).not.toContain("/room#");
+    expect(payload.toString("utf8")).not.toContain(note);
+    await page.getByRole("button", { name: "Báo cáo", exact: true }).click();
+    await expect(page.getByLabel("Tháng báo cáo")).toHaveValue(month);
+    await expect(
+      page.getByRole("row").filter({ hasText: classLabel }),
+    ).toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Tải CSV" }).click();
+    expect((await download).suggestedFilename()).toBe(
+      `ilw-bao-cao-${month}.csv`,
+    );
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }

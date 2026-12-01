@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName);
+internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName, bool LinkEnabled);
 internal sealed record WorkspaceLinks(string WorkspaceId, string TeacherToken, string StudentToken);
 internal sealed record WorkspaceMapping(string WorkspaceId, string TeacherName, string? TeacherUsername,
-    string StudentName, string? StudentUsername, DateTime CreatedAt, string? TeacherPath, string? StudentPath);
+    string StudentName, string? StudentUsername, DateTime CreatedAt, string? TeacherPath, string? StudentPath,
+    string? Label, bool LinkEnabled);
 internal sealed record WorkspacePage(IReadOnlyList<WorkspaceMapping> Rows, bool HasMore);
 
 internal sealed class ClassroomStore(IConfiguration configuration, IDataProtectionProvider protection)
@@ -19,7 +21,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.teacher_invite_protected
+            SELECT w.link_enabled
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
@@ -33,7 +35,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql" })
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql" })
         {
             await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);
@@ -41,7 +43,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         }
     }
 
-    public async Task<WorkspaceLinks?> CreateAsync(Guid teacherId, Guid studentId, CancellationToken cancellationToken)
+    public async Task<WorkspaceLinks?> CreateAsync(Guid teacherId, Guid studentId, string? label, CancellationToken cancellationToken)
     {
         var workspace = Guid.NewGuid().ToString();
         var teacherToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -50,34 +52,40 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         var inserted = await ExecuteAsync(connection, null, """
             INSERT INTO workspaces
                 (workspace_id, student_id, teacher_name, teacher_account_id, teacher_capability, student_capability,
-                 teacher_invite_protected, student_invite_protected, created_at)
+                 teacher_invite_protected, student_invite_protected, created_at, label)
             SELECT @workspace, s.student_id, t.display_name, t.account_id, @teacher, @studentToken,
-                   @teacherProtected, @studentProtected, UTC_TIMESTAMP(6)
+                   @teacherProtected, @studentProtected, UTC_TIMESTAMP(6), @label
             FROM accounts t JOIN accounts s ON s.account_id = @studentId AND s.role = 'student'
             WHERE t.account_id = @teacherId AND t.role = 'teacher'
             """, cancellationToken, ("@workspace", workspace), ("@studentId", studentId.ToString("D")), ("@teacherId", teacherId.ToString("D")),
-            ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)),
+            ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)), ("@label", (object?)label ?? DBNull.Value),
             ("@teacherProtected", invites.CreateProtector(workspace, "teacher").Protect(teacherToken)),
             ("@studentProtected", invites.CreateProtector(workspace, "student").Protect(studentToken)));
         return inserted == 1 ? new(workspace, teacherToken, studentToken) : null;
     }
 
-    public async Task<WorkspacePage> ListWorkspacesAsync(int page, CancellationToken cancellationToken)
+    public async Task<WorkspacePage> ListWorkspacesAsync(int page, string? search, string? status, CancellationToken cancellationToken)
     {
         const int pageSize = 25;
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT w.workspace_id, w.teacher_name, t.username, s.display_name, a.username, w.created_at,
-                   w.teacher_invite_protected, w.student_invite_protected
+                   w.teacher_invite_protected, w.student_invite_protected, w.label, w.link_enabled
             FROM workspaces w
             JOIN students s ON s.student_id = w.student_id
             LEFT JOIN accounts t ON t.account_id = w.teacher_account_id
             LEFT JOIN accounts a ON a.student_id = w.student_id
+            WHERE (@status IS NULL OR w.link_enabled = @status)
+              AND (@pattern IS NULL OR CONCAT_WS(' ', w.label, w.workspace_id, w.teacher_name, t.username, s.display_name, a.username)
+                COLLATE utf8mb4_unicode_ci LIKE @pattern ESCAPE '=')
             ORDER BY w.created_at DESC, w.workspace_id DESC LIMIT @limit OFFSET @offset
             """;
         command.Parameters.AddWithValue("@limit", pageSize + 1);
         command.Parameters.AddWithValue("@offset", (long)(page - 1) * pageSize);
+        command.Parameters.AddWithValue("@status", status is null ? DBNull.Value : status == "enabled");
+        command.Parameters.AddWithValue("@pattern", string.IsNullOrWhiteSpace(search) ? DBNull.Value :
+            $"%{search.Replace("=", "==").Replace("%", "=%").Replace("_", "=_")}%");
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var rows = new List<WorkspaceMapping>();
         while (rows.Count < pageSize && await reader.ReadAsync(cancellationToken))
@@ -85,9 +93,22 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
             var workspace = reader.GetGuid(0).ToString("D");
             rows.Add(new(workspace, reader.GetString(1), ReadOptional(reader, 2), reader.GetString(3),
                 ReadOptional(reader, 4), DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc),
-                InvitePath(workspace, "teacher", ReadOptional(reader, 6)), InvitePath(workspace, "student", ReadOptional(reader, 7))));
+                InvitePath(workspace, "teacher", ReadOptional(reader, 6)), InvitePath(workspace, "student", ReadOptional(reader, 7)),
+                ReadOptional(reader, 8), reader.GetBoolean(9)));
         }
         return new(rows, rows.Count == pageSize && await reader.ReadAsync(cancellationToken));
+    }
+
+    public async Task<bool> SetLinksEnabledAsync(Guid workspace, bool enabled, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        var id = workspace.ToString("D");
+        if (await ExecuteAsync(connection, null, "UPDATE workspaces SET link_enabled = @enabled WHERE workspace_id = @id",
+            cancellationToken, ("@id", id), ("@enabled", enabled)) != 0) return true;
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT 1 FROM workspaces WHERE workspace_id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        return await command.ExecuteScalarAsync(cancellationToken) is not null;
     }
 
     public async Task<Membership?> FindAsync(string token, CancellationToken cancellationToken)
@@ -96,14 +117,14 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.workspace_id, IF(w.teacher_capability = @digest, 'teacher', 'student'), w.teacher_name, s.display_name
+            SELECT w.workspace_id, IF(w.teacher_capability = @digest, 'teacher', 'student'), w.teacher_name, s.display_name, w.link_enabled
             FROM workspaces w JOIN students s ON s.student_id = w.student_id
             WHERE w.teacher_capability = @digest OR w.student_capability = @digest
             """;
         command.Parameters.AddWithValue("@digest", Digest(token));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3))
+            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4))
             : null;
     }
 
@@ -112,6 +133,14 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     {
         await using var connection = await OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "SELECT link_enabled FROM workspaces WHERE workspace_id = @workspace FOR UPDATE";
+            command.Parameters.AddWithValue("@workspace", workspace);
+            if (!Convert.ToBoolean(await command.ExecuteScalarAsync(cancellationToken)))
+                throw new HubException("This classroom link is disabled.");
+        }
         if (newSession)
         {
             await ExecuteAsync(connection, transaction, """

@@ -3,6 +3,7 @@ import styles from "./admin.module.css";
 
 type Workspace = {
   workspaceId: string;
+  label: string;
   teacherName: string;
   studentName: string;
 };
@@ -110,13 +111,14 @@ export function WorkspaceHistory({
     >
       <section className={styles.card}>
         <header className={styles.header}>
-          <h2 id="workspace-history-title">
-            {workspace.teacherName} · {workspace.studentName}
-          </h2>
+          <h2 id="workspace-history-title">{workspace.label}</h2>
           <form method="dialog">
             <button type="submit">Đóng</button>
           </form>
         </header>
+        <p className={styles.caption}>
+          {workspace.teacherName} · {workspace.studentName}
+        </p>
         <div className={styles.pagination}>
           <button
             type="button"

@@ -12,5 +12,6 @@
     <EmbeddedResource Include="../../../deploy/migrations/002_accounts.sql" LogicalName="002_accounts.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/003_chat.sql" LogicalName="003_chat.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/004_attendance.sql" LogicalName="004_attendance.sql" />
+    <EmbeddedResource Include="../../../deploy/migrations/005_workspace_management.sql" LogicalName="005_workspace_management.sql" />
   </ItemGroup>
 </Project>

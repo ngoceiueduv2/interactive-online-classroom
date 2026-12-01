@@ -7,4 +7,7 @@ Admin mở **Xem lịch sử** trên từng lớp. Lịch sử chia thành buổ
 - `ILW_NATIVE_CAPTURE=1 npm test -- --reporter=line` trên Windows Chrome và MariaDB cục bộ đạt 12/12. Bộ test kiểm tra chặn trùng ghế đang hoạt động, vào lại ngay từ cửa sổ độc lập, đổi link trong cùng tab, lượt vào một người, gộp lượt refresh, hai lần rời chủ động và quyền xem lịch sử.
 - `dotnet build -c VerifySeat --no-restore src/server/ILW.Api/ILW.Api.csproj`, `npm run lint` và `npm run build` đều đạt.
 
-Kiểm tra dừng tiến trình máy chủ đột ngột và gộp qua lần khởi động lại còn nằm trong ILW-019. Vào lại sau khi mạng đứt mà thiếu sự kiện WebSocket đóng phụ thuộc thời gian phát hiện của SignalR.
+- Đã dừng tiến trình ASP.NET Core đột ngột trên MariaDB test riêng, khởi động lại trên cùng cổng và mở lại lớp từ hai Chrome context mới. Lịch sử giữ cùng ID buổi, giữ thời lượng đã checkpoint và loại khoảng dừng. Già hóa riêng mốc thời gian của fixture hơn ba phút rồi lặp lại tạo đúng một buổi mới.
+- GitHub Actions [First classroom](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46699543996) và [Project contracts](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46699544056) đạt cho bản đầu.
+
+Vào lại sau khi mạng đứt mà thiếu sự kiện WebSocket đóng phụ thuộc thời gian phát hiện của SignalR.

@@ -28,6 +28,7 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 | FR-14 | Admin signs in, manages teacher and student profiles, creates 1–1 classrooms, and retrieves both links from the mapping list. Participants enter by link. Development can seed demo profiles. | MVP |
 | FR-15 | Admin reviews lesson history and chat per long-lived classroom. A lesson is counted when both seats were present together. A short interruption keeps the same lesson and contributes zero paired duration. | MVP |
 | FR-16 | Admin exports month-level classroom attendance in CSV, including paired duration by teacher and student. | MVP |
+| FR-17 | Admin searches and manages independent, optionally named classroom links, participant profiles and link availability. The same pair can have several classes. | MVP |
 
 ## Non-goals
 No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics or auto grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.

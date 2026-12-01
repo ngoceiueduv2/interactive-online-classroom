@@ -19,6 +19,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
     {
         if (!Guid.TryParseExact(resumeKey, "D", out _)) throw new HubException("Invalid connection identifier.");
         var member = await store.FindAsync(token, cancellationToken) ?? throw new HubException("Invalid room link.");
+        if (!member.LinkEnabled) throw new HubException("This classroom link is disabled.");
         await gate.WaitAsync(cancellationToken);
         try
         {
