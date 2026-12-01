@@ -58,6 +58,22 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapMonthlyReport();
+        admin.MapPut("/workspaces/{workspace:guid}/lesson", async (Guid workspace, BindLesson request,
+            LearningStore store, CancellationToken cancellationToken) =>
+        {
+            if (!LessonContent.ValidId(request.LessonId) || request.Version <= 0) return Results.BadRequest();
+            try
+            {
+                return await store.PinLessonAsync(workspace, request.LessonId!, request.Version, cancellationToken) switch
+                {
+                    "bound" => Results.NoContent(),
+                    "conflict" => Results.Conflict(),
+                    _ => Results.NotFound()
+                };
+            }
+            catch (InvalidDataException) { return Results.UnprocessableEntity(); }
+            catch (Exception error) when (error is MySqlException or IOException) { return Results.StatusCode(503); }
+        }).RequireRateLimiting("provision");
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext context,
@@ -121,4 +137,5 @@ internal static class AdminEndpoints
     private sealed record CreateAccount(string? Username, string? DisplayName, string? Role);
     private sealed record CreateWorkspace(Guid TeacherId, Guid StudentId, string? Label);
     private sealed record SetLinks(bool? Enabled);
+    private sealed record BindLesson(string? LessonId, int Version);
 }

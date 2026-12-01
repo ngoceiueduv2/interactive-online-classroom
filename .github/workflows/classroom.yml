@@ -55,6 +55,7 @@ jobs:
           Database__Initialize: "true"
           Seed__Enabled: "true"
           Seed__AdminUsername: admin-ci
+          Provisioning__RequestsPerMinute: "50"
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"

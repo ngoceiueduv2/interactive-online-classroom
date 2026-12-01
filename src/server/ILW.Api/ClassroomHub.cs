@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, IConfiguration configuration) : Hub
+internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, IConfiguration configuration) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -34,7 +34,7 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, IConfiguration c
     public async Task<ChatPage> ChatHistory(long? before)
     {
         if (before is <= 0) throw new HubException("Invalid chat history cursor.");
-        var member = await rooms.GetChatMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
         try { return await chat.HistoryAsync(member.WorkspaceId, before, Context.ConnectionAborted); }
         catch (MySqlException) { throw new HubException("Chat is unavailable."); }
     }
@@ -46,14 +46,35 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, IConfiguration c
             Encoding.UTF8.GetByteCount(body) > 2048 ||
             body.Any(c => char.IsControl(c) && c is not ('\n' or '\t')))
             throw new HubException("Invalid chat message.");
-        var member = await rooms.GetChatMemberAsync(Context.ConnectionId, true, Context.ConnectionAborted);
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, true, Context.ConnectionAborted);
         try
         {
             var message = await chat.SendAsync(member, id, body, Context.ConnectionAborted);
-            await rooms.BroadcastChatAsync(member.WorkspaceId, message);
+            await rooms.BroadcastAsync(member.WorkspaceId, "ChatMessage", message);
             return message;
         }
         catch (MySqlException) { throw new HubException("Chat is unavailable."); }
+    }
+
+    public async Task<OperationResult> ApplyLearningOperation(LearningOperation operation)
+    {
+        if (operation is null) throw new HubException("Invalid learning operation.");
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        try
+        {
+            var result = await learning.ApplyAsync(member, operation, Context.ConnectionAborted);
+            if (result.Status == "committed") await rooms.BroadcastAsync(member.WorkspaceId, "LearningChanged", result);
+            return result;
+        }
+        catch (Exception error) when (error is MySqlException or IOException) { throw new HubException("Learning state is unavailable."); }
+    }
+
+    public async Task<LearningSnapshot> ReadLearningPage(string? page, long? after)
+    {
+        if (after is < 0 || page is not null && !LessonContent.ValidId(page)) throw new HubException("Invalid snapshot location.");
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        try { return await learning.SnapshotAsync(member.WorkspaceId, page, after ?? 0, Context.ConnectionAborted); }
+        catch (Exception error) when (error is MySqlException or IOException) { throw new HubException("Learning state is unavailable."); }
     }
 
     public Task SendSignal(long epoch, string kind, JsonElement payload)

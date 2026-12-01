@@ -8,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<ClassroomStore>();
 builder.Services.AddSingleton<ChatStore>();
 builder.Services.AddSingleton<LessonStore>();
+builder.Services.AddSingleton<LessonContent>();
+builder.Services.AddSingleton<LessonCatalog>();
+builder.Services.AddSingleton<LearningStore>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<Rooms>();
@@ -43,7 +46,11 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("provision", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.Identity?.Name ?? "anonymous",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Clamp(builder.Configuration.GetValue("Provisioning:RequestsPerMinute", 20), 1, 100),
+            Window = TimeSpan.FromMinutes(1)
+        }));
     options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
@@ -98,6 +105,7 @@ app.MapGet("/health/ready", async (ClassroomStore store, CancellationToken cance
 });
 
 app.MapAdmin();
+app.MapLearning();
 app.MapLessonContent();
 app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);

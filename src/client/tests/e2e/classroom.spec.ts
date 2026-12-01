@@ -7,6 +7,11 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import {
+  HubConnectionBuilder,
+  HttpTransportType,
+  LogLevel,
+} from "@microsoft/signalr";
 
 type Seat = { context: BrowserContext; page: Page };
 type FixtureWindow = Window & {
@@ -670,6 +675,268 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
     );
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("pins one lesson and persists separate, revisioned learning objects", async ({
+  baseURL,
+  request: anonymous,
+  admin,
+}) => {
+  const first = await createRoom(admin);
+  const second = await createRoom(admin);
+  const content = { lessonId: "lesson-001", version: 1 };
+  const bind = (id: string) => "/api/v1/workspaces/" + id + "/lesson";
+  expect(
+    (await anonymous.put(bind(first.workspaceId), { data: content })).status(),
+  ).toBe(401);
+  expect(
+    (
+      await admin.put(bind(first.workspaceId), {
+        data: { ...content, version: 99 },
+      })
+    ).status(),
+  ).toBe(404);
+  for (const id of [first.workspaceId, first.workspaceId, second.workspaceId]) {
+    expect((await admin.put(bind(id), { data: content })).status()).toBe(204);
+  }
+
+  const token = (path: string) => new URL(path, baseURL).hash.slice(1);
+  const snapshot = (workspace: string, path: string, page: string) =>
+    anonymous.get(`/api/v1/workspaces/${workspace}/snapshot?page=${page}`, {
+      headers: { Authorization: "Bearer " + token(path) },
+    });
+  expect(
+    (await snapshot(second.workspaceId, first.studentPath, "p001")).status(),
+  ).toBe(401);
+  expect(
+    (await snapshot(first.workspaceId, first.teacherPath, "missing")).status(),
+  ).toBe(404);
+  const initial = await snapshot(first.workspaceId, first.studentPath, "p001");
+  expect(initial.status()).toBe(200);
+  expect(await initial.json()).toMatchObject({
+    lesson: {
+      id: "lesson-001",
+      version: 1,
+      manifestPath: "/lessons/lesson-001/v1/manifest.json",
+    },
+    workspaceRevision: 1,
+    pageId: "p001",
+    objects: [],
+  });
+
+  const createHub = () =>
+    new HubConnectionBuilder()
+      .withUrl(new URL("/hubs/classroom", baseURL).href, {
+        skipNegotiation: true,
+        transport: HttpTransportType.WebSockets,
+      })
+      .configureLogging(LogLevel.None)
+      .build();
+  const teacher = createHub();
+  const student = createHub();
+  type Op = {
+    schemaVersion: number;
+    workspaceId: string;
+    sessionId: string;
+    operationId: string;
+    kind: string;
+    expectedObjectRevision: number;
+    payload: object;
+  };
+  type Result = {
+    status: string;
+    workspaceRevision: number;
+    value: { revision: number };
+  };
+  const apply = (hub: typeof teacher, op: Op) =>
+    hub.invoke<Result>("ApplyLearningOperation", op);
+  const joinHub = (hub: typeof teacher, path: string) =>
+    hub.invoke<{ state: { sessionId: string } }>(
+      "Join",
+      token(path),
+      crypto.randomUUID(),
+      null,
+    );
+
+  try {
+    await Promise.all([teacher.start(), student.start()]);
+    const [, admitted] = await Promise.all([
+      joinHub(teacher, first.teacherPath),
+      joinHub(student, first.studentPath),
+    ]);
+    const compose = (
+      kind: string,
+      payload: object,
+      expectedObjectRevision = 0,
+    ): Op => ({
+      kind,
+      payload,
+      expectedObjectRevision,
+      schemaVersion: 1,
+      workspaceId: first.workspaceId,
+      sessionId: admitted.state.sessionId,
+      operationId: crypto.randomUUID(),
+    });
+    const response = compose("response.upsert", {
+      fieldId: "q1-answer",
+      value: "B",
+    });
+    await expect(apply(teacher, response)).rejects.toThrow(
+      /unavailable to this role/,
+    );
+    await expect(
+      apply(student, { ...response, workspaceId: second.workspaceId }),
+    ).rejects.toThrow(/Invalid learning operation/);
+    await expect(
+      apply(student, {
+        ...response,
+        payload: { fieldId: "q1-answer", value: "Z" },
+      }),
+    ).rejects.toThrow(/Invalid learning object/);
+    const event = new Promise<Result>((resolve) =>
+      teacher.on("LearningChanged", (_id, value: Result) => resolve(value)),
+    );
+    const commit = await apply(student, response);
+    expect(commit).toMatchObject({ status: "committed", workspaceRevision: 2 });
+    expect(await event).toEqual(commit);
+    expect(await apply(student, response)).toMatchObject({
+      status: "duplicate",
+      workspaceRevision: 2,
+    });
+    await expect(
+      apply(student, {
+        ...response,
+        payload: { fieldId: "q1-answer", value: "A" },
+      }),
+    ).rejects.toThrow(/already used/);
+    expect(
+      await apply(
+        student,
+        compose("response.upsert", { fieldId: "q1-answer", value: "A" }),
+      ),
+    ).toMatchObject({
+      status: "conflict",
+      workspaceRevision: 2,
+      value: { payload: { value: "B" } },
+    });
+
+    const review = compose("review.upsert", {
+      questionId: "q1",
+      status: "complete",
+      comment: "Tốt",
+    });
+    await expect(apply(student, review)).rejects.toThrow(
+      /unavailable to this role/,
+    );
+    expect((await apply(teacher, review)).status).toBe("committed");
+    const noteId = crypto.randomUUID();
+    const note = await apply(
+      student,
+      compose("note.upsert", { noteId, body: "Ghi chú thử", pageId: "p001" }),
+    );
+    const noteDelete = compose("note.delete", { noteId }, note.value.revision);
+    await expect(apply(teacher, noteDelete)).rejects.toThrow(
+      /belongs to the other role/,
+    );
+    const annotationId = crypto.randomUUID();
+    const stroke = compose("annotation.upsert", {
+      annotationId,
+      pageId: "p002",
+      fieldId: "q2-work",
+      kind: "pen",
+      points: [{ x: 0.2, y: 0.5 }],
+      style: { color: "#000000", width: 0.005, opacity: 1 },
+    });
+    await expect(
+      apply(
+        student,
+        compose("response.upsert", {
+          fieldId: "q2-work",
+          value: [annotationId],
+        }),
+      ),
+    ).rejects.toThrow(/Ink references/);
+    expect((await apply(student, stroke)).status).toBe("committed");
+    expect(
+      (
+        await apply(
+          student,
+          compose("response.upsert", {
+            fieldId: "q2-work",
+            value: [annotationId],
+          }),
+        )
+      ).status,
+    ).toBe("committed");
+
+    await Promise.all([teacher.invoke("Leave"), student.invoke("Leave")]);
+    expect(
+      await (
+        await snapshot(first.workspaceId, first.teacherPath, "p001")
+      ).json(),
+    ).toMatchObject({
+      objects: [
+        { kind: "responses", authorRole: "student", payload: { value: "B" } },
+        { kind: "reviews", authorRole: "teacher", payload: { comment: "Tốt" } },
+        {
+          kind: "notes",
+          authorRole: "student",
+          payload: { body: "Ghi chú thử" },
+        },
+      ],
+    });
+    expect(
+      await (
+        await snapshot(first.workspaceId, first.studentPath, "p002")
+      ).json(),
+    ).toMatchObject({
+      objects: [
+        { kind: "annotations", id: annotationId },
+        { kind: "responses", payload: { value: [annotationId] } },
+      ],
+    });
+    expect(
+      await (
+        await snapshot(second.workspaceId, second.studentPath, "p001")
+      ).json(),
+    ).toMatchObject({ objects: [] });
+    const resumed = await joinHub(student, first.studentPath);
+    expect(
+      await apply(student, { ...response, sessionId: resumed.state.sessionId }),
+    ).toMatchObject({ status: "duplicate", workspaceRevision: 2 });
+    const cleared = await apply(student, {
+      ...noteDelete,
+      sessionId: resumed.state.sessionId,
+    });
+    expect(cleared).toMatchObject({
+      status: "committed",
+      value: { deleted: true },
+    });
+    expect(
+      await (
+        await snapshot(first.workspaceId, first.teacherPath, "p001")
+      ).json(),
+    ).toMatchObject({
+      objects: [{ kind: "responses" }, { kind: "reviews" }],
+    });
+    expect(
+      (
+        await admin.patch(`/api/v1/workspaces/${first.workspaceId}/links`, {
+          data: { enabled: false },
+        })
+      ).status(),
+    ).toBe(204);
+    expect(
+      (await snapshot(first.workspaceId, first.teacherPath, "p001")).status(),
+    ).toBe(401);
+    expect(
+      await student.invoke("ReadLearningPage", "p001", null),
+    ).toMatchObject({
+      objects: [{ kind: "responses" }, { kind: "reviews" }],
+    });
+  } finally {
+    await Promise.all([teacher.stop(), student.stop()]);
   }
 });
 

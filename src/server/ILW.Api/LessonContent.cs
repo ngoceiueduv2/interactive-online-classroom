@@ -1,8 +1,12 @@
 using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 
-internal static partial class LessonContent
+internal sealed partial class LessonContent(IConfiguration configuration, IWebHostEnvironment environment)
 {
+    private readonly string root = string.IsNullOrWhiteSpace(configuration["Content:Root"])
+        ? Path.Combine(AppContext.BaseDirectory, "lesson-content")
+        : Path.GetFullPath(configuration["Content:Root"]!, environment.ContentRootPath);
+
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\z", RegexOptions.CultureInvariant)]
     private static partial Regex LessonIdPattern();
 
@@ -12,30 +16,36 @@ internal static partial class LessonContent
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.(pdf|json)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AssetPattern();
 
-    public static void MapLessonContent(this WebApplication app)
-    {
-        var configuredRoot = app.Configuration["Content:Root"];
-        var root = string.IsNullOrWhiteSpace(configuredRoot)
-            ? Path.Combine(AppContext.BaseDirectory, "lesson-content")
-            : Path.GetFullPath(configuredRoot, app.Environment.ContentRootPath);
+    public static bool ValidId(string? id) => id is not null && LessonIdPattern().IsMatch(id);
 
-        app.MapMethods("/lessons/{lessonId}/{version}/{asset}", [HttpMethods.Get, HttpMethods.Head],
-            (string lessonId, string version, string asset, HttpContext context) => Read(root, lessonId, version, asset, context));
-        app.MapMethods("/lessons/{**remaining}", [HttpMethods.Get, HttpMethods.Head], () => Results.NotFound());
-    }
-
-    private static IResult Read(string root, string lessonId, string version, string asset, HttpContext context)
+    public FileInfo? Find(string lessonId, string version, string asset)
     {
-        if (!LessonIdPattern().IsMatch(lessonId) || !VersionPattern().IsMatch(version) || !AssetPattern().IsMatch(asset))
-            return Results.NotFound();
+        if (!ValidId(lessonId) || !VersionPattern().IsMatch(version) || !AssetPattern().IsMatch(asset))
+            return null;
 
         var lesson = new DirectoryInfo(Path.Combine(root, lessonId));
         var folder = new DirectoryInfo(Path.Combine(lesson.FullName, version));
         var file = new FileInfo(Path.Combine(folder.FullName, asset));
         if (!lesson.Exists || !folder.Exists || !file.Exists ||
             ((lesson.Attributes | folder.Attributes | file.Attributes) & FileAttributes.ReparsePoint) != 0)
-            return Results.NotFound();
+            return null;
+        return file;
+    }
+}
 
+internal static class LessonContentEndpoints
+{
+    public static void MapLessonContent(this WebApplication app)
+    {
+        app.MapMethods("/lessons/{lessonId}/{version}/{asset}", [HttpMethods.Get, HttpMethods.Head],
+            (string lessonId, string version, string asset, LessonContent content, HttpContext context) =>
+                Read(content.Find(lessonId, version, asset), asset, context));
+        app.MapMethods("/lessons/{**remaining}", [HttpMethods.Get, HttpMethods.Head], () => Results.NotFound());
+    }
+
+    private static IResult Read(FileInfo? file, string asset, HttpContext context)
+    {
+        if (file is null) return Results.NotFound();
         // A published lesson version is immutable. Metadata changes must ship at a new version URL.
         var lastModified = file.LastWriteTimeUtc;
         var etag = new EntityTagHeaderValue($"\"{lastModified.Ticks:x}-{file.Length:x}\"");

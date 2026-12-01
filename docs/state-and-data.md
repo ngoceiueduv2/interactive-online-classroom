@@ -8,11 +8,12 @@ Use explicit versioned SQL migrations or existing vetted ORM; agents must inspec
 
 | Entity | Fields / keys |
 |---|---|
-| lessons | lesson_id, version PK; title, manifest_path, manifest_hash, created_at |
+| lesson_versions | lesson_id and version PK; title, SHA-256 of manifest and ordered page metadata |
 | students | student_id PK, display_name; don't require sensitive identifiers |
 | workspaces | workspace_id PK; student_id FK; optional lesson_id/version FK when lessons are introduced; teacher/student capability digests, teacher display name, state_revision; last_focus_page, created_at, updated_at; unique logical assignment or explicit separate attempt workspace |
 | sessions | session_id PK; workspace_id FK; created_at, started_at (both seats joined), ended_at, close_reason; one active session/room at a time |
 | participation | participant_id PK; session_id, role, display_name, joined_at, last_seen_at, left_at, disconnect_reason; separate participation for reconnect if needed |
+| lessons and paired_intervals | Attendance ID per workspace and durable overlapping intervals, independent of room transport sessions and document versions |
 | responses | (workspace_id, field_id) PK; value JSON, response_revision, updated_at, actor; latest student's committed answer; check kind/options from lesson metadata |
 | reviews | (workspace_id, question_id) PK; status, comment, reviewer, revision, updated_at; independent from response |
 | annotations | (workspace_id, annotation_id) PK; page_id, field_id optional, author_role, kind, geometry JSON, style JSON, revision, deleted_at tombstone optional |
@@ -23,6 +24,8 @@ Use explicit versioned SQL migrations or existing vetted ORM; agents must inspec
 The first room schema is in [migration 001](../deploy/migrations/001_classroom.sql). [Migration 002](../deploy/migrations/002_accounts.sql) adds admin authentication, participant profiles, a teacher-to-workspace association and protected invite copies. A student profile references its stable student row, so multiple workspaces can use the same identity. The DB retains legacy invitation digests for admission. Legacy rows lack recoverable copies and the admin list displays those links as unavailable.
 
 ILW-003 adds the learning schema. Draft vs persisted: student local draft can be broadcast ephemerally, teacher sees label; persisted answers update latest value and revision only after validation/commit. Persist completed vector strokes rather than frame captures or every pointer movement. Teacher feedback never overwrites response. Chat/notes shared per workspace, authored by both; no private notes MVP.
+
+[Migration 006](../deploy/migrations/006_learning_state.sql) preserves existing rooms with no assignment. Pinning a version verifies the manifest and its page metadata, advances the workspace revision and preserves its two invitations. The first assignment is immutable for that workspace. Responses, reviews, annotations and notes are separate tables. A deleted object retains a tombstone and its revision. A workspace write locks its own row and stores the object and operation receipt in one transaction. Receipts stay for at least seven days and the latest 4,096 revisions.
 
 [Migration 003](../deploy/migrations/003_chat.sql) stores first-release chat independently of the future lesson schema. Its immutable message ID acts as the retry key and an insertion commits before the hub sends an ACK. The current tab keeps one pending chat message in session storage until it is committed. The IndexedDB learning outbox remains part of the PDF workflows.
 

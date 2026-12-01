@@ -8,7 +8,8 @@ Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed env
 - GET /api/v1/workspaces?page=1&search={query}&status={enabled|disabled} — admin-only paginated classroom mappings including two role links, optional name and availability. Legacy rows may have null links.
 - POST /api/v1/workspaces — admin creates a distinct workspace from teacher and student profile IDs and an optional class name, and receives two scoped links. Multiple workspaces may use the same pair. Invite tokens are returned in URL fragments.
 - PATCH /api/v1/workspaces/{id}/links with `{"enabled":false}` — admin sets the admission state of both links on that class. Active seat connections continue. Admission and rejoin recheck enabled status. History and invite tokens remain available to admin.
-- GET /api/v1/workspaces/{id}/snapshot (learning core) — authorized snapshot including revision, session state, optional pinned lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
+- PUT /api/v1/workspaces/{id}/lesson — admin pins a validated `lessonId` and `version`. Assigning the same version again succeeds. A different assignment to an already pinned workspace returns 409.
+- GET /api/v1/workspaces/{id}/snapshot?page={pageId}&after={cursor} — enabled room invitation in the Bearer header, scoped to that workspace. Returns the pinned lesson, canonical revision and up to 100 live objects for the selected page, including workspace-wide notes. An omitted page selects the first page. Fetch `nextAfter` if present and use the latest revision to reconcile changes. Chat keeps its separate history method.
 - GET /api/v1/workspaces/{id}/history?page=1 — admin-only lesson history for a stable classroom, with overlapping attendance duration.
 - GET /api/v1/workspaces/{id}/chat?before={ordinal} — admin-only chat history for that classroom, with the same 50-message pagination as chat in the room.
 - GET /api/v1/reports/monthly?month=YYYY-MM and /api/v1/reports/monthly.csv?month=YYYY-MM — admin-only preview and CSV using the UTC+7 school calendar. Each class gets one row. A lesson is counted once in each month in which it has actual overlap. Its duration is clipped to the selected month. The CSV excludes legacy unknown durations, chat and invitations.
@@ -31,6 +32,10 @@ The browser prompts for a tab, window or screen from a user gesture. After captu
 ### First classroom chat
 
 `Join` includes the workspace ID. `ChatHistory(beforeOrdinal)` returns up to 50 messages from the joined workspace and a flag for older history. `SendChat(messageId, body)` derives role, workspace and session from server admission. The hub accepts trimmed plain text up to 500 UTF-16 code units. It commits one row per workspace/message ID before broadcasting `ChatMessage(workspaceId, message)` and returning its ACK. A retry with the same ID, body and role returns the existing message. PDF anchors use the later learning workflow.
+
+### Learning objects
+
+`ApplyLearningOperation(operation)` takes the durable envelope for answers, reviews, annotations and notes. The server verifies the room, session and role and checks anchors against the pinned version. `committed` is returned after the transaction commits and published as `LearningChanged(workspaceId, result)`. `duplicate` returns the original receipt for the same actor and payload even after rejoining with a new session ID. `conflict` returns the current object and revision. Resolve a reordering or gap by fetching the snapshot. The admitted connection can also call `ReadLearningPage(pageId, after)` to recover the page if the admin has disabled new access while that connection is active.
 
 ## Messages
 | Kind | Direction | Durable? | Behavior |

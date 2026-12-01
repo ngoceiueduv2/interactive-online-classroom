@@ -398,7 +398,7 @@
       "title": "Versioned lesson binding and learning state persistence",
       "gate": "G2",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-002",
         "ILW-006"
@@ -410,9 +410,9 @@
         "FR-10"
       ],
       "outputs": [
-        "src/server persistence/API",
-        "tests/server",
-        "deploy/migrations"
+        "src/server/ILW.Api/LearningStore.cs",
+        "src/client/tests/e2e/classroom.spec.ts",
+        "deploy/migrations/006_learning_state.sql"
       ],
       "acceptance": [
         "Extend the classroom schema with immutable lesson references, response/review/annotation/note entities and lesson anchoring support. Existing room links, chat and sessions stay valid.",
@@ -421,6 +421,9 @@
       ],
       "verification": [
         "MariaDB integration tests; migrate up and restore verification; API tests; duplicate/stale/rollback tests"
+      ],
+      "evidence": [
+        "reports/008-learning-state.md"
       ]
     },
     {

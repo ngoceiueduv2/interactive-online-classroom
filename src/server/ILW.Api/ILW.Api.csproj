@@ -13,6 +13,7 @@
     <EmbeddedResource Include="../../../deploy/migrations/003_chat.sql" LogicalName="003_chat.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/004_attendance.sql" LogicalName="004_attendance.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/005_workspace_management.sql" LogicalName="005_workspace_management.sql" />
+    <EmbeddedResource Include="../../../deploy/migrations/006_learning_state.sql" LogicalName="006_learning_state.sql" />
     <Content Include="../../../contracts/examples/lesson-001/v1/*.*"
              Link="lesson-content/lesson-001/v1/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"

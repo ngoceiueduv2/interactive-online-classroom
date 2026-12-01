@@ -1,0 +1,100 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Extensions.Caching.Memory;
+
+internal sealed record LessonReference(string Id, int Version, string Title)
+{
+    public string ManifestPath => $"/lessons/{Id}/v{Version}/manifest.json";
+}
+
+internal sealed record CatalogField(string Id, string QuestionId, string PageId, string Type, int? MaxLength,
+    bool Multiline, IReadOnlySet<string> Options);
+internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IReadOnlyList<string> Pages,
+    IReadOnlyDictionary<string, CatalogField> Fields);
+
+internal sealed class LessonCatalog(LessonContent content) : IDisposable
+{
+    private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 32 });
+    private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
+
+    public async Task<LessonIndex?> ReadAsync(string id, int version, CancellationToken cancellationToken)
+    {
+        var key = (id, version);
+        if (cache.TryGetValue<LessonIndex>(key, out var existing)) return existing;
+
+        var folder = FormattableString.Invariant($"v{version}");
+        var manifestFile = content.Find(id, folder, "manifest.json");
+        if (manifestFile is null) return null;
+
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        try
+        {
+            var manifest = await LoadAsync<Manifest>(manifestFile, digest, cancellationToken);
+            if (manifest.SchemaVersion != 1 || manifest.LessonId != id || manifest.Version != version ||
+                manifest.Title is not { Length: >= 1 and <= 200 } || string.IsNullOrWhiteSpace(manifest.Title) ||
+                manifest.Pages is not { Length: > 0 }) throw InvalidPackage();
+
+            var pages = new List<string>(manifest.Pages.Length);
+            var pageIds = new HashSet<string>(StringComparer.Ordinal);
+            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "manifest.json" };
+            var fields = new Dictionary<string, CatalogField>(StringComparer.Ordinal);
+            foreach (var page in manifest.Pages)
+            {
+                if (page is null || !LessonContent.ValidId(page.Id) || !pageIds.Add(page.Id) ||
+                    page.Pdf is null || !page.Pdf.EndsWith(".pdf", StringComparison.Ordinal) ||
+                    page.Metadata is null || !page.Metadata.EndsWith(".json", StringComparison.Ordinal) ||
+                    !files.Add(page.Pdf) || !files.Add(page.Metadata) || content.Find(id, folder, page.Pdf) is null)
+                    throw InvalidPackage();
+                var metadata = content.Find(id, folder, page.Metadata) ?? throw InvalidPackage();
+                var definition = await LoadAsync<Page>(metadata, digest, cancellationToken);
+                if (definition.SchemaVersion != 1 || definition.LessonId != id || definition.Version != version ||
+                    definition.PageId != page.Id || definition.Fields is not { Length: <= 200 }) throw InvalidPackage();
+                pages.Add(page.Id);
+                foreach (var field in definition.Fields)
+                {
+                    if (field is null || !LessonContent.ValidId(field.Id) || !LessonContent.ValidId(field.QuestionId))
+                        throw InvalidPackage();
+                    var options = field.Options?.Select(option => option?.Id).ToArray() ?? [];
+                    var isValid = field.Type switch
+                    {
+                        "text" => field.MaxLength is >= 1 and <= 2048 && field.Multiline.HasValue,
+                        "number" => field.MaxLength is >= 1 and <= 64,
+                        "ink" => true,
+                        "single-choice" or "multiple-choice" => options.Length is >= 2 and <= 20 &&
+                            options.All(LessonContent.ValidId) && options.Distinct(StringComparer.Ordinal).Count() == options.Length,
+                        _ => false
+                    };
+                    if (!isValid || !fields.TryAdd(field.Id, new(field.Id, field.QuestionId, page.Id, field.Type,
+                        field.MaxLength, field.Multiline ?? false, options.OfType<string>().ToHashSet(StringComparer.Ordinal))))
+                        throw InvalidPackage();
+                }
+            }
+            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields);
+            cache.Set(key, package, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) });
+            return package;
+        }
+        catch (JsonException) { throw InvalidPackage(); }
+    }
+
+    public void Dispose() => cache.Dispose();
+
+    private static async Task<T> LoadAsync<T>(FileInfo file, IncrementalHash digest, CancellationToken cancellationToken)
+    {
+        if (file.Length > 1024 * 1024) throw InvalidPackage();
+        var bytes = await File.ReadAllBytesAsync(file.FullName, cancellationToken);
+        var length = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(length, bytes.Length);
+        digest.AppendData(length);
+        digest.AppendData(bytes);
+        return JsonSerializer.Deserialize<T>(bytes, json) ?? throw InvalidPackage();
+    }
+
+    private static InvalidDataException InvalidPackage() => new("Invalid lesson package metadata.");
+
+    private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages);
+    private sealed record Asset(string Id, string Pdf, string Metadata);
+    private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields);
+    private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options);
+    private sealed record Option(string Id);
+}

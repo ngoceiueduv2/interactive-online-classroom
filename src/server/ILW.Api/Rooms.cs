@@ -4,6 +4,7 @@ using MySqlConnector;
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
     string? ShareOwner, IReadOnlyList<RecordingPermission> Recordings);
 internal sealed record RecordingPermission(Guid Id, string Role, string Status);
+internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role);
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
@@ -219,26 +220,26 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         finally { gate.Release(); }
     }
 
-    public async Task<ChatMember> GetChatMemberAsync(string connection, bool sending, CancellationToken cancellationToken)
+    public async Task<RoomMember> GetMemberAsync(string connection, bool sendingChat, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
             var (room, seat) = RequireJoined(connection);
-            if (sending) seat.LimitChat();
+            if (sendingChat) seat.LimitChat();
             return new(room.WorkspaceId, room.Id, seat.Role);
         }
         finally { gate.Release(); }
     }
 
-    public async Task BroadcastChatAsync(string workspace, ChatMessage message)
+    public async Task BroadcastAsync(string workspace, string eventName, object message)
     {
         await gate.WaitAsync();
         try
         {
             if (!rooms.TryGetValue(workspace, out var room)) return;
             var recipients = room.Seats.Values.Select(seat => seat.Connection).OfType<string>().ToArray();
-            await hub.Clients.Clients(recipients).SendAsync("ChatMessage", workspace, message);
+            await hub.Clients.Clients(recipients).SendAsync(eventName, workspace, message);
         }
         finally { gate.Release(); }
     }

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed record ChatMember(string WorkspaceId, string SessionId, string Role);
 internal sealed record ChatMessage(Guid Id, long Ordinal, string Role, string Body, DateTime CreatedAt);
 internal sealed record ChatPage(IReadOnlyList<ChatMessage> Messages, bool HasOlder);
 
@@ -29,7 +28,7 @@ internal sealed class ChatStore(ClassroomStore database)
         return new(messages, hasOlder);
     }
 
-    public async Task<ChatMessage> SendAsync(ChatMember member, Guid id, string body, CancellationToken cancellationToken)
+    public async Task<ChatMessage> SendAsync(RoomMember member, Guid id, string body, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);
         try
