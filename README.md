@@ -26,7 +26,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - ASP.NET Core + SignalR, existing MariaDB, same-origin HTTPS; no separate Node backend, Redis, SFU, or third-party cloud recording.
 - React/TypeScript/Vite; native WebRTC, PDF.js, HTML controls, Konva; optional perfect-freehand and RNNoise after measured need.
 - A room and its links can be used without a book. Chat is available in G1. G2 adds a pinned lesson version, answers and annotations. G3 adds live PDF collaboration and anchored chat links.
-- Two people only; Chrome desktop on Windows/macOS; audio prioritized and 240p/360p camera. G4 adds local 15 FPS video recording.
+- Two people only. Chrome desktop on Windows/macOS. Audio prioritized and 240p/360p camera. G1 prioritizes local 15 FPS video recording.
 - Either role can share a tab, window or entire screen. One source at a time; the sharer's video track changes and the microphone stays separate.
 - Record via tab capture + mixed audio + MediaRecorder + local file writing. No event-replay product in MVP.
 - No system audio in screen sharing, virtual backgrounds, meetings with >2 participants, complex accounts/permissions, AI or LMS.

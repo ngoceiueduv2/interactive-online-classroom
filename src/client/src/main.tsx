@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Admin } from "./features/admin/Admin";
 import { ChatPanel } from "./features/chat/ChatPanel";
+import { RecordingPanel } from "./features/recording/RecordingPanel";
 import { Classroom } from "./features/classroom/Classroom";
 import { LanguagePicker } from "./features/classroom/LanguagePicker";
 import {
@@ -67,14 +68,18 @@ function Room({ classroom }: { classroom: Classroom }) {
   const [language, setLanguage] = useState(readRoomLanguage);
   const text = roomText[language];
   const notice = describeRoomNotice(view.notice, text);
+  const room = view.room;
+  const tabTitle = room
+    ? `${room.teacherName} · ${room.studentName} | ${text.title}`
+    : text.title;
   const changeLanguage = (next: RoomLanguage) => {
     setLanguage(next);
     rememberRoomLanguage(next);
   };
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = roomText[language].title;
-  }, [language]);
+    document.title = tabTitle;
+  }, [language, tabTitle]);
 
   const languagePicker = (
     <LanguagePicker
@@ -83,7 +88,6 @@ function Room({ classroom }: { classroom: Classroom }) {
       onChange={changeLanguage}
     />
   );
-  const room = view.room;
   if (!room)
     return (
       <main className={styles.entry}>
@@ -105,6 +109,11 @@ function Room({ classroom }: { classroom: Classroom }) {
               {notice}
             </p>
           )}
+          <RecordingPanel
+            recorder={classroom.recording}
+            text={text}
+            resultOnly
+          />
         </section>
       </main>
     );
@@ -259,6 +268,7 @@ function Room({ classroom }: { classroom: Classroom }) {
             </footer>
           </div>
         </div>
+        <RecordingPanel recorder={classroom.recording} text={text} />
         <ChatPanel
           thread={classroom.chat}
           role={room.role}

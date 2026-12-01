@@ -51,6 +51,12 @@
 .message p {
   white-space: pre-wrap;
 }
+.author {
+  margin-inline-end: 0.36rem;
+  color: #465a7b;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
 .message small {
   display: block;
   color: #4b5c77;

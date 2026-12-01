@@ -1,0 +1,45 @@
+.recording {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.1rem 0.18rem;
+  font-size: 0.76rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+.recording button {
+  justify-self: start;
+  min-height: 1.6rem;
+  padding: 0.16rem 0.38rem;
+  font-size: 0.73rem;
+}
+.recording p {
+  overflow-wrap: anywhere;
+}
+.active,
+.live {
+  color: #a52c32;
+}
+.live {
+  font-weight: 650;
+}
+.live::before {
+  content: "";
+  display: inline-block;
+  width: 0.43rem;
+  height: 0.43rem;
+  border-radius: 50%;
+  background: currentColor;
+  margin-inline-end: 0.3rem;
+}
+.consent {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: #fff;
+  border: 1px solid #cdd9eb;
+  border-radius: 0.4rem;
+}

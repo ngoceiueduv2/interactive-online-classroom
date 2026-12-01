@@ -357,6 +357,12 @@ test("delivers durable chat only within its classroom and keeps a retried messag
   try {
     await Promise.all([join(teacher), join(student), join(other)]);
     await connected(teacher, student);
+    await expect(teacher.page).toHaveTitle(
+      "teacher1 · student1 | Phòng học 1–1",
+    );
+    await expect(student.page).toHaveTitle(
+      "teacher1 · student1 | Phòng học 1–1",
+    );
     const sidebar = teacher.page.getByRole("complementary", {
       name: "Người tham gia",
     });
@@ -373,6 +379,9 @@ test("delivers durable chat only within its classroom and keeps a retried messag
     await expect(
       chat(student).getByText(message, { exact: true }),
     ).toBeVisible();
+    await expect(
+      chat(teacher).getByRole("article", { name: "bạn", exact: true }),
+    ).toHaveText(message);
     await expect(chat(student).locator("b")).toHaveCount(0);
     expect(
       await teacher.page.evaluate(() =>
@@ -862,6 +871,285 @@ test("cancel and reconnect return the screen slot to both roles", async ({
     await seesColor(teacher.page, "green");
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+type RecordingFixture = Window & {
+  recordingFile?: Blob;
+  failRecordingWrite?: boolean;
+  recordingChunks?: number;
+  cancelRecordingFile?: boolean;
+};
+
+test("records a playable classroom tab with peer consent and both voices", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const nativeCapture = process.env.ILW_NATIVE_CAPTURE === "1";
+  const longSample = process.env.ILW_RECORDING_SAMPLE === "1";
+  if (longSample) test.setTimeout(125_000);
+  const native = nativeCapture
+    ? await chromium.launch({
+        channel: "chrome",
+        args: [
+          "--auto-select-tab-capture-source-by-title=ILW Record Test Source",
+          "--autoplay-policy=no-user-gesture-required",
+        ],
+      })
+    : undefined;
+  const running = native ?? browser;
+  const links = await createRoom(request);
+  const teacher = await running.newContext({ baseURL });
+  const student = await running.newContext({ baseURL });
+  try {
+    for (const [context, frequency] of [
+      [teacher, 370],
+      [student, 690],
+    ] as const) {
+      await context.addInitScript(
+        ({ frequency, nativeCapture }) => {
+          const fixture = window as RecordingFixture;
+          const query = navigator.permissions.query.bind(navigator.permissions);
+          navigator.permissions.query = async (descriptor) =>
+            ["microphone", "camera"].includes(descriptor.name)
+              ? (Object.assign(new EventTarget(), {
+                  state: "prompt",
+                  name: descriptor.name,
+                  onchange: null,
+                }) as PermissionStatus)
+              : query(descriptor);
+          const media = navigator.mediaDevices;
+          const capture = media.getUserMedia.bind(media);
+          media.getUserMedia = async (constraints) => {
+            if (!constraints?.audio) return capture(constraints);
+            const audio = new AudioContext();
+            const oscillator = audio.createOscillator();
+            const volume = audio.createGain();
+            const destination = audio.createMediaStreamDestination();
+            oscillator.frequency.value = frequency;
+            volume.gain.value = 0.12;
+            oscillator.connect(volume).connect(destination);
+            oscillator.start();
+            await audio.resume();
+            return destination.stream;
+          };
+          if (!nativeCapture) {
+            let handle = "";
+            Object.assign(media, {
+              setCaptureHandleConfig: (config: { handle: string }) => {
+                handle = config.handle;
+              },
+            });
+            media.getDisplayMedia = async () => {
+              const canvas = document.createElement("canvas");
+              canvas.width = 320;
+              canvas.height = 180;
+              const ctx = canvas.getContext("2d")!;
+              const stream = canvas.captureStream(12);
+              const track = stream.getVideoTracks()[0];
+              Object.assign(track, {
+                getCaptureHandle: () => ({ handle }),
+                getSettings: () => ({ displaySurface: "browser" }),
+              });
+              const paint = window.setInterval(() => {
+                if (track.readyState === "ended") {
+                  window.clearInterval(paint);
+                  return;
+                }
+                ctx.fillStyle = "#253961";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#fff";
+                ctx.fillText("ILW recording fixture", 30, 70);
+              }, 50);
+              return stream;
+            };
+          }
+          Object.assign(window, {
+            showSaveFilePicker: async () => {
+              if (fixture.cancelRecordingFile)
+                throw new DOMException("Picker cancelled", "AbortError");
+              const directory = await navigator.storage.getDirectory();
+              const file = await directory.getFileHandle("fixture.webm", {
+                create: true,
+              });
+              fixture.recordingFile = undefined;
+              fixture.recordingChunks = 0;
+              return {
+                name: file.name,
+                createWritable: async () => {
+                  const writable = await file.createWritable();
+                  return {
+                    write: async (data: Blob) => {
+                      if (fixture.failRecordingWrite)
+                        throw new DOMException(
+                          "Synthetic disk error",
+                          "QuotaExceededError",
+                        );
+                      await writable.write(data);
+                      fixture.recordingChunks =
+                        (fixture.recordingChunks ?? 0) + 1;
+                    },
+                    close: async () => {
+                      await writable.close();
+                      fixture.recordingFile = await file.getFile();
+                    },
+                    abort: () => writable.abort(),
+                  };
+                },
+              };
+            },
+          });
+        },
+        { frequency, nativeCapture },
+      );
+    }
+    const from = await teacher.newPage();
+    const to = await student.newPage();
+    await Promise.all([
+      from.goto(links.teacherPath),
+      to.goto(links.studentPath),
+    ]);
+    const seats = [
+      { context: teacher, page: from },
+      { context: student, page: to },
+    ];
+    await Promise.all(seats.map(join));
+    await connected(...seats);
+    await Promise.all(
+      [from, to].map((page) =>
+        page.getByRole("button", { name: "Bật mic", exact: true }).click(),
+      ),
+    );
+    await from.evaluate(() => {
+      document.title = "ILW Record Test Source";
+    });
+    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
+    await expect(
+      from.getByRole("button", { name: "Chọn file lưu" }),
+    ).toHaveCount(0);
+    await to.getByRole("button", { name: "Từ chối ghi hình" }).click();
+    await expect(from.getByText("Bên kia đã từ chối ghi hình.")).toBeVisible();
+
+    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
+    await to.getByRole("button", { name: "Đồng ý ghi hình" }).click();
+    await from.evaluate(() => {
+      (window as RecordingFixture).cancelRecordingFile = true;
+    });
+    await from.getByRole("button", { name: "Chọn file lưu" }).click();
+    await expect(
+      from.getByRole("button", { name: "Chọn file lưu" }),
+    ).toBeEnabled();
+    await expect(
+      from.getByRole("button", { name: "Bắt đầu ghi tab lớp" }),
+    ).toHaveCount(0);
+    await from.evaluate(() => {
+      (window as RecordingFixture).cancelRecordingFile = false;
+    });
+
+    async function startRecording() {
+      const requestRecording = from.getByRole("button", {
+        name: "Ghi hình",
+        exact: true,
+      });
+      if (await requestRecording.isVisible()) {
+        await requestRecording.click();
+        await to.getByRole("button", { name: "Đồng ý ghi hình" }).click();
+      }
+      await from.getByRole("button", { name: "Chọn file lưu" }).click();
+      await from.bringToFront();
+      await from.getByRole("button", { name: "Bắt đầu ghi tab lớp" }).click();
+      await expect(
+        to.getByText("Đang ghi hình", { exact: true }),
+      ).toBeVisible();
+    }
+
+    await startRecording();
+    const sampleStarted = Date.now();
+    await from.waitForFunction(
+      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+    );
+    if (longSample) {
+      await from.waitForFunction(
+        (started) => Date.now() - started >= 90_000,
+        sampleStarted,
+        { timeout: 110_000 },
+      );
+    }
+    await to.getByRole("button", { name: "Thu hồi đồng ý ghi" }).click();
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    const sample = await from.evaluate(async () => {
+      const clip = (window as RecordingFixture).recordingFile!;
+      if (!clip.size) return null;
+      const player = document.createElement("video");
+      player.src = URL.createObjectURL(clip);
+      document.body.append(player);
+      const audio = new AudioContext();
+      const analyser = audio.createAnalyser();
+      const inaudible = audio.createGain();
+      inaudible.gain.value = 0;
+      audio
+        .createMediaElementSource(player)
+        .connect(analyser)
+        .connect(inaudible)
+        .connect(audio.destination);
+      await audio.resume();
+      await player.play();
+      const data = new Float32Array(analyser.frequencyBinCount);
+      const tone = (frequency: number) => {
+        const index = Math.round(
+          (frequency / audio.sampleRate) * analyser.fftSize,
+        );
+        return Math.max(data[index - 1], data[index], data[index + 1]) > -50;
+      };
+      for (let attempt = 0; attempt < 25; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 32));
+        analyser.getFloatFrequencyData(data);
+        if (player.videoWidth > 0 && tone(370) && tone(690)) {
+          const result = {
+            bytes: clip.size,
+            width: player.videoWidth,
+            height: player.videoHeight,
+          };
+          await audio.close();
+          player.pause();
+          URL.revokeObjectURL(player.src);
+          player.remove();
+          return result;
+        }
+      }
+      return null;
+    });
+    expect(sample).not.toBeNull();
+    if (longSample)
+      console.log(
+        JSON.stringify({
+          ...sample,
+          activeSeconds: (Date.now() - sampleStarted) / 1000,
+        }),
+      );
+
+    await from.evaluate(() => {
+      (window as RecordingFixture).failRecordingWrite = true;
+    });
+    await startRecording();
+    await expect(from.getByText(/Không thể lưu bản ghi/)).toBeVisible({
+      timeout: 8000,
+    });
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toHaveCount(0);
+    await connected(...seats);
+    await from.evaluate(() => {
+      (window as RecordingFixture).failRecordingWrite = false;
+    });
+    await startRecording();
+    await from.waitForFunction(
+      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+    );
+    await student.close();
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+  } finally {
+    await Promise.all([teacher.close(), student.close()]);
+    await native?.close();
   }
 });
 

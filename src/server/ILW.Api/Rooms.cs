@@ -2,7 +2,8 @@ using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
-    string? ShareOwner);
+    string? ShareOwner, IReadOnlyList<RecordingPermission> Recordings);
+internal sealed record RecordingPermission(Guid Id, string Role, string Status);
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
@@ -63,6 +64,7 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
             var (room, seat) = active;
             seat.Connection = null;
             seat.ExpiresAt = keepSeat ? DateTimeOffset.UtcNow.Add(ReconnectGrace) : DateTimeOffset.MinValue;
+            room.Recordings.Clear();
             if (keepSeat) room.Share = null;
             else
             {
@@ -143,6 +145,67 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
     {
         await gate.WaitAsync(cancellationToken);
         try { RequireJoined(connection); }
+        finally { gate.Release(); }
+    }
+
+    public async Task<Guid> RequestRecordingAsync(string connection, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (!room.BothOnline) throw new HubException("Both participants must be present for recording.");
+            if (room.Recordings.TryGetValue(seat.Role, out var existing) && existing.Status != "declined")
+                throw new HubException("A recording request is already active.");
+            var id = Guid.NewGuid();
+            room.Recordings[seat.Role] = new(id, seat.Role, "requested");
+            await PublishAsync(room);
+            return id;
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task RespondRecordingAsync(string connection, Guid id, bool approved, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            var recording = room.Recordings.Values.SingleOrDefault(item => item.Id == id);
+            if (!room.BothOnline || recording is null || recording.Role == seat.Role || recording.Status != "requested")
+                throw new HubException("This recording request is no longer available.");
+            room.Recordings[recording.Role] = recording with { Status = approved ? "approved" : "declined" };
+            await PublishAsync(room);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task StartRecordingAsync(string connection, Guid id, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (!room.BothOnline || !room.Recordings.TryGetValue(seat.Role, out var recording) ||
+                recording.Id != id || recording.Status != "approved")
+                throw new HubException("Recording requires consent.");
+            room.Recordings[seat.Role] = recording with { Status = "recording" };
+            await PublishAsync(room);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task EndRecordingAsync(string connection, Guid id, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, _) = RequireJoined(connection);
+            var recording = room.Recordings.Values.SingleOrDefault(item => item.Id == id);
+            if (recording is null) return;
+            room.Recordings.Remove(recording.Role);
+            await PublishAsync(room);
+        }
         finally { gate.Release(); }
     }
 
@@ -229,6 +292,7 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
         public string WorkspaceId { get; } = workspaceId;
         public string Id { get; } = Guid.NewGuid().ToString();
         public Dictionary<string, Seat> Seats { get; } = new();
+        public Dictionary<string, RecordingPermission> Recordings { get; } = new();
         public long Revision { get; set; }
         public long MediaEpoch { get; private set; }
         public DateTimeOffset LastRestart { get; set; }
@@ -241,7 +305,8 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
             Share = null;
         }
 
-        public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), Share?.Role);
+        public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), Share?.Role,
+            Recordings.Values.ToArray());
 
         private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
     }

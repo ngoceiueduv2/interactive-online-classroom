@@ -7,6 +7,10 @@ import {
 import { Peer, screenFrameRate, type Signal } from "../media/Peer";
 import { AudioActivity } from "../media/AudioActivity";
 import { ChatThread } from "../chat/ChatThread";
+import {
+  LocalRecorder,
+  type RecordingPermission,
+} from "../recording/LocalRecorder";
 import type { RoomNotice } from "./roomLanguage";
 import {
   captureInput,
@@ -25,6 +29,7 @@ type RoomState = {
   teacherOnline: boolean;
   studentOnline: boolean;
   shareOwner: Role | null;
+  recordings?: RecordingPermission[];
 };
 type JoinResult = {
   workspaceId: string;
@@ -70,6 +75,10 @@ export class Classroom {
     .configureLogging(LogLevel.None)
     .build();
   readonly chat = new ChatThread(this.hub);
+  readonly recording = new LocalRecorder(this.hub, () => [
+    this.mic,
+    this.view.remoteAudio?.getAudioTracks()[0] ?? null,
+  ]);
   private peer?: Peer;
   private configuring?: number;
   private pendingSignals: Signal[] = [];
@@ -95,6 +104,7 @@ export class Classroom {
     this.hub.onreconnecting(() => {
       if (this.view.phase === "idle" || this.view.phase === "leaving") return;
       this.chat.disconnect();
+      this.recording.disconnect();
       if (this.peer && this.view.media === "connected")
         this.stopSendingScreen();
       else this.resetPeer();
@@ -464,6 +474,13 @@ export class Classroom {
     )
       return;
     this.update({ room: { ...current, state } });
+    this.recording.observe(
+      current.role,
+      state.recordings !== undefined &&
+        state.teacherOnline &&
+        state.studentOnline,
+      state.recordings ?? [],
+    );
     if (!state.teacherOnline || !state.studentOnline) {
       if (
         this.peer?.epoch === state.mediaEpoch &&
@@ -602,6 +619,7 @@ export class Classroom {
   private reset(notice: RoomNotice, phase: "idle" | "leaving" = "idle") {
     this.generation++;
     this.chat.reset();
+    this.recording.disconnect();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(
       "devicechange",
@@ -626,6 +644,7 @@ export class Classroom {
 
   private update(patch: Partial<View>) {
     this.view = { ...this.view, ...patch };
+    this.recording.synchronizeAudio();
     this.listeners.forEach((listener) => listener());
   }
 }

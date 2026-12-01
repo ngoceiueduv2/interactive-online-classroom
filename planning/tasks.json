@@ -6,7 +6,7 @@
       "title": "Scaffold and verify host compatibility",
       "gate": "G0",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [],
       "requirements": [
         "FR-01"
@@ -27,6 +27,10 @@
       ],
       "verification": [
         "dotnet --info; node --version; pinned restore/build/test; npm ci + lint/typecheck/test/build; health smoke test; python3 scripts/check_project.py"
+      ],
+      "evidence": [
+        "reports/001-first-classroom.md",
+        "https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693119047"
       ]
     },
     {
@@ -34,7 +38,7 @@
       "title": "Provisioning, two-seat room and signaling without a lesson",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-001"
       ],
@@ -55,6 +59,10 @@
       ],
       "verification": [
         "Integration race tests; two-context join/leave/reconnect/third seat; server restart; timestamps"
+      ],
+      "evidence": [
+        "reports/001-first-classroom.md",
+        "https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693119047"
       ]
     },
     {
@@ -152,7 +160,7 @@
       "title": "Admin login, passwordless participant profiles and saved classroom links",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-006"
       ],
@@ -174,6 +182,10 @@
       ],
       "verification": [
         "Disposable MariaDB fresh migration and repeated startup; admin UI E2E, access control, stored link recovery and existing classroom E2E"
+      ],
+      "evidence": [
+        "reports/002-admin-local.md",
+        "https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693119047"
       ]
     },
     {
@@ -181,7 +193,7 @@
       "title": "Live classroom chat and adaptive-width sidebar",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-006"
       ],
@@ -202,6 +214,125 @@
       ],
       "verification": [
         "MariaDB-backed two-context E2E for live messages, retry and rejoin history, and separate workspace isolation."
+      ],
+      "evidence": [
+        "reports/003-chat-and-share-latency.md",
+        "https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693119047"
+      ]
+    },
+    {
+      "id": "ILW-011",
+      "title": "Local tab recording",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": [
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-09"
+      ],
+      "outputs": [
+        "src/client/src/features/recording",
+        "src/server/ILW.Api",
+        "src/client/tests/e2e",
+        "reports"
+      ],
+      "acceptance": [
+        "Each participant requests the other participant\u2019s consent. The classroom tab is verified, mixed mic/remote voices are included, and a visible indicator is present before starting.",
+        "MediaRecorder MIME support and direct sequential disk writes with bounded memory; stop finalization, cancel, error UI and peer indicator",
+        "Record locally before PDF support with a readable shared view and both voices. Verify a short playable sample and retain 90-minute soak as a release check."
+      ],
+      "verification": [
+        "Native Chrome tab capture and playable file; two-context consent/revocation, disconnect, cancellation and write failure tests. Measure a 90-second example and record coverage gaps."
+      ],
+      "evidence": [
+        "reports/004-recording-and-room-polish.md"
+      ]
+    },
+    {
+      "id": "ILW-018",
+      "title": "Compact chat and participant names in the classroom title",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": [
+        "ILW-017"
+      ],
+      "requirements": [
+        "FR-05",
+        "FR-10"
+      ],
+      "outputs": [
+        "src/client/src/features/chat",
+        "src/client/src/main.tsx",
+        "src/client/tests/e2e"
+      ],
+      "acceptance": [
+        "A short own message uses one bubble line without an extra You row. Group consecutive messages by author and keep author attribution accessible.",
+        "The invitation tab title contains the provisioned teacher and student names once joined."
+      ],
+      "verification": [
+        "Two-context chat appearance, screen-reader label and localized title checks."
+      ],
+      "evidence": [
+        "reports/004-recording-and-room-polish.md"
+      ]
+    },
+    {
+      "id": "ILW-019",
+      "title": "Durable pair attendance and per-link admin history",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-006",
+        "ILW-016",
+        "ILW-017"
+      ],
+      "requirements": [
+        "FR-10",
+        "FR-15"
+      ],
+      "outputs": [
+        "src/server/ILW.Api",
+        "deploy/migrations",
+        "src/client/src/features/admin",
+        "src/client/tests/e2e"
+      ],
+      "acceptance": [
+        "Count a lesson only after both roles have overlapped. Reopen the same lesson across refresh, network outage or host restart within a 3-minute grace period.",
+        "Keep durable paired-presence intervals. Exclude individual checks and gaps from taught duration. Double explicit leave can close an intentional lesson.",
+        "Admin can open paginated session and chat history for each long-lived classroom link without generating replacement links."
+      ],
+      "verification": [
+        "MariaDB tests for rapid rejoin, one-seat visits, server restart, gaps, deliberate close, role isolation and chronological history."
+      ]
+    },
+    {
+      "id": "ILW-020",
+      "title": "Monthly classroom attendance export",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": [
+        "ILW-019"
+      ],
+      "requirements": [
+        "FR-15",
+        "FR-16"
+      ],
+      "outputs": [
+        "src/server/ILW.Api",
+        "src/client/src/features/admin",
+        "src/client/tests/e2e"
+      ],
+      "acceptance": [
+        "Admin selects a month and downloads UTF-8 CSV with teacher, student, class, lesson count and actual paired duration. Use Asia/Bangkok by default and clip intervals to the month.",
+        "Escape spreadsheet formulas, omit capability links and message bodies, and exclude test visits without paired time. Rates are calculated outside this export."
+      ],
+      "verification": [
+        "Boundary tests for cross-month lessons and time zones, empty months, CSV safety, totals and authorization."
       ]
     },
     {
@@ -378,34 +509,6 @@
       ]
     },
     {
-      "id": "ILW-011",
-      "title": "Local tab recording",
-      "gate": "G4",
-      "priority": "MVP",
-      "status": "planned",
-      "dependsOn": [
-        "ILW-007",
-        "ILW-008",
-        "ILW-015"
-      ],
-      "requirements": [
-        "FR-09"
-      ],
-      "outputs": [
-        "src/client recording",
-        "tests/e2e",
-        "reports/004-g4.md"
-      ],
-      "acceptance": [
-        "Explicit self-tab picker/consent status, 10\u201315 FPS, mix processed mic + remote audio once; no audio feedback",
-        "MediaRecorder MIME support and direct sequential disk writes with bounded memory; stop finalization, cancel, error UI and peer indicator",
-        "Both participants record independently; readable PDF, voices and cameras, no upload. Measure 90-minute size and CPU/GPU/RAM; 300\u2013600MB target not guarantee"
-      ],
-      "verification": [
-        "90-second playable sample; real Chrome Windows/macOS where available; 90-min soak; permission/disk/track ended/reconnect test"
-      ]
-    },
-    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",
@@ -416,7 +519,9 @@
         "ILW-011",
         "ILW-015",
         "ILW-016",
-        "ILW-017"
+        "ILW-017",
+        "ILW-018",
+        "ILW-020"
       ],
       "requirements": [
         "FR-01",
@@ -430,7 +535,9 @@
         "FR-09",
         "FR-10",
         "FR-13",
-        "FR-14"
+        "FR-14",
+        "FR-15",
+        "FR-16"
       ],
       "outputs": [
         "tests",

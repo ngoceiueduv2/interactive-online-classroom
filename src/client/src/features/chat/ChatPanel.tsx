@@ -84,14 +84,20 @@ export function ChatPanel({
             {state.loading ? words.loading : words.empty}
           </p>
         )}
-        {state.messages.map((message) => (
+        {state.messages.map((message, index) => (
           <article
             key={message.id}
             className={styles.message}
             data-mine={message.role === role}
+            aria-label={message.role === role ? text.you : other}
           >
-            <small>{message.role === role ? text.you : other}</small>
-            <p>{message.body}</p>
+            <p>
+              {message.role !== role &&
+                state.messages[index - 1]?.role !== message.role && (
+                  <span className={styles.author}>{other}</span>
+                )}
+              <span>{message.body}</span>
+            </p>
           </article>
         ))}
         {state.pending && (

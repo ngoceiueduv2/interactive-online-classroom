@@ -21,3 +21,4 @@ Kết quả trên tab tổng hợp. Chưa có số đo màn hình vật lý, CPU
 
 - `npm --prefix src/client test -- --reporter=line` với Chrome và native tab capture — 9 bài qua trong 15,3 giây. Kiểm tra quyền độc lập, trạng thái tắt qua nối lại, chat live, chống trùng, tách workspace, lịch sử sau khi rời rồi vào lại, và các luồng media trước đó.
 - Build .NET và frontend, lint, kiểm tra format và kiểm tra backlog/schema đều qua. Migration đã kiểm trên database thử nghiệm.
+- Kiểm thử bổ sung xác nhận tải hơn 50 tin theo trang và tự gửi lại đúng một lần sau khi tải lại tab còn tin chờ. Sidebar rộng 320 px ở cửa sổ 1280×720. Hai workflow GitHub đã qua. [First classroom](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693119047) · [Project contracts](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/46693118838)
