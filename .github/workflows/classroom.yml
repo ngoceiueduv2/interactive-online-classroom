@@ -36,6 +36,31 @@ jobs:
           node-version-file: src/client/.node-version
           cache: npm
           cache-dependency-path: src/client/package-lock.json
+      - name: Start isolated TURN for browser tests
+        run: |
+          turn_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$turn_secret"
+          relay_ip="$(ip -4 route get 203.0.113.1 | awk '{for (i=1;i<NF;i++) if ($i=="src") {print $(i+1); exit}}')"
+          test -n "$relay_ip"
+          turn_port=34781
+          turn_options=(
+            -n --log-file=stdout --pidfile=/tmp/ilw-turn.pid --no-cli --no-tls --no-dtls --no-multicast-peers
+            --listening-port="$turn_port" --listening-ip="$relay_ip" --relay-ip="$relay_ip" --realm=ilw-ci
+            --min-port=49160 --max-port=49180 --use-auth-secret --static-auth-secret="$turn_secret"
+            --relay-threads=1 --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip="$relay_ip"
+          )
+          docker run --detach --name ilw-turn --network host --entrypoint /usr/bin/turnserver coturn/coturn:4.19.2-r0 "${turn_options[@]}" >/dev/null
+          for attempt in {1..30}; do
+            if ss -H -lun | awk -v port=":$turn_port" '$4 ~ port"$" { found=1 } END { exit !found }'; then
+              printf 'Turn__SharedSecret=%s\nTurn__Urls__0=turn:%s:%s?transport=udp\n' "$turn_secret" "$relay_ip" "$turn_port" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' ilw-turn)" != "true" ]; then break; fi
+            sleep 0.2
+          done
+          docker inspect --format '{{.State.Status}} {{.State.ExitCode}} {{.State.Error}}' ilw-turn
+          docker logs ilw-turn 2>&1 | tail -35
+          exit 1
       - name: Check and build client
         working-directory: src/client
         run: |
@@ -60,30 +85,11 @@ jobs:
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"
-          turn_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$secret"
-          echo "::add-mask::$turn_secret"
           export Seed__AdminPassword="$secret" ILW_TEST_ADMIN_USERNAME="$Seed__AdminUsername" ILW_TEST_ADMIN_PASSWORD="$secret"
-          export Turn__SharedSecret="$turn_secret"
-          relay_ip="$(ip -4 route get 203.0.113.1 | awk '{for (i=1;i<NF;i++) if ($i=="src") {print $(i+1); exit}}')"
-          test -n "$relay_ip"
-          export Turn__Urls__0="turn:$relay_ip:3478?transport=udp"
-          turn_options=(
-            -n --log-file=stdout --simple-log --verbose --no-cli --no-tcp --no-tls --no-dtls --no-multicast-peers
-            --listening-ip="$relay_ip" --relay-ip="$relay_ip" --realm=ilw-ci
-            --min-port=49160 --max-port=49180 --use-auth-secret --static-auth-secret="$turn_secret"
-            --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip="$relay_ip"
-          )
-          docker run --detach --name ilw-turn --network host coturn/coturn:4.19.2-r0 "${turn_options[@]}" >/dev/null
-          trap 'docker stop ilw-turn >/dev/null' EXIT
-          for attempt in {1..30}; do
-            if ss -H -lun "sport = :3478" | grep -q 3478; then break; fi
-            sleep 0.2
-          done
-          ss -H -lun "sport = :3478" | grep -q 3478
           dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls http://localhost:5078 > "$RUNNER_TEMP/ilw.log" 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid"; docker stop ilw-turn >/dev/null' EXIT
+          trap 'kill "$app_pid"' EXIT
           curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 http://localhost:5078/health/ready || { cat "$RUNNER_TEMP/ilw.log"; exit 1; }
           npm --prefix src/client test || {
             cat "$RUNNER_TEMP/ilw.log"
@@ -96,3 +102,9 @@ jobs:
             '
             exit 1
           }
+      - name: Stop isolated TURN
+        if: always()
+        run: |
+          if docker container inspect ilw-turn >/dev/null 2>&1; then
+            docker rm --force ilw-turn >/dev/null
+          fi
