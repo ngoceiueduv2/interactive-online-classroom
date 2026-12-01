@@ -1,7 +1,7 @@
 # Learning-centered interaction
 
 ## Layout (desktop Chrome)
-- The first classroom fills the viewport with the shared stage. Keep connection status and both participants in the side rail, using a compact row while a camera is off. Place the mic, camera, share and leave controls in a small dock over the lower edge of the stage.
+- The first classroom fills the viewport with the shared stage. Put status and compact participant tiles above the chat in a 250–368 px side rail on desktop. In narrow windows put the rail below the stage. Keep the message list scrollable and the composer visible. Place the room controls in a small dock over the lower edge of the stage.
 - Put a VI/EN picker beside connection status and in the invitation join view. Switch the classroom controls, accessibility labels and notices in place. Remember the choice in the browser and use Vietnamese by default.
 - PDF workbench is ~80% of available viewport, visible controls compact; right rail with two small labeled camera tiles, mic/camera buttons, connection and record status. Remote student tile remains clearly visible to teacher; click expands, does not obscure critical controls.
 - One consistent toolbar: select/pointer, pen, highlighter, eraser, text, undo/redo (own operations), zoom, page navigation. Keyboard shortcuts with visible tooltips; don't intercept typing/IME. Support mouse, touchpad and pen pressure where present.
@@ -20,7 +20,7 @@ In the first release, the admin signs in, selects a teacher and student, and pro
 4. Student interacts with metadata-driven fields; local immediate feedback; teacher sees live draft, not a substitution for persisted value. Student edits own answer. Teacher comments/reviews separately.
 5. Draw pen/highlighter with smooth local preview at pointer event rate; batch points ~20–30 Hz. Final immutable stroke points saved on pointer up; two users can draw simultaneously with unique IDs. Eraser/undo affects own objects by default; teacher may request explicit clear within own layer; do not delete student work silently.
 6. Enter free text via native textarea overlay; commit on blur/explicit save, IME-safe. Share only meaningful updates, not per DOM render. Notes anchored to page/question/region and author; shared by default. Personal notes not in MVP because privacy/role complexity.
-7. Chat is short plain text, persistent per workspace + session context; don't add attachments, rich HTML, reactions or chat rooms.
+7. Chat is short plain text, persisted per workspace with session context. Enter sends outside IME composition and Shift+Enter adds a line. Show unsent messages and retry. G3 adds optional PDF anchors. Keep the message list focused on the conversation.
 8. Question-level progress derived from responses and teacher review: not_started, in_progress, answered, needs_revision, complete. Teacher feedback separate; no automatic grading or hidden answer key in static metadata.
 9. Visible save state: unsaved/pending, saving, saved, retry/failure. Reload or reconnect rehydrates latest ACKed revision and retries local outbox. Never claim saved for data only in RAM.
 10. Record button on either client: acknowledge permission, select file, indicate recording to both; local cancel/error; explicit stop and completion state; only the current classroom view + voices captured by default. Never include other tabs or desktop intentionally.

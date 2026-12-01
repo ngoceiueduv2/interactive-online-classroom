@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Admin } from "./features/admin/Admin";
+import { ChatPanel } from "./features/chat/ChatPanel";
 import { Classroom } from "./features/classroom/Classroom";
 import { LanguagePicker } from "./features/classroom/LanguagePicker";
 import {
@@ -220,42 +221,50 @@ function Room({ classroom }: { classroom: Classroom }) {
           </div>
           {languagePicker}
         </div>
-        <div className={styles.tile}>
-          <div>
-            {view.camera && !mineSharing ? (
-              <Media stream={view.camera} muted />
-            ) : (
-              <Avatar name={mine} />
-            )}
+        <div className={styles.participantList}>
+          <div className={styles.tile}>
+            <div>
+              {view.camera && !mineSharing ? (
+                <Media stream={view.camera} muted />
+              ) : (
+                <Avatar name={mine} />
+              )}
+            </div>
+            <footer>
+              <span title={mine}>
+                {mine} <small>({text.you})</small>
+              </span>
+              <AudioMeter
+                activity={classroom.audioActivity}
+                slot="local"
+                label={text.audioLevel(mine)}
+              />
+            </footer>
           </div>
-          <footer>
-            <span title={mine}>
-              {mine} <small>({text.you})</small>
-            </span>
-            <AudioMeter
-              activity={classroom.audioActivity}
-              slot="local"
-              label={text.audioLevel(mine)}
-            />
-          </footer>
-        </div>
-        <div className={styles.tile}>
-          <div>
-            {connected && view.remoteVideo && !peerSharing ? (
-              <Media stream={view.remoteVideo} muted />
-            ) : (
-              <Avatar name={other} />
-            )}
+          <div className={styles.tile}>
+            <div>
+              {connected && view.remoteVideo && !peerSharing ? (
+                <Media stream={view.remoteVideo} muted />
+              ) : (
+                <Avatar name={other} />
+              )}
+            </div>
+            <footer>
+              <span title={other}>{other}</span>
+              <AudioMeter
+                activity={classroom.audioActivity}
+                slot="remote"
+                label={text.audioLevel(other)}
+              />
+            </footer>
           </div>
-          <footer>
-            <span title={other}>{other}</span>
-            <AudioMeter
-              activity={classroom.audioActivity}
-              slot="remote"
-              label={text.audioLevel(other)}
-            />
-          </footer>
         </div>
+        <ChatPanel
+          thread={classroom.chat}
+          role={room.role}
+          other={other}
+          text={text}
+        />
       </aside>
       <Media stream={view.remoteAudio} audio />
     </main>

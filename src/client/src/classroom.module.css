@@ -96,7 +96,7 @@
   min-height: 15rem;
   padding: 0.25rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(8.5rem, 12vw, 11rem);
+  grid-template-columns: minmax(0, 1fr) clamp(15.625rem, 25vw, 23rem);
   grid-template-rows: minmax(0, 1fr);
   gap: 0.3rem;
   background: #e8edf5;
@@ -230,11 +230,16 @@
 }
 .participants {
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 0.3rem;
-  align-content: start;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+}
+.participantList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.3rem;
 }
 .tile {
   position: relative;
@@ -347,15 +352,11 @@
   color: #81371f;
   font-weight: 600;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .room {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .participants {
-    grid-row: 1;
-    grid-template-columns: minmax(5rem, 0.7fr) repeat(2, minmax(0, 1fr));
-    align-items: start;
+    grid-template-rows: minmax(10rem, 1fr) minmax(11rem, 40dvh);
+    min-height: 22rem;
   }
   .tile > div {
     max-height: 4.5rem;

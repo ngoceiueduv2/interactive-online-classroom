@@ -4,12 +4,14 @@ import {
   HttpTransportType,
   LogLevel,
 } from "@microsoft/signalr";
-import { Peer, type Signal } from "../media/Peer";
+import { Peer, screenFrameRate, type Signal } from "../media/Peer";
 import { AudioActivity } from "../media/AudioActivity";
+import { ChatThread } from "../chat/ChatThread";
 import type { RoomNotice } from "./roomLanguage";
 import {
   captureInput,
   defaultInput,
+  hasInputPermission,
   listInputs,
   type InputChoice,
   type InputKind,
@@ -25,13 +27,14 @@ type RoomState = {
   shareOwner: Role | null;
 };
 type JoinResult = {
+  workspaceId: string;
   role: Role;
   teacherName: string;
   studentName: string;
   state: RoomState;
 };
 export type View = {
-  phase: "idle" | "joining" | "joined" | "reconnecting";
+  phase: "idle" | "joining" | "joined" | "reconnecting" | "leaving";
   room?: JoinResult;
   media: RTCPeerConnectionState;
   camera?: MediaStream;
@@ -66,6 +69,7 @@ export class Classroom {
     .withAutomaticReconnect([0, 1000, 2000, 4000, 8000, 12000])
     .configureLogging(LogLevel.None)
     .build();
+  readonly chat = new ChatThread(this.hub);
   private peer?: Peer;
   private configuring?: number;
   private pendingSignals: Signal[] = [];
@@ -75,7 +79,6 @@ export class Classroom {
   private screen: MediaStreamTrack | null = null;
   private shareId?: string;
   private restartTimer?: number;
-  private leaving = false;
   private generation = 0;
   private inventoryRevision = 0;
 
@@ -90,7 +93,8 @@ export class Classroom {
         this.pendingSignals.push(signal);
     });
     this.hub.onreconnecting(() => {
-      if (this.view.phase === "idle") return;
+      if (this.view.phase === "idle" || this.view.phase === "leaving") return;
+      this.chat.disconnect();
       if (this.peer && this.view.media === "connected")
         this.stopSendingScreen();
       else this.resetPeer();
@@ -101,7 +105,8 @@ export class Classroom {
     });
     this.hub.onreconnected(() => void this.rejoin());
     this.hub.onclose(() => {
-      if (this.view.phase !== "idle") this.reset("offline");
+      if (this.view.phase !== "idle" && this.view.phase !== "leaving")
+        this.reset("offline");
     });
   }
 
@@ -115,21 +120,35 @@ export class Classroom {
   snapshot = () => this.view;
 
   async join() {
-    if (this.view.phase !== "idle" || this.leaving) return;
+    if (this.view.phase !== "idle") return;
+    const generation = this.generation;
     this.audioActivity.enable();
     this.update({ phase: "joining", notice: "" });
     try {
       await this.hub.start();
       await this.joinRoom();
+      void this.enableGrantedInput("mic", generation);
+      void this.enableGrantedInput("camera", generation);
     } catch (error) {
       this.reset(this.joinError(error));
       await this.hub.stop();
     }
   }
 
+  private async enableGrantedInput(kind: InputKind, generation: number) {
+    if (
+      !(await hasInputPermission(kind)) ||
+      generation !== this.generation ||
+      !this.canUseInput(kind) ||
+      this.currentInput(kind)
+    )
+      return;
+    if (kind === "camera" && this.screen) return;
+    await this.openInput(kind, this.view.inputs[kind].selected);
+  }
+
   async leave() {
-    this.leaving = true;
-    this.reset("");
+    this.reset("", "leaving");
     try {
       if (this.hub.state === HubConnectionState.Connected)
         await this.hub.invoke("Leave");
@@ -137,7 +156,7 @@ export class Classroom {
       // A disconnected seat is released by the server.
     } finally {
       await this.hub.stop();
-      this.leaving = false;
+      this.update({ phase: "idle" });
     }
   }
 
@@ -315,7 +334,7 @@ export class Classroom {
     let id: string | null = null;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 12, max: 15 } },
+        video: { frameRate: { ideal: screenFrameRate, max: screenFrameRate } },
         audio: false,
         selfBrowserSurface: "exclude",
       } as DisplayMediaStreamOptions);
@@ -410,6 +429,7 @@ export class Classroom {
         ? pending
         : room.state,
     );
+    void this.chat.connect(room.workspaceId, room.role);
   }
 
   private async rejoin() {
@@ -579,8 +599,9 @@ export class Classroom {
     });
   }
 
-  private reset(notice: RoomNotice) {
+  private reset(notice: RoomNotice, phase: "idle" | "leaving" = "idle") {
     this.generation++;
+    this.chat.reset();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(
       "devicechange",
@@ -592,7 +613,7 @@ export class Classroom {
     this.camera?.stop();
     this.mic = this.camera = null;
     this.pendingState = undefined;
-    this.view = { ...idle, notice };
+    this.view = { ...idle, phase, notice };
     this.listeners.forEach((listener) => listener());
   }
 

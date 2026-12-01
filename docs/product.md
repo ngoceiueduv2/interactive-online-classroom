@@ -4,7 +4,7 @@ Baseline: 2026-11-30. First usable release updated 2026-12-01. The project is a 
 
 ## Users and workflow
 
-First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, and take turns sharing a Chrome-selected tab, window or screen. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
+First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, chat with persistent history, and take turns sharing a Chrome-selected tab, window or screen. Inputs that already have browser permission start after Join. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
 
 A teacher selects a prepared, versioned lesson and creates/reopens a student workspace. The student opens the workspace link, joins the two-person classroom, permits camera/mic and collaborates on the same page. Students type/select answers and write solutions; teacher sees live changes, gives separate feedback and annotations. They may chat, add page/question notes and navigate independently or follow the teacher. After leaving, both reopen the same workspace with saved work. Either participant can explicitly record the visible tab and mixed audio locally; both see recording status.
 

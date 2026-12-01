@@ -21,6 +21,7 @@ type FixtureWindow = Window & {
   ) => { label: string; enabled: boolean } | null;
   testLiveInputs?: () => string[];
   testSetSignalGain?: (gain: number) => void;
+  testReplayChat?: () => boolean;
 };
 
 function adminCredentials() {
@@ -137,20 +138,45 @@ async function seat(
   baseURL: string,
   path: string,
   color: string,
+  nativePermissions = false,
 ): Promise<Seat> {
   const context = await browser.newContext({ baseURL });
   await context.addInitScript(
-    ({ color }) => {
+    ({ color, nativePermissions }) => {
       const fixture = window as FixtureWindow;
+      if (!nativePermissions) {
+        const query = navigator.permissions.query.bind(navigator.permissions);
+        navigator.permissions.query = async (descriptor) => {
+          if (["microphone", "camera"].includes(descriptor.name))
+            return Object.assign(new EventTarget(), {
+              state: "prompt",
+              name: descriptor.name,
+              onchange: null,
+            }) as PermissionStatus;
+          return query(descriptor);
+        };
+      }
       const sockets = new Set<WebSocket>();
       const peers = new Set<RTCPeerConnection>();
       const NativeSocket = window.WebSocket;
       const NativePeer = window.RTCPeerConnection;
+      let sentChat: { socket: WebSocket; payload: string } | undefined;
       window.WebSocket = class extends NativeSocket {
         constructor(url: string | URL, protocols?: string | string[]) {
           super(url, protocols);
           sockets.add(this);
         }
+        send(data: string | Blob | BufferSource) {
+          if (typeof data === "string" && data.includes('"target":"SendChat"'))
+            sentChat = { socket: this, payload: data };
+          super.send(data);
+        }
+      };
+      fixture.testReplayChat = () => {
+        if (!sentChat || sentChat.socket.readyState !== NativeSocket.OPEN)
+          return false;
+        sentChat.socket.send(sentChat.payload);
+        return true;
       };
       window.RTCPeerConnection = class extends NativePeer {
         constructor(configuration?: RTCConfiguration) {
@@ -216,7 +242,7 @@ async function seat(
         return stream;
       };
     },
-    { color },
+    { color, nativePermissions },
   );
   const page = await context.newPage();
   await page.goto(path);
@@ -257,6 +283,131 @@ async function seesColor(page: Page, channel: "red" | "green") {
     )
     .toBe(true);
 }
+
+test("streams only already-granted inputs after Join and remembers off state through reconnect", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const links = await createRoom(request);
+  const teacher = await seat(
+    browser,
+    baseURL!,
+    links.teacherPath,
+    "#ef1020",
+    true,
+  );
+  const student = await seat(
+    browser,
+    baseURL!,
+    links.studentPath,
+    "#14ef25",
+    true,
+  );
+  try {
+    await teacher.context.grantPermissions(["microphone", "camera"]);
+    await student.context.grantPermissions(["microphone"]);
+    const teacherMic = teacher.page.getByRole("button", {
+      name: "Tắt mic",
+      exact: true,
+    });
+    const teacherCam = teacher.page.getByRole("button", {
+      name: "Tắt camera",
+      exact: true,
+    });
+    await expect(teacherMic).toHaveCount(0);
+    await expect(teacherCam).toHaveCount(0);
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    await expect(teacherMic).toBeEnabled();
+    await expect(teacherCam).toBeEnabled();
+    await expect(
+      student.page.getByRole("button", { name: "Tắt mic", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      student.page.getByRole("button", { name: "Bật camera", exact: true }),
+    ).toBeEnabled();
+    await teacherMic.click();
+    await teacherCam.click();
+    await teacher.page.evaluate(() =>
+      (window as FixtureWindow).testCloseSocket!(),
+    );
+    await connected(teacher, student);
+    await expect(
+      teacher.page.getByRole("button", { name: "Bật mic", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      teacher.page.getByRole("button", { name: "Bật camera", exact: true }),
+    ).toBeEnabled();
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("delivers durable chat only within its classroom and keeps a retried message once", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const links = await createRoom(request);
+  const separate = await createRoom(request);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const other = await seat(browser, baseURL!, separate.teacherPath, "#1010ef");
+  try {
+    await Promise.all([join(teacher), join(student), join(other)]);
+    await connected(teacher, student);
+    const sidebar = teacher.page.getByRole("complementary", {
+      name: "Người tham gia",
+    });
+    expect((await sidebar.boundingBox())!.width).toBeGreaterThanOrEqual(250);
+    const chat = (seat: Seat) =>
+      seat.page.getByRole("log", { name: "Tin nhắn lớp học" });
+    const message = "Chào em, <b>bài thử</b> nhé.";
+    await teacher.page
+      .getByRole("textbox", { name: "Nhập tin nhắn" })
+      .fill(message);
+    await teacher.page
+      .getByRole("button", { name: "Gửi", exact: true })
+      .click();
+    await expect(
+      chat(student).getByText(message, { exact: true }),
+    ).toBeVisible();
+    await expect(chat(student).locator("b")).toHaveCount(0);
+    expect(
+      await teacher.page.evaluate(() =>
+        (window as FixtureWindow).testReplayChat!(),
+      ),
+    ).toBe(true);
+    const reply = "Em đọc được rồi.";
+    const composer = student.page.getByRole("textbox", {
+      name: "Nhập tin nhắn",
+    });
+    await composer.fill(reply);
+    await composer.press("Enter");
+    await expect(chat(teacher).getByText(reply, { exact: true })).toBeVisible();
+    await expect(chat(other)).toHaveText("Chưa có tin nhắn.");
+
+    await Promise.all(
+      [teacher, student].map((seat) =>
+        seat.page
+          .getByRole("button", { name: "Rời phòng", exact: true })
+          .click(),
+      ),
+    );
+    await join(student);
+    await expect(chat(student).getByText(message, { exact: true })).toHaveCount(
+      1,
+    );
+    await expect(chat(student).getByText(reply, { exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([
+      teacher.context.close(),
+      student.context.close(),
+      other.context.close(),
+    ]);
+  }
+});
 
 test("keeps the stage tall and shows the actual local and remote audio levels", async ({
   browser,

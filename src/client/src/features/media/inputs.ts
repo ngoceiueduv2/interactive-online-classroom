@@ -18,6 +18,15 @@ export const defaultInput: InputChoice = {
   error: "",
 };
 
+export async function hasInputPermission(kind: InputKind) {
+  try {
+    const name = (kind === "mic" ? "microphone" : "camera") as PermissionName;
+    return (await navigator.permissions.query({ name })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export async function listInputs(): Promise<Record<InputKind, InputOption[]>> {
   const result: Record<InputKind, InputOption[]> = { mic: [], camera: [] };
   for (const device of await navigator.mediaDevices.enumerateDevices()) {

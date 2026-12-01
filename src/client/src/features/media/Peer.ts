@@ -6,6 +6,8 @@ export type Signal =
     }
   | { epoch: number; kind: "ice"; payload: RTCIceCandidateInit };
 
+export const screenFrameRate = 24;
+
 type PeerEvents = {
   signal: (message: Signal) => Promise<void>;
   remote: (track: MediaStreamTrack) => void;
@@ -175,7 +177,8 @@ export class Peer {
     const bitrate = this.screen ? 1_200_000 : 240_000;
     params.encodings[0].maxBitrate =
       this.quality === 1 ? Math.round(bitrate * 0.45) : bitrate;
-    params.encodings[0].maxFramerate = this.quality === 1 ? 8 : 15;
+    params.encodings[0].maxFramerate =
+      this.quality === 1 ? 8 : this.screen ? screenFrameRate : 15;
     await this.video.setParameters(params).catch(() => undefined);
   }
 

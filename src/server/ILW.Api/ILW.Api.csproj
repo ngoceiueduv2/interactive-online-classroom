@@ -10,5 +10,6 @@
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <EmbeddedResource Include="../../../deploy/migrations/001_classroom.sql" LogicalName="001_classroom.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/002_accounts.sql" LogicalName="002_accounts.sql" />
+    <EmbeddedResource Include="../../../deploy/migrations/003_chat.sql" LogicalName="003_chat.sql" />
   </ItemGroup>
 </Project>

@@ -82,7 +82,8 @@
         "Use the viewport for the shared stage with a floating action dock, connection status beside participants, and audio meters for the local and received tracks",
         "Expose a VI/EN picker beside connection status that translates classroom controls and notices without rejoining and persists on reload",
         "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
-        "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps"
+        "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps",
+        "Check microphone and camera independently at explicit Join and start only the inputs with existing Chrome permission. Reconnect preserves mute and camera-off choices."
       ],
       "verification": [
         "Mock/unit negotiation tests; Chrome fake input selection, mute and failure tests; independent networks direct/force relay; inspect traffic and cleanup"
@@ -142,7 +143,8 @@
         "Test Chrome two-context alternation/race/cancel/reconnect and visible screen transfer with continuous audio; record physical/network evidence or gaps"
       ],
       "verification": [
-        "Run browser E2E; real Chrome screen picker, both roles, audio, direct/forced TURN and degraded-network checks where available"
+        "Run browser E2E; real Chrome screen picker, both roles, audio, direct/forced TURN and degraded-network checks where available",
+        "Measure synthetic motion-to-remote-frame latency on Chrome with the first-release configuration and the candidate at equal bitrate cap."
       ]
     },
     {
@@ -172,6 +174,34 @@
       ],
       "verification": [
         "Disposable MariaDB fresh migration and repeated startup; admin UI E2E, access control, stored link recovery and existing classroom E2E"
+      ]
+    },
+    {
+      "id": "ILW-017",
+      "title": "Live classroom chat and adaptive-width sidebar",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-05"
+      ],
+      "outputs": [
+        "src/client/src/features/chat",
+        "src/server/ILW.Api/ChatStore.cs",
+        "deploy/migrations/003_chat.sql",
+        "src/client/tests/e2e/classroom.spec.ts"
+      ],
+      "acceptance": [
+        "Show text chat under the 1\u20131 participant cards in a sidebar at least 250 px wide on desktop. Stack the sidebar below the stage in narrow windows.",
+        "Both roles exchange bounded plain text on the room hub. Commit each message in MariaDB before ACK, keep workspace/session boundaries, and deduplicate retries.",
+        "Rejoin with existing messages and restore the current tab pending message after reload. Page older history in bounded batches."
+      ],
+      "verification": [
+        "MariaDB-backed two-context E2E for live messages, retry and rejoin history, and separate workspace isolation."
       ]
     },
     {
@@ -223,7 +253,7 @@
         "deploy/migrations"
       ],
       "acceptance": [
-        "Extend local classroom schema with immutable lesson references and learning entities for response/review/annotation/note/chat; existing room links and sessions stay valid",
+        "Extend the classroom schema with immutable lesson references, response/review/annotation/note entities and lesson anchoring support. Existing room links, chat and sessions stay valid.",
         "Durable commands validate field/version, idempotency, role, object revision, ACK after commit; snapshot API and history",
         "Two student workspaces isolated; restart restores committed answers and notes; stale/retry/failed write regressions"
       ],
@@ -317,13 +347,14 @@
     },
     {
       "id": "ILW-008",
-      "title": "Chat, anchored shared notes and progress review",
+      "title": "Chat anchors, shared notes and progress review",
       "gate": "G3",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
         "ILW-006",
-        "ILW-007"
+        "ILW-007",
+        "ILW-017"
       ],
       "requirements": [
         "FR-05",
@@ -337,7 +368,7 @@
         "reports/003-g3.md"
       ],
       "acceptance": [
-        "Collapsed side rail with plain chat and notes authored by both; capture the sender's page and optional question on chat send when a PDF is open",
+        "Extend the G1 chat and add shared notes. Capture the sender\u2019s page and optional question on chat send when a PDF is open.",
         "Opening a chat anchor restores the pinned PDF page and question locally, with a way to resume following the teacher",
         "Question progress status & teacher feedback; no teacher overwrite, notes/chat restored next session",
         "Keyboard/IME and plain-text escaping; no attachments or hidden private notes"
@@ -384,7 +415,8 @@
         "ILW-008",
         "ILW-011",
         "ILW-015",
-        "ILW-016"
+        "ILW-016",
+        "ILW-017"
       ],
       "requirements": [
         "FR-01",

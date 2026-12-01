@@ -19,6 +19,10 @@ Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed env
 
 The browser prompts for a tab, window or screen from a user gesture. After capture selection, invoke `AcquireShare(mediaEpoch)`; the server atomically returns one opaque reservation ID (or null if occupied) and publishes `RoomChanged` with the share owner. A denied client stops its captured tracks. The winner attaches the screen to its existing video sender. The mic sender is independent. After stopping the track, the winner invokes `ReleaseShare(reservationId)`, which is idempotent and only applies to the current holder. A departing or disconnected seat clears the reservation. Ignore delayed releases that name a prior reservation.
 
+### First classroom chat
+
+`Join` includes the workspace ID. `ChatHistory(beforeOrdinal)` returns up to 50 messages from the joined workspace and a flag for older history. `SendChat(messageId, body)` derives role, workspace and session from server admission. The hub accepts trimmed plain text up to 500 UTF-16 code units. It commits one row per workspace/message ID before broadcasting `ChatMessage(workspaceId, message)` and returning its ACK. A retry with the same ID, body and role returns the existing message. PDF anchors use the later learning workflow.
+
 ## Messages
 | Kind | Direction | Durable? | Behavior |
 |---|---|---|---|

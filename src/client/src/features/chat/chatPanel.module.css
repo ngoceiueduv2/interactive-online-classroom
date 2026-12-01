@@ -1,0 +1,85 @@
+.chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid #d2ddeb;
+  border-radius: 0.48rem;
+  background: #fbfdff;
+  overflow: hidden;
+}
+.chat h2 {
+  padding: 0.48rem 0.6rem 0.38rem;
+  font-size: 0.83rem;
+  border-bottom: 1px solid #e6edf7;
+}
+.history {
+  min-height: 0;
+  padding: 0.4rem 0.5rem;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+.history button {
+  padding: 0.14rem 0.34rem;
+  font-size: 0.69rem;
+}
+.historyButton {
+  align-self: center;
+}
+.empty {
+  padding: 0.25rem 0.1rem;
+  font-size: 0.74rem;
+  color: #50637f;
+}
+.message {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 0.3rem 0.48rem;
+  border-radius: 0.48rem;
+  background: #edf2f9;
+  color: #13223a;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.message[data-mine="true"] {
+  align-self: flex-end;
+  background: #e8edff;
+}
+.message p {
+  white-space: pre-wrap;
+}
+.message small {
+  display: block;
+  color: #4b5c77;
+  font-size: 0.65rem;
+}
+.composer {
+  display: flex;
+  align-items: end;
+  gap: 0.32rem;
+  border-top: 1px solid #e6edf7;
+  padding: 0.42rem;
+}
+.composer textarea {
+  min-width: 0;
+  width: 100%;
+  max-height: 5rem;
+  box-sizing: border-box;
+  resize: none;
+  border: 1px solid #cdd9ec;
+  border-radius: 0.38rem;
+  padding: 0.38rem;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.composer button {
+  min-height: 2rem;
+  padding: 0.25rem 0.48rem;
+  color: #fff;
+  background: #3445a5;
+  border-color: #3445a5;
+  font-size: 0.75rem;
+}

@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed class ClassroomHub(Rooms rooms, IConfiguration configuration) : Hub
+internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, IConfiguration configuration) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -22,6 +22,31 @@ internal sealed class ClassroomHub(Rooms rooms, IConfiguration configuration) : 
     public Task ReleaseShare(Guid shareId) => rooms.ReleaseAsync(Context.ConnectionId, shareId, Context.ConnectionAborted);
 
     public Task RestartMedia(long epoch) => rooms.RestartMediaAsync(Context.ConnectionId, epoch, Context.ConnectionAborted);
+
+    public async Task<ChatPage> ChatHistory(long? before)
+    {
+        if (before is <= 0) throw new HubException("Invalid chat history cursor.");
+        var member = await rooms.GetChatMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        try { return await chat.HistoryAsync(member, before, Context.ConnectionAborted); }
+        catch (MySqlException) { throw new HubException("Chat is unavailable."); }
+    }
+
+    public async Task<ChatMessage> SendChat(Guid id, string? text)
+    {
+        var body = text?.Trim();
+        if (id == Guid.Empty || body is not { Length: >= 1 and <= 500 } ||
+            Encoding.UTF8.GetByteCount(body) > 2048 ||
+            body.Any(c => char.IsControl(c) && c is not ('\n' or '\t')))
+            throw new HubException("Invalid chat message.");
+        var member = await rooms.GetChatMemberAsync(Context.ConnectionId, true, Context.ConnectionAborted);
+        try
+        {
+            var message = await chat.SendAsync(member, id, body, Context.ConnectionAborted);
+            await rooms.BroadcastChatAsync(member.WorkspaceId, message);
+            return message;
+        }
+        catch (MySqlException) { throw new HubException("Chat is unavailable."); }
+    }
 
     public Task SendSignal(long epoch, string kind, JsonElement payload)
     {

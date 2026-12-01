@@ -3,7 +3,7 @@ using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
     string? ShareOwner);
-internal sealed record JoinResult(string Role, string TeacherName, string StudentName, RoomState State);
+internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
 internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
@@ -31,7 +31,7 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
             }
 
             var newSession = room is null;
-            room ??= new Room();
+            room ??= new Room(member.WorkspaceId);
             room.Seats.TryGetValue(member.Role, out var previous);
             var reserved = previous is not null && previous.ExpiresAt > DateTimeOffset.UtcNow;
             if (previous?.Connection is not null || (reserved && previous!.ResumeKey != resumeKey))
@@ -49,7 +49,7 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
             await PublishAsync(room, connection);
-            return new(member.Role, member.TeacherName, member.StudentName, room.Snapshot());
+            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot());
         }
         finally { gate.Release(); }
     }
@@ -146,6 +146,30 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
         finally { gate.Release(); }
     }
 
+    public async Task<ChatMember> GetChatMemberAsync(string connection, bool sending, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (sending) seat.LimitChat();
+            return new(room.WorkspaceId, room.Id, seat.Role);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task BroadcastChatAsync(string workspace, ChatMessage message)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            if (!rooms.TryGetValue(workspace, out var room)) return;
+            var recipients = room.Seats.Values.Select(seat => seat.Connection).OfType<string>().ToArray();
+            await hub.Clients.Clients(recipients).SendAsync("ChatMessage", workspace, message);
+        }
+        finally { gate.Release(); }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
@@ -200,8 +224,9 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
     private static bool IsEmpty(Room room, DateTimeOffset now) =>
         room.Seats.Values.All(seat => seat.Connection is null && seat.ExpiresAt <= now);
 
-    private sealed class Room
+    private sealed class Room(string workspaceId)
     {
+        public string WorkspaceId { get; } = workspaceId;
         public string Id { get; } = Guid.NewGuid().ToString();
         public Dictionary<string, Seat> Seats { get; } = new();
         public long Revision { get; set; }
@@ -223,10 +248,24 @@ internal sealed class Rooms(ClassroomStore store, IHubContext<ClassroomHub> hub,
 
     private sealed class Seat(string id, string role, string resumeKey, string connection)
     {
+        private DateTimeOffset chatWindow;
+        private int chatCount;
         public string Id { get; } = id;
         public string Role { get; } = role;
         public string ResumeKey { get; } = resumeKey;
         public string? Connection { get; set; } = connection;
         public DateTimeOffset ExpiresAt { get; set; }
+
+        public void LimitChat()
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (now - chatWindow >= TimeSpan.FromSeconds(10))
+            {
+                chatWindow = now;
+                chatCount = 0;
+            }
+            if (chatCount >= 12) throw new HubException("Chat rate limit exceeded.");
+            chatCount++;
+        }
     }
 }

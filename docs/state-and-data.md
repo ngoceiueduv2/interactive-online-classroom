@@ -17,12 +17,14 @@ Use explicit versioned SQL migrations or existing vetted ORM; agents must inspec
 | reviews | (workspace_id, question_id) PK; status, comment, reviewer, revision, updated_at; independent from response |
 | annotations | (workspace_id, annotation_id) PK; page_id, field_id optional, author_role, kind, geometry JSON, style JSON, revision, deleted_at tombstone optional |
 | notes | (workspace_id, note_id) PK; page_id/question_id optional, region optional, author_role, body plain text, revision, timestamps |
-| messages | (workspace_id, message_id) PK; session_id optional, author_role, body plain text, created_at (server), revision |
+| chat_messages | (workspace_id, message_id) PK; global ordinal for ordered pages, session_id, author_role, body plain text, created_at (server). G3 adds optional PDF context. |
 | applied_operations | (workspace_id, operation_id) PK; actor_role, resulting_revision, applied_at; bounded retention long enough for outbox retry; retain state/object revision guards so expired op IDs cannot duplicate irreversible effects |
 
 The first room schema is in [migration 001](../deploy/migrations/001_classroom.sql). [Migration 002](../deploy/migrations/002_accounts.sql) adds admin authentication, participant profiles, a teacher-to-workspace association and protected invite copies. A student profile references its stable student row, so multiple workspaces can use the same identity. The DB retains legacy invitation digests for admission. Legacy rows lack recoverable copies and the admin list displays those links as unavailable.
 
 ILW-003 adds the learning schema. Draft vs persisted: student local draft can be broadcast ephemerally, teacher sees label; persisted answers update latest value and revision only after validation/commit. Persist completed vector strokes rather than frame captures or every pointer movement. Teacher feedback never overwrites response. Chat/notes shared per workspace, authored by both; no private notes MVP.
+
+[Migration 003](../deploy/migrations/003_chat.sql) stores first-release chat independently of the future lesson schema. Its immutable message ID acts as the retry key and an insertion commits before the hub sends an ACK. The current tab keeps one pending chat message in session storage until it is committed. The IndexedDB learning outbox remains part of the PDF workflows.
 
 ## Durable writes and concurrency
 - Each mutation: stable operationId UUID, workspace and session capability (server derives role), object ID, expected object revision for edits/deletes, schemaVersion, typed payload. One transaction validates scope/current pinned metadata/ownership/limits, detects duplicate, updates relevant entity, increments workspace revision, writes dedupe record, commits. ACK returns committed revision; broadcast only after commit. Retries return same result; stale conflict returns authoritative object and explicit retry/merge UI rather than silent overwrite.

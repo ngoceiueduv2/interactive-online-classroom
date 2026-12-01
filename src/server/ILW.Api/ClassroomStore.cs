@@ -18,7 +18,12 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         if (string.IsNullOrWhiteSpace(connectionString)) return false;
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT w.teacher_invite_protected FROM workspaces w LEFT JOIN accounts a ON a.account_id = w.teacher_account_id LIMIT 1";
+        command.CommandText = """
+            SELECT w.teacher_invite_protected
+            FROM workspaces w
+            LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
+            LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id LIMIT 1
+            """;
         await command.ExecuteScalarAsync(cancellationToken);
         return true;
     }
@@ -26,7 +31,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql" })
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql" })
         {
             await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);
