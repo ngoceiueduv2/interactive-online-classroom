@@ -3,7 +3,10 @@
 Same-origin HTTPS API and WSS SignalR hub (/hubs/classroom), versioned typed envelopes. Proposed surface is normative behavior, exact route naming may be refined with tests and OpenAPI in ILW-001/003. No untyped arbitrary user-supplied method dispatch. All access scoped by workspace capability/session authorization; server derives authoritative role and membership, never trusts role/client display name for authorization.
 
 ## HTTP
-- POST /api/v1/workspaces — owner-authorized provisioning with teacher/student display names, returning separate scoped links. G1 does not require a lesson. Gate provisioning by the configured owner secret or existing app identity. Return the tokens in URL fragments so the navigation request does not carry them.
+- POST /api/v1/login, GET /api/v1/session, POST /api/v1/logout — admin authentication with a same-origin HttpOnly session cookie.
+- GET /api/v1/accounts, POST /api/v1/accounts — admin-only participant list and creation. Accept username, display name and teacher or student role. Participant profiles have no passwords.
+- GET /api/v1/workspaces?page=1 — admin-only paginated classroom mappings including both protected invite links recovered by the server. Legacy rows may have null links.
+- POST /api/v1/workspaces — admin creates a workspace from teacher and student profile IDs and receives two scoped links. Return invite tokens in URL fragments so the navigation request does not carry them.
 - GET /api/v1/workspaces/{id}/snapshot (learning core) — authorized snapshot including revision, session state, optional pinned lesson manifest URI, responses, reviews, selected page vector annotations, notes and messages page. Request subsequent page state by page ID.
 - GET /api/v1/workspaces/{id}/history — paginated sessions and participation.
 - Hub `IceServers()` — configured STUN URLs and short-lived coturn credentials for a joined seat. The client never sees the TURN shared secret.

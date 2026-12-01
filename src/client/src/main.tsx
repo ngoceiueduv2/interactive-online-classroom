@@ -1,15 +1,8 @@
 import { createRoot } from "react-dom/client";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Admin } from "./features/admin/Admin";
 import { Classroom } from "./features/classroom/Classroom";
 import styles from "./classroom.module.css";
-
-type Links = { teacherPath: string; studentPath: string };
 
 function rememberInvitation() {
   const invitation = location.hash.slice(1);
@@ -55,112 +48,6 @@ function Media({
       playsInline
       muted={muted}
     />
-  );
-}
-
-function Setup() {
-  const [links, setLinks] = useState<Links>();
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    setBusy(true);
-    setNotice("");
-    setLinks(undefined);
-    try {
-      const response = await fetch("/api/v1/workspaces", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Classroom-Setup": String(values.get("secret")),
-        },
-        body: JSON.stringify({
-          teacherName: values.get("teacher"),
-          studentName: values.get("student"),
-        }),
-      });
-      if (response.status === 401) {
-        setNotice("Mã quản trị chưa đúng.");
-        return;
-      }
-      if (response.status === 429) {
-        setNotice("Đã thử quá nhiều lần. Hãy đợi một phút.");
-        return;
-      }
-      if (!response.ok) throw new Error();
-      setLinks((await response.json()) as Links);
-      form.reset();
-    } catch {
-      setNotice("Chưa tạo được phòng. Hãy kiểm tra cấu hình và thử lại.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <main className={styles.entry}>
-      <section className={styles.panel}>
-        <h1>Tạo phòng học</h1>
-        <p>Cấp link riêng cho giáo viên và học sinh.</p>
-        <form onSubmit={submit}>
-          <label>
-            Tên giáo viên
-            <input name="teacher" maxLength={100} required />
-          </label>
-          <label>
-            Tên học sinh
-            <input name="student" maxLength={100} required />
-          </label>
-          <label>
-            Mã quản trị
-            <input name="secret" type="password" autoComplete="off" required />
-          </label>
-          <button className={styles.primary} disabled={busy}>
-            {busy ? "Đang tạo…" : "Tạo phòng"}
-          </button>
-        </form>
-        {notice && (
-          <p role="status" className={styles.notice}>
-            {notice}
-          </p>
-        )}
-        {links && (
-          <div className={styles.links}>
-            <Invite label="Giáo viên" path={links.teacherPath} />
-            <Invite label="Học sinh" path={links.studentPath} />
-          </div>
-        )}
-      </section>
-    </main>
-  );
-}
-
-function Invite({ label, path }: { label: string; path: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = new URL(path, location.origin).href;
-  return (
-    <div>
-      <strong>{label}</strong>
-      <input
-        aria-label={"Link " + label.toLowerCase()}
-        value={url}
-        readOnly
-        onFocus={(event) => event.target.select()}
-      />
-      <button
-        onClick={() =>
-          void navigator.clipboard
-            .writeText(url)
-            .then(() => setCopied(true))
-            .catch(() => setCopied(false))
-        }
-      >
-        {copied ? "Đã sao chép" : "Sao chép link"}
-      </button>
-    </div>
   );
 }
 
@@ -345,6 +232,6 @@ createRoot(document.getElementById("root")!).render(
       </main>
     )
   ) : (
-    <Setup />
+    <Admin />
   ),
 );

@@ -7,7 +7,7 @@ Canonical task queue: [planning/tasks.json](../planning/tasks.json). IDs immutab
 | Gate | Tasks | Deliverable | Estimate (developer+agent; not SLA) |
 |---|---|---|---|
 | G0 Bootstrap | ILW-001 | Runnable skeleton, actual host compatibility report, reproducible CI. | 1–2 days |
-| G1 First usable 1–1 classroom | ILW-006, 009, 010, 015 | Provision distinct links without a book, audio/camera, one share source at a time, authenticated TURN fallback. | Review after local pilot |
+| G1 First usable 1–1 classroom | ILW-006, 009, 010, 015, 016 | Admin provisions and retrieves two role links without a book. Audio/camera, one share source at a time, authenticated TURN fallback. | Review after local pilot |
 | G2 Learning core | ILW-002, 003, 004, 005 | Synthetic lesson, lesson binding, page loading, interactive metadata, persisted answers and annotation. | 3–6 days |
 | G3 Live PDF teaching | ILW-007, 008 | Real-time focus, notes/chat, reconnect and next-day restore. | 3–6 days |
 | G4 Record | ILW-011 | Independent local tab recordings; both voices and readable text. | 2–4 days |

@@ -9,6 +9,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Tổng quan sản phẩm và tiêu chí nghiệm thu](docs/product.md)
 - [Báo cáo khởi tạo (tiếng Việt)](reports/000-bootstrap.md)
 - [Báo cáo bản phòng học đầu tiên](reports/001-first-classroom.md)
+- [Báo cáo trang quản trị và seed local](reports/002-admin-local.md)
 - [Roadmap và các mốc bàn giao](docs/implementation-plan.md)
 - [Báo cáo tiến độ](reports/README.md)
 
@@ -31,7 +32,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 
 ## Chạy bản đầu trên máy local
 
-Cần .NET SDK 10.0.401, Node 24.21.0 với npm 11.19.0, Chrome desktop và một database MariaDB local rỗng. Dùng database riêng cho thử nghiệm.
+Cần .NET SDK 10.0.401, Node 24.21.0 với npm 11.19.0, Chrome desktop và một database MariaDB local dành riêng cho thử nghiệm.
 
 ```powershell
 npm.cmd --prefix src/client ci
@@ -39,16 +40,17 @@ npm.cmd --prefix src/client run build
 dotnet restore src/server/ILW.Api/ILW.Api.csproj --locked-mode
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:ConnectionStrings__LearningDb = '<connection string của MariaDB local>'
-$env:Classroom__TeacherProvisionSecret = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 $env:Database__Initialize = 'true'
 dotnet run --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls http://localhost:5078
 ```
 
-Mở `http://localhost:5078` bằng Chrome, nhập mã quản trị đã tạo từ biến môi trường và tạo phòng. Mở hai link trong hai cửa sổ Chrome, bấm **Vào phòng**, bật mic và thử chia sẻ lần lượt. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
+Trước lần khởi chạy đầu tiên trên database thử nghiệm, đặt `Seed:Enabled=true`, `Seed:AdminUsername` và `Seed:AdminPassword` trong .NET User Secrets của dự án API. Cấu hình cùng tên qua biến môi trường dùng dấu gạch dưới đôi, ví dụ `Seed__AdminUsername`. Mặc định tạo hai hồ sơ giáo viên và hai hồ sơ học sinh. `Seed:TeacherCount` và `Seed:StudentCount` điều chỉnh số lượng. Khởi động lại giữ nguyên hồ sơ và mật khẩu đã có.
+
+Mở `http://localhost:5078/admin` bằng Chrome, đăng nhập và chọn giáo viên cùng học sinh để tạo lớp. Bảng **Danh sách lớp** giữ hai link để sao chép lại. Giáo viên và học sinh mở link của mình, bấm **Vào phòng**, bật mic và thử chia sẻ lần lượt. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
 
 ## Kiểm thử bản đầu
 
-Chạy ứng dụng và dùng cùng mã quản trị local cho `ILW_TEST_PROVISION_SECRET` trong shell kiểm thử. Mặc định Playwright dùng Chromium tải bằng lệnh `npx playwright install chromium` tại `src/client`. Đặt `ILW_CHROME_CHANNEL=chrome` để dùng Chrome cài sẵn, `ILW_NATIVE_CAPTURE=1` để chạy thêm bài kiểm thử chụp tab thật bằng Chrome và `ILW_TEST_URL` nếu dùng cổng khác.
+Chạy ứng dụng với seed trên database thử nghiệm. Đặt cùng thông tin đăng nhập admin cho `ILW_TEST_ADMIN_USERNAME` và `ILW_TEST_ADMIN_PASSWORD` trong shell kiểm thử. Mặc định Playwright dùng Chromium tải bằng lệnh `npx playwright install chromium` tại `src/client`. Đặt `ILW_CHROME_CHANNEL=chrome` để dùng Chrome cài sẵn, `ILW_NATIVE_CAPTURE=1` để chạy thêm bài kiểm thử chụp tab thật bằng Chrome và `ILW_TEST_URL` nếu dùng cổng khác.
 
 ```powershell
 npm.cmd --prefix src/client run typecheck

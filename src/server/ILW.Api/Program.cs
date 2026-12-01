@@ -1,13 +1,35 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<ClassroomStore>();
+builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
+builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<Rooms>();
 builder.Services.AddHostedService(services => services.GetRequiredService<Rooms>());
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "ilw.account";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = false;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+builder.Services.AddAuthorizationBuilder().AddPolicy("admin", policy => policy.RequireRole("admin"));
 builder.Services.AddSignalR(options =>
 {
     options.MaximumReceiveMessageSize = 72 * 1024;
@@ -18,8 +40,11 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("provision", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.Identity?.Name ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // Built assets are copied into wwwroot by publish or by the local build command.
@@ -34,7 +59,9 @@ app.Use(async (context, next) =>
         return;
     }
 
-    if (context.Request.Path.StartsWithSegments("/hubs/classroom") && context.Request.Headers.TryGetValue("Origin", out var origin) &&
+    var accountApi = context.Request.Path.StartsWithSegments("/api/v1");
+    if ((accountApi || context.Request.Path.StartsWithSegments("/hubs/classroom")) &&
+        context.Request.Headers.TryGetValue("Origin", out var origin) &&
         !string.Equals(origin, $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -44,14 +71,22 @@ app.Use(async (context, next) =>
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.XFrameOptions = "DENY";
+    if (accountApi) context.Response.Headers.CacheControl = "no-store";
     await next();
 });
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 app.MapStaticAssets();
 app.UseStaticFiles();
 
-if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:Initialize"))
-    await app.Services.GetRequiredService<ClassroomStore>().InitializeAsync(app.Lifetime.ApplicationStopping);
+if (app.Environment.IsDevelopment())
+{
+    if (app.Configuration.GetValue<bool>("Database:Initialize"))
+        await app.Services.GetRequiredService<ClassroomStore>().InitializeAsync(app.Lifetime.ApplicationStopping);
+    if (app.Configuration.GetValue<bool>("Seed:Enabled"))
+        await app.Services.GetRequiredService<AccountStore>().SeedAsync(app.Configuration.GetSection("Seed"), app.Lifetime.ApplicationStopping);
+}
 
 app.MapGet("/health/live", () => Results.Ok());
 app.MapGet("/health/ready", async (ClassroomStore store, CancellationToken cancellationToken) =>
@@ -60,32 +95,8 @@ app.MapGet("/health/ready", async (ClassroomStore store, CancellationToken cance
     catch (MySqlException) { return Results.StatusCode(503); }
 });
 
-app.MapPost("/api/v1/workspaces", async (CreateWorkspace? request, HttpContext context, ClassroomStore store,
-    IConfiguration configuration, CancellationToken cancellationToken) =>
-{
-    context.Response.Headers.CacheControl = "no-store";
-    var secret = configuration["Classroom:TeacherProvisionSecret"];
-    if (string.IsNullOrWhiteSpace(secret) || secret.Length < 24) return Results.StatusCode(503);
-    var supplied = context.Request.Headers["X-Classroom-Setup"].ToString();
-    if (supplied.Length > 512 || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(secret)),
-        SHA256.HashData(Encoding.UTF8.GetBytes(supplied)))) return Results.Unauthorized();
-
-    var teacher = request?.TeacherName?.Trim();
-    var student = request?.StudentName?.Trim();
-    if (teacher is null || student is null || !ValidName(teacher) || !ValidName(student))
-        return Results.BadRequest(new { error = "Provide both display names (1–100 characters)." });
-    try
-    {
-        var links = await store.CreateAsync(teacher, student, cancellationToken);
-        return Results.Ok(new { links.WorkspaceId, links.StudentId, TeacherPath = $"/room#{links.TeacherToken}", StudentPath = $"/room#{links.StudentToken}" });
-    }
-    catch (MySqlException) { return Results.StatusCode(503); }
-}).RequireRateLimiting("provision");
-
+app.MapAdmin();
+app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 app.MapFallbackToFile("index.html");
 await app.RunAsync();
-
-static bool ValidName(string name) => name.Length is >= 1 and <= 100 && !name.Any(char.IsControl);
-
-internal sealed record CreateWorkspace(string? TeacherName, string? StudentName);

@@ -18,15 +18,34 @@ type FixtureWindow = Window & {
   testConnectedPeers?: () => number;
 };
 
-async function createRoom(request: APIRequestContext) {
-  const secret = process.env.ILW_TEST_PROVISION_SECRET;
-  if (!secret)
+function adminCredentials() {
+  const username = process.env.ILW_TEST_ADMIN_USERNAME;
+  const password = process.env.ILW_TEST_ADMIN_PASSWORD;
+  if (!username || !password)
     throw new Error(
-      "Set ILW_TEST_PROVISION_SECRET to the disposable app's Classroom__TeacherProvisionSecret.",
+      "Set ILW_TEST_ADMIN_USERNAME and ILW_TEST_ADMIN_PASSWORD for the disposable app.",
     );
+  return { username, password };
+}
+
+async function createRoom(request: APIRequestContext) {
+  const login = await request.post("/api/v1/login", {
+    data: adminCredentials(),
+  });
+  expect(login.status()).toBe(200);
+  const participants = await request.get("/api/v1/accounts");
+  expect(participants.status()).toBe(200);
+  const accounts = (await participants.json()) as {
+    id: string;
+    username: string;
+  }[];
   const response = await request.post("/api/v1/workspaces", {
-    headers: { "X-Classroom-Setup": secret },
-    data: { teacherName: "Giáo viên Mẫu", studentName: "Học sinh Mẫu" },
+    data: {
+      teacherId: accounts.find((account) => account.username === "teacher1")
+        ?.id,
+      studentId: accounts.find((account) => account.username === "student1")
+        ?.id,
+    },
   });
   expect(response.status()).toBe(200);
   return (await response.json()) as {
@@ -34,6 +53,79 @@ async function createRoom(request: APIRequestContext) {
     studentPath: string;
   };
 }
+
+test("admin adds passwordless profiles and recovers both room links after reload", async ({
+  page,
+  request,
+}) => {
+  expect((await request.get("/api/v1/accounts")).status()).toBe(401);
+  expect((await request.get("/api/v1/workspaces")).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/v1/login", {
+        data: { ...adminCredentials(), username: "teacher1" },
+      })
+    ).status(),
+  ).toBe(401);
+
+  const { username, password } = adminCredentials();
+  await page.goto("/admin");
+  await page.getByLabel("Tên đăng nhập").fill(username);
+  await page.getByLabel("Mật khẩu").fill(password);
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Quản trị lớp học" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Mật khẩu")).toHaveCount(0);
+  await expect(
+    page.getByRole("option", { name: "teacher2", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("option", { name: "student2", exact: true }),
+  ).toHaveCount(1);
+
+  const suffix = Date.now().toString(36);
+  const teacher = "teacher-" + suffix;
+  const student = "student-" + suffix;
+  const add = async (role: "teacher" | "student", username: string) => {
+    await page.getByLabel("Vai trò").selectOption(role);
+    await page.getByLabel("Mã hồ sơ").fill(username);
+    await page.getByLabel("Tên hiển thị").fill(username);
+    await page.getByRole("button", { name: "Thêm hồ sơ" }).click();
+    await expect(
+      page.getByRole("option", { name: username, exact: true }),
+    ).toHaveCount(1);
+  };
+  await add("teacher", teacher);
+  await add("student", student);
+  await page
+    .getByLabel("Giáo viên", { exact: true })
+    .selectOption({ label: teacher });
+  await page
+    .getByLabel("Học sinh", { exact: true })
+    .selectOption({ label: student });
+  await page.getByRole("button", { name: "Tạo link lớp" }).click();
+  const teacherLink = page.getByRole("textbox", {
+    name: "Link giáo viên cho " + teacher,
+  });
+  const studentLink = page.getByRole("textbox", {
+    name: "Link học sinh cho " + student,
+  });
+  const paths = [
+    await teacherLink.inputValue(),
+    await studentLink.inputValue(),
+  ];
+  expect(paths.every((path) => /\/room#[0-9a-f]{64}$/i.test(path))).toBe(true);
+  expect(paths[0] !== paths[1]).toBe(true);
+  await page.reload();
+  expect((await teacherLink.inputValue()) === paths[0]).toBe(true);
+  expect((await studentLink.inputValue()) === paths[1]).toBe(true);
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Đăng nhập quản trị" }),
+  ).toBeVisible();
+  expect((await page.request.get("/api/v1/workspaces")).status()).toBe(401);
+});
 
 async function seat(
   browser: Browser,
@@ -176,9 +268,7 @@ test("both roles transmit real WebRTC video in turn while audio keeps flowing", 
     await teacher.page
       .getByRole("button", { name: "Chia sẻ màn hình" })
       .click();
-    await expect(
-      student.page.getByText("Giáo viên Mẫu đang chia sẻ"),
-    ).toBeVisible();
+    await expect(student.page.getByText("teacher1 đang chia sẻ")).toBeVisible();
     await expect(
       student.page.getByRole("button", { name: "Chia sẻ màn hình" }),
     ).toBeDisabled();
@@ -301,9 +391,9 @@ test("cancel and reconnect return the screen slot to both roles", async ({
     await teacher.page.evaluate(() =>
       (window as FixtureWindow).testCloseSocket!(),
     );
-    await expect(
-      student.page.getByText("Giáo viên Mẫu đang chia sẻ"),
-    ).toHaveCount(0);
+    await expect(student.page.getByText("teacher1 đang chia sẻ")).toHaveCount(
+      0,
+    );
     await connected(teacher, student);
     for (const { page } of [teacher, student]) {
       expect(

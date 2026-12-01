@@ -1,19 +1,24 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.DataProtection;
 using MySqlConnector;
 
 internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName);
-internal sealed record WorkspaceLinks(string WorkspaceId, string StudentId, string TeacherToken, string StudentToken);
+internal sealed record WorkspaceLinks(string WorkspaceId, string TeacherToken, string StudentToken);
+internal sealed record WorkspaceMapping(string WorkspaceId, string TeacherName, string? TeacherUsername,
+    string StudentName, string? StudentUsername, DateTime CreatedAt, string? TeacherPath, string? StudentPath);
+internal sealed record WorkspacePage(IReadOnlyList<WorkspaceMapping> Rows, bool HasMore);
 
-internal sealed class ClassroomStore(IConfiguration configuration)
+internal sealed class ClassroomStore(IConfiguration configuration, IDataProtectionProvider protection)
 {
     private readonly string? connectionString = configuration.GetConnectionString("LearningDb");
+    private readonly IDataProtector invites = protection.CreateProtector("ILW.Workspace.Invite.v1");
 
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(connectionString)) return false;
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT workspace_id FROM workspaces LIMIT 1";
+        command.CommandText = "SELECT w.teacher_invite_protected FROM workspaces w LEFT JOIN accounts a ON a.account_id = w.teacher_account_id LIMIT 1";
         await command.ExecuteScalarAsync(cancellationToken);
         return true;
     }
@@ -21,28 +26,61 @@ internal sealed class ClassroomStore(IConfiguration configuration)
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream("001_classroom.sql")!;
-        using var reader = new StreamReader(stream);
-        await ExecuteAsync(connection, null, await reader.ReadToEndAsync(cancellationToken), cancellationToken);
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql" })
+        {
+            await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
+            using var reader = new StreamReader(stream);
+            await ExecuteAsync(connection, null, await reader.ReadToEndAsync(cancellationToken), cancellationToken);
+        }
     }
 
-    public async Task<WorkspaceLinks> CreateAsync(string teacherName, string studentName, CancellationToken cancellationToken)
+    public async Task<WorkspaceLinks?> CreateAsync(Guid teacherId, Guid studentId, CancellationToken cancellationToken)
     {
         var workspace = Guid.NewGuid().ToString();
-        var student = Guid.NewGuid().ToString();
         var teacherToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var studentToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         await using var connection = await OpenAsync(cancellationToken);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await ExecuteAsync(connection, transaction, "INSERT INTO students VALUES (@student, @name)",
-            cancellationToken, ("@student", student), ("@name", studentName));
-        await ExecuteAsync(connection, transaction, """
-            INSERT INTO workspaces (workspace_id, student_id, teacher_name, teacher_capability, student_capability, created_at)
-            VALUES (@workspace, @student, @teacherName, @teacher, @studentToken, UTC_TIMESTAMP(6))
-            """, cancellationToken, ("@workspace", workspace), ("@student", student), ("@teacherName", teacherName),
-            ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)));
-        await transaction.CommitAsync(cancellationToken);
-        return new(workspace, student, teacherToken, studentToken);
+        var inserted = await ExecuteAsync(connection, null, """
+            INSERT INTO workspaces
+                (workspace_id, student_id, teacher_name, teacher_account_id, teacher_capability, student_capability,
+                 teacher_invite_protected, student_invite_protected, created_at)
+            SELECT @workspace, s.student_id, t.display_name, t.account_id, @teacher, @studentToken,
+                   @teacherProtected, @studentProtected, UTC_TIMESTAMP(6)
+            FROM accounts t JOIN accounts s ON s.account_id = @studentId AND s.role = 'student'
+            WHERE t.account_id = @teacherId AND t.role = 'teacher'
+            """, cancellationToken, ("@workspace", workspace), ("@studentId", studentId.ToString("D")), ("@teacherId", teacherId.ToString("D")),
+            ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)),
+            ("@teacherProtected", invites.CreateProtector(workspace, "teacher").Protect(teacherToken)),
+            ("@studentProtected", invites.CreateProtector(workspace, "student").Protect(studentToken)));
+        return inserted == 1 ? new(workspace, teacherToken, studentToken) : null;
+    }
+
+    public async Task<WorkspacePage> ListWorkspacesAsync(int page, CancellationToken cancellationToken)
+    {
+        const int pageSize = 25;
+        await using var connection = await OpenAsync(cancellationToken);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT w.workspace_id, w.teacher_name, t.username, s.display_name, a.username, w.created_at,
+                   w.teacher_invite_protected, w.student_invite_protected
+            FROM workspaces w
+            JOIN students s ON s.student_id = w.student_id
+            LEFT JOIN accounts t ON t.account_id = w.teacher_account_id
+            LEFT JOIN accounts a ON a.student_id = w.student_id
+            ORDER BY w.created_at DESC, w.workspace_id DESC LIMIT @limit OFFSET @offset
+            """;
+        command.Parameters.AddWithValue("@limit", pageSize + 1);
+        command.Parameters.AddWithValue("@offset", (long)(page - 1) * pageSize);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var rows = new List<WorkspaceMapping>();
+        while (rows.Count < pageSize && await reader.ReadAsync(cancellationToken))
+        {
+            var workspace = reader.GetGuid(0).ToString("D");
+            rows.Add(new(workspace, reader.GetString(1), ReadOptional(reader, 2), reader.GetString(3),
+                ReadOptional(reader, 4), DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc),
+                InvitePath(workspace, "teacher", ReadOptional(reader, 6)), InvitePath(workspace, "student", ReadOptional(reader, 7))));
+        }
+        return new(rows, rows.Count == pageSize && await reader.ReadAsync(cancellationToken));
     }
 
     public async Task<Membership?> FindAsync(string token, CancellationToken cancellationToken)
@@ -117,7 +155,7 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private async Task<MySqlConnection> OpenAsync(CancellationToken cancellationToken)
+    internal async Task<MySqlConnection> OpenAsync(CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(connectionString)) throw new InvalidOperationException("LearningDb is not configured.");
         var connection = new MySqlConnection(connectionString);
@@ -135,13 +173,23 @@ internal sealed class ClassroomStore(IConfiguration configuration)
 
     private static byte[] Digest(string token) => SHA256.HashData(Convert.FromHexString(token));
 
-    private static async Task ExecuteAsync(MySqlConnection connection, MySqlTransaction? transaction, string sql,
+    private string? InvitePath(string workspace, string role, string? protectedToken)
+    {
+        if (protectedToken is null) return null;
+        try { return $"/room#{invites.CreateProtector(workspace, role).Unprotect(protectedToken)}"; }
+        catch (CryptographicException) { return null; }
+    }
+
+    private static string? ReadOptional(MySqlDataReader reader, int index) =>
+        reader.IsDBNull(index) ? null : reader.GetString(index);
+
+    internal static async Task<int> ExecuteAsync(MySqlConnection connection, MySqlTransaction? transaction, string sql,
         CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
         foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

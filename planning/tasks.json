@@ -143,6 +143,35 @@
       ]
     },
     {
+      "id": "ILW-016",
+      "title": "Admin login, passwordless participant profiles and saved classroom links",
+      "gate": "G1",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-006"
+      ],
+      "requirements": [
+        "FR-01",
+        "FR-14"
+      ],
+      "outputs": [
+        "deploy/migrations/002_accounts.sql",
+        "src/server/ILW.Api",
+        "src/client/src/features/admin",
+        "src/client/tests/e2e",
+        "reports/002-admin-local.md"
+      ],
+      "acceptance": [
+        "Development-only startup inserts the configured admin and missing demo profiles without resetting existing data; only the admin has a password hash",
+        "Admin can create teacher and student profiles, create both invitation links for a selected pair, and retrieve the links from the classroom list",
+        "Admin routes require an authenticated admin session; participant links still admit the corresponding seat without login and legacy links still work"
+      ],
+      "verification": [
+        "Disposable MariaDB fresh migration and repeated startup; admin UI E2E, access control, stored link recovery and existing classroom E2E"
+      ]
+    },
+    {
       "id": "ILW-002",
       "title": "Versioned lesson package and synthetic fixtures",
       "gate": "G2",
@@ -351,7 +380,8 @@
       "dependsOn": [
         "ILW-008",
         "ILW-011",
-        "ILW-015"
+        "ILW-015",
+        "ILW-016"
       ],
       "requirements": [
         "FR-01",
@@ -364,7 +394,8 @@
         "FR-08",
         "FR-09",
         "FR-10",
-        "FR-13"
+        "FR-13",
+        "FR-14"
       ],
       "outputs": [
         "tests",

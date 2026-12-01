@@ -8,7 +8,7 @@
 
 ## Workflows
 
-In the first release, the owner provisions the two role links without assigning a book. The shared-screen area is the main stage. Either role can use the Chrome picker and start sharing when the other role has stopped. Show the current sharer to both participants, allow the sharer to stop in Chrome or in the app, and restore the sharer's camera if it was enabled and conditions allow. Microphone controls stay available during sharing. If capture is canceled or the peer leaves, return the stage to its ready/waiting view. The PDF workbench is introduced by the following workflows.
+In the first release, the admin signs in, selects a teacher and student, and provisions two role links without assigning a book. The admin can add profiles and copy links from the classroom list. Participants enter by their own links. The shared-screen area is the main stage. Either role can use the Chrome picker and start sharing when the other role has stopped. Show the current sharer to both participants, allow the sharer to stop in Chrome or in the app, and restore the sharer's camera if it was enabled and conditions allow. Microphone controls stay available during sharing. If capture is canceled or the peer leaves, return the stage to its ready/waiting view. The PDF workbench is introduced by the following workflows.
 
 1. Teacher opens prepared lesson and creates/reopens workspace; gets separate high-entropy teacher/student capability links; both join respective seat; device preview with explicit Join. No account setup.
 2. Page opens quickly; data hydrates for the correct content version. Show loading/error retry if fetch or cached asset fails. Never blank an existing usable page while prefetching.

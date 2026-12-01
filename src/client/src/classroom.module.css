@@ -68,22 +68,16 @@
   margin-block: 0.65rem 1.25rem;
   color: #425571;
 }
-.panel form,
-.links {
+.panel form {
   display: grid;
   gap: 0.9rem;
+  margin-top: 1.25rem;
 }
 .panel label {
   font-weight: 600;
 }
 .panel input {
   margin-top: 0.25rem;
-}
-.links {
-  margin-top: 1.25rem;
-}
-.links button {
-  margin-top: 0.35rem;
 }
 .primary {
   background: #3445a5;
