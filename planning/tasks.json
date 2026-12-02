@@ -520,6 +520,9 @@
       ],
       "verification": [
         "Two-context e2e offline/reload/gap/duplicate; simultaneous draw; committed state after restart; latency evidence"
+      ],
+      "evidence": [
+        "reports/012-live-learning.md"
       ]
     },
     {
