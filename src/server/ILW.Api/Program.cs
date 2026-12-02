@@ -1,11 +1,22 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using MySqlConnector;
 
+if (args is ["migrate-db"] or ["create-admin", _])
+    return await Maintenance.RunAsync(args);
+
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
+    var keys = builder.Services.AddDataProtection()
+        .SetApplicationName("ILW.English.Mathbook")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+    if (OperatingSystem.IsWindows()) keys.ProtectKeysWithDpapi(protectToLocalMachine: true);
+}
 builder.Services.AddSingleton<ClassroomStore>();
 builder.Services.AddSingleton<ChatStore>();
 builder.Services.AddSingleton<LessonStore>();
@@ -115,3 +126,4 @@ app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 app.MapFallbackToFile("index.html");
 await app.RunAsync();
+return 0;
