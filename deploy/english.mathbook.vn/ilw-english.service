@@ -1,0 +1,20 @@
+[Unit]
+Description=Interactive Online Classroom - english.mathbook.vn
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ilw-english
+Group=ilw-english
+StateDirectory=ilw-english
+Environment=HOME=/var/lib/ilw-english
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=DOTNET_ENVIRONMENT=Production
+EnvironmentFile=/etc/ilw-english/classroom.env
+WorkingDirectory=/opt/ilw-english
+ExecStart=/usr/bin/dotnet /opt/ilw-english/current/ILW.Api.dll --contentRoot=/opt/ilw-english/current --urls=http://127.0.0.1:5078
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

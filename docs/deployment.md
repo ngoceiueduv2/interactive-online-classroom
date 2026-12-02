@@ -1,5 +1,7 @@
 # Deployment and repository operations
 
+For the Linux pilot, see the [english.mathbook.vn deployment runbook](../deploy/english.mathbook.vn/README.md). The release script packages Vite assets, the ASP.NET Core API and the sample lesson together.
+
 ## ILW-001 compatibility gate (report before app configuration)
 Inspect, without changing production: actual OS/host topology, ASP.NET Core target/runtime and existing app integration, reverse proxy, domain/path base, certificate and WebSocket forwarding/timeouts, MariaDB server version, privileges/schema/backups, available UDP/public addresses, outbound limits and disk. If unknown/unavailable, implement against disposable local test configuration and mark deployment blocked. Do not infer server facts from previous chats. .NET 10 LTS is new-code baseline; if existing app cannot target it, design a side-by-side ASP.NET Core application on same host or explicit compatible approach; owner authorizes upgrade. Node 24 LTS for tooling; pin exact patch and package manager. No production migration or configuration changes without approval.
 

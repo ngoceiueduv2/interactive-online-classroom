@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using MySqlConnector;
 
+if (args is ["migrate-db"] or ["create-admin", _])
+    return await Maintenance.RunAsync(args);
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<ClassroomStore>();
 builder.Services.AddSingleton<ChatStore>();
@@ -115,3 +118,4 @@ app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 app.MapFallbackToFile("index.html");
 await app.RunAsync();
+return 0;

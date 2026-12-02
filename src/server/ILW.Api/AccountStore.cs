@@ -75,23 +75,26 @@ internal sealed class AccountStore(ClassroomStore database, IPasswordHasher<stri
             throw new InvalidOperationException("The seed admin username overlaps a participant username.");
 
         foreach (var (username, role, password) in fixtures)
+            await EnsureAccountAsync(username, role, password, cancellationToken);
+    }
+
+    public async Task EnsureAccountAsync(string username, string role, string? password, CancellationToken cancellationToken)
+    {
+        var existing = await FindAsync(username, cancellationToken);
+        if (existing is null)
         {
-            var existing = await FindAsync(username, cancellationToken);
-            if (existing is null)
+            try
             {
-                try
-                {
-                    await CreateAsync(username, username, role, password, cancellationToken);
-                    continue;
-                }
-                catch (MySqlException error) when (error.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
-                {
-                    existing = await FindAsync(username, cancellationToken);
-                }
+                await CreateAsync(username, username, role, password, cancellationToken);
+                return;
             }
-            if (existing?.Account.Role != role)
-                throw new InvalidOperationException("A seed username is already assigned to a different account role.");
+            catch (MySqlException error) when (error.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            {
+                existing = await FindAsync(username, cancellationToken);
+            }
         }
+        if (existing?.Account.Role != role)
+            throw new InvalidOperationException("The username is already assigned to a different account role.");
     }
 
     private async Task<(Account Account, string? Hash)?> FindAsync(string username, CancellationToken cancellationToken)
