@@ -1,0 +1,63 @@
+.discussion {
+  flex: 0 0 clamp(12.8rem, 31%, 17rem);
+  min-width: 0;
+  overflow: auto;
+  padding: 0.55rem;
+  border-inline-start: 1px solid #d7e1ee;
+  background: white;
+  font-size: 0.8rem;
+}
+.discussion h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1em;
+}
+.discussion :is(p, ul) {
+  margin: 0.25rem 0;
+}
+.discussion section {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #d7e1ee;
+}
+.discussion :is(form, label) {
+  display: grid;
+  gap: 0.25rem;
+}
+.discussion :is(button, select, textarea) {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #bdc9d8;
+  border-radius: 0.33rem;
+  background: white;
+  padding: 0.25rem 0.38rem;
+  min-width: 0;
+}
+.discussion textarea {
+  resize: vertical;
+}
+.discussion button {
+  justify-self: start;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.notes {
+  list-style: none;
+  padding: 0;
+}
+.notes li {
+  padding: 0.33rem;
+  background: #f0f4fb;
+  border-radius: 0.33rem;
+  margin-bottom: 0.3rem;
+}
+.notes :is(small, p) {
+  overflow-wrap: anywhere;
+}
+.notes p,
+.comment {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

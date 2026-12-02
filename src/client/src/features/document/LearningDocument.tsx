@@ -18,6 +18,7 @@ import {
 import type { LearningWorkspace } from "./LearningWorkspace";
 import type { LiveStudy } from "./LiveStudy";
 import { AnswerField, placement } from "./AnswerFields";
+import { LessonDiscussion } from "./LessonDiscussion";
 import {
   VectorLayer,
   lineStyle,
@@ -84,9 +85,14 @@ type Props = {
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (page: string) => void;
-  onFocus?: (page: string, question: string | null) => void;
+  onFocus?: (
+    page: string,
+    question: string | null,
+    independent?: boolean,
+  ) => void;
   question?: string | null;
   onShown: (page: string) => void;
+  onManifest?: (manifest: Manifest) => void;
   onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
@@ -105,6 +111,7 @@ export default function LearningDocument(props: Props) {
     onFocus,
     question,
     onShown,
+    onManifest,
     onComposition,
     extra,
   } = props;
@@ -113,6 +120,7 @@ export default function LearningDocument(props: Props) {
   const [tool, setTool] = useState<Tool>("select");
   const [undo, setUndo] = useState<History[]>([]);
   const [redo, setRedo] = useState<History[]>([]);
+  const [discussion, setDiscussion] = useState(false);
   const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
   const retry = page.drafts.some((draft) => draft.issue === "retry");
   const queued = page.drafts.length > 0;
@@ -169,6 +177,7 @@ export default function LearningDocument(props: Props) {
       canPrefetch={canPrefetch}
       pageId={pageId}
       onPage={onPage}
+      onManifest={onManifest}
       onComposition={onComposition}
       onCursor={(pageId, point) => live.cursor(pageId, point)}
       tools={(manifest) => (
@@ -251,6 +260,14 @@ export default function LearningDocument(props: Props) {
             ))}
           </div>
           {extra?.(manifest)}
+          <button
+            type="button"
+            aria-expanded={discussion}
+            aria-controls={discussion ? "lesson-discussion" : undefined}
+            onClick={() => setDiscussion((open) => !open)}
+          >
+            {language === "vi" ? "Ghi chú và nhận xét" : "Notes and feedback"}
+          </button>
         </>
       )}
       overlay={(frame) => (
@@ -269,6 +286,22 @@ export default function LearningDocument(props: Props) {
           onShown={onShown}
         />
       )}
+      panel={(frame) =>
+        discussion && (
+          <LessonDiscussion
+            key={frame.metadata.pageId}
+            metadata={frame.metadata}
+            question={question}
+            role={role}
+            language={language}
+            workspace={workspace}
+            state={page}
+            focus={(questionId) =>
+              onFocus?.(frame.metadata.pageId, questionId, true)
+            }
+          />
+        )
+      }
     />
   );
 }

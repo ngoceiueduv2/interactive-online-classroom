@@ -42,9 +42,11 @@ type Props = {
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (id: string) => void;
+  onManifest?: (manifest: Manifest) => void;
   onComposition?: (active: boolean) => void;
   onCursor?: (page: string, point: Point) => void;
   overlay?: (frame: Frame) => ReactNode;
+  panel?: (frame: Frame) => ReactNode;
   tools?: (manifest: Manifest) => ReactNode;
 };
 
@@ -55,9 +57,11 @@ export default function LessonReader({
   canPrefetch,
   pageId,
   onPage,
+  onManifest,
   onComposition,
   onCursor,
   overlay,
+  panel,
   tools,
 }: Props) {
   const text = words[language];
@@ -78,6 +82,10 @@ export default function LessonReader({
     ) ?? -1;
   const index = position < 0 ? local : position;
   const { id, version, title, manifestPath } = lesson;
+
+  useEffect(() => {
+    if (manifest) onManifest?.(manifest);
+  }, [manifest, onManifest]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -160,7 +168,14 @@ export default function LessonReader({
   }
 
   return (
-    <div className={styles.reader} hidden={!active} aria-label={text.file}>
+    <div
+      className={styles.reader}
+      hidden={!active}
+      aria-label={text.file}
+      onCompositionStartCapture={() => onComposition?.(true)}
+      onCompositionEndCapture={() => onComposition?.(false)}
+      onBlurCapture={() => onComposition?.(false)}
+    >
       <div className={styles.controls}>
         <strong title={lesson.title}>{lesson.title}</strong>
         <div className={styles.navigation}>
@@ -205,51 +220,52 @@ export default function LessonReader({
         </div>
         {manifest && tools?.(manifest)}
       </div>
-      <div className={styles.scroll} ref={scroller}>
-        {frame && (
-          <div
-            className={styles.paper}
-            style={{ width: frame.width, height: frame.height }}
-            data-pdf-page={frame.metadata.pageId}
-            onCompositionStartCapture={() => onComposition?.(true)}
-            onCompositionEndCapture={() => onComposition?.(false)}
-            onBlurCapture={() => onComposition?.(false)}
-            onPointerMove={(event) => {
-              if (!onCursor) return;
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const unit = (value: number) =>
-                Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
-              onCursor(frame.metadata.pageId, {
-                x: unit((event.clientX - bounds.left) / bounds.width),
-                y: unit((event.clientY - bounds.top) / bounds.height),
-              });
-            }}
-          >
-            <div className={styles.canvas} ref={slot} />
-            {overlay?.(frame)}
-          </div>
-        )}
-        {failed ? (
-          <div className={styles.feedback} role="alert">
-            {text.failed}{" "}
-            <button
-              type="button"
-              onClick={() => {
-                if (failed === "manifest") retryManifest((value) => value + 1);
-                else retryPage((value) => value + 1);
-                setFailed(undefined);
+      <div className={styles.content}>
+        <div className={styles.scroll} ref={scroller}>
+          {frame && (
+            <div
+              className={styles.paper}
+              style={{ width: frame.width, height: frame.height }}
+              data-pdf-page={frame.metadata.pageId}
+              onPointerMove={(event) => {
+                if (!onCursor) return;
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const unit = (value: number) =>
+                  Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+                onCursor(frame.metadata.pageId, {
+                  x: unit((event.clientX - bounds.left) / bounds.width),
+                  y: unit((event.clientY - bounds.top) / bounds.height),
+                });
               }}
             >
-              {text.retry}
-            </button>
-          </div>
-        ) : (
-          (!frame || frame.index !== index) && (
-            <div className={styles.feedback} role="status">
-              {text.loading}
+              <div className={styles.canvas} ref={slot} />
+              {overlay?.(frame)}
             </div>
-          )
-        )}
+          )}
+          {failed ? (
+            <div className={styles.feedback} role="alert">
+              {text.failed}{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  if (failed === "manifest")
+                    retryManifest((value) => value + 1);
+                  else retryPage((value) => value + 1);
+                  setFailed(undefined);
+                }}
+              >
+                {text.retry}
+              </button>
+            </div>
+          ) : (
+            (!frame || frame.index !== index) && (
+              <div className={styles.feedback} role="status">
+                {text.loading}
+              </div>
+            )
+          )}
+        </div>
+        {active && frame && panel?.(frame)}
       </div>
     </div>
   );

@@ -39,7 +39,12 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
         catch (MySqlException) { throw new HubException("Chat is unavailable."); }
     }
 
-    public async Task<ChatMessage> SendChat(Guid id, string? text)
+    public Task<ChatMessage> SendChat(Guid id, string? text) => SendChatCore(id, text, null);
+
+    public Task<ChatMessage> SendAnchoredChat(Guid id, string? text, ChatAnchor anchor) =>
+        SendChatCore(id, text, anchor ?? throw new HubException("Invalid chat location."));
+
+    private async Task<ChatMessage> SendChatCore(Guid id, string? text, ChatAnchor? anchor)
     {
         var body = text?.Trim();
         if (id == Guid.Empty || body is not { Length: >= 1 and <= 500 } ||
@@ -47,9 +52,15 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
             body.Any(c => char.IsControl(c) && c is not ('\n' or '\t')))
             throw new HubException("Invalid chat message.");
         var member = await rooms.GetMemberAsync(Context.ConnectionId, true, Context.ConnectionAborted);
+        if (anchor is not null)
+        {
+            var document = await StudyPageAsync(member, anchor.PageId);
+            if (anchor.QuestionId is not null && !HasQuestion(document, anchor.PageId, anchor.QuestionId))
+                throw new HubException("Invalid chat location.");
+        }
         try
         {
-            var message = await chat.SendAsync(member, id, body, Context.ConnectionAborted);
+            var message = await chat.SendAsync(member, id, body, anchor, Context.ConnectionAborted);
             await rooms.BroadcastAsync(member.WorkspaceId, "ChatMessage", message);
             return message;
         }
@@ -80,7 +91,7 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
     public async Task SetStudyPlace(string page, string? question)
     {
         var (member, document) = await StudyPageAsync(page);
-        if (question is not null && (member.Role != "teacher" || !document.Fields.Values.Any(field => field.PageId == page && field.QuestionId == question)))
+        if (question is not null && (member.Role != "teacher" || !HasQuestion(document, page, question)))
             throw new HubException("Invalid question focus.");
         await rooms.SetStudyPlaceAsync(Context.ConnectionId, page, question, Context.ConnectionAborted);
     }
@@ -110,18 +121,26 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
 
     private async Task<(RoomMember Member, LessonIndex Document)> StudyPageAsync(string page)
     {
-        if (!LessonContent.ValidId(page)) throw new HubException("Invalid lesson page.");
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        return (member, await StudyPageAsync(member, page));
+    }
+
+    private async Task<LessonIndex> StudyPageAsync(RoomMember member, string page)
+    {
+        if (!LessonContent.ValidId(page)) throw new HubException("Invalid lesson page.");
         if (member.Document is null) throw new HubException("No lesson is assigned to this class.");
         try
         {
             var document = await catalog.ReadAsync(member.Document.Id, member.Document.Version, Context.ConnectionAborted);
             if (document is null || !document.Pages.Contains(page, StringComparer.Ordinal))
                 throw new HubException("Invalid lesson page.");
-            return (member, document);
+            return document;
         }
         catch (IOException) { throw new HubException("Lesson content is unavailable."); }
     }
+
+    private static bool HasQuestion(LessonIndex document, string page, string question) =>
+        LessonContent.ValidId(question) && document.Fields.Values.Any(field => field.PageId == page && field.QuestionId == question);
 
     private static bool ValidPoint(JsonElement point) => point.ValueKind == JsonValueKind.Object &&
         Unit(point, "x") && Unit(point, "y");

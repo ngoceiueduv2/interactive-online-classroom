@@ -31,7 +31,7 @@ The browser prompts for a tab, window or screen from a user gesture. After captu
 
 ### First classroom chat
 
-`Join` includes the workspace ID. `ChatHistory(beforeOrdinal)` returns up to 50 messages from the joined workspace and a flag for older history. `SendChat(messageId, body)` derives role, workspace and session from server admission. The hub accepts trimmed plain text up to 500 UTF-16 code units. It commits one row per workspace/message ID before broadcasting `ChatMessage(workspaceId, message)` and returning its ACK. A retry with the same ID, body and role returns the existing message. PDF anchors use the later learning workflow.
+`Join` includes the workspace ID. `ChatHistory(beforeOrdinal)` returns up to 50 messages from the joined workspace and a flag for older history. `SendChat(messageId, body)` derives role, workspace and session from server admission. `SendAnchoredChat(messageId, body, { pageId, questionId })` additionally validates the visible page and optional question against the workspace's immutable lesson assignment. The hub accepts trimmed plain text up to 500 UTF-16 code units. It commits one row per workspace/message ID before broadcasting `ChatMessage(workspaceId, message)` and returning its ACK. A retry with the same ID, body, role and anchor returns the existing message. History includes the optional anchor for both seats and the administrator.
 
 ### Learning objects
 

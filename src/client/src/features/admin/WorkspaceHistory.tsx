@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChatMessage } from "../chat/ChatThread";
 import styles from "./admin.module.css";
 
 type Workspace = {
@@ -17,13 +18,7 @@ type LessonPage = {
   hasMore: boolean;
 };
 type ChatPage = {
-  messages: {
-    id: string;
-    ordinal: number;
-    role: "teacher" | "student";
-    body: string;
-    createdAt: string;
-  }[];
+  messages: ChatMessage[];
   hasOlder: boolean;
 };
 const dateTime = new Intl.DateTimeFormat("vi-VN", {
@@ -247,6 +242,14 @@ function Messages({
             </time>
           </div>
           <p>{message.body}</p>
+          {message.anchor && (
+            <small>
+              PDF · {message.anchor.pageId}
+              {message.anchor.questionId
+                ? " · " + message.anchor.questionId
+                : ""}
+            </small>
+          )}
         </li>
       ))}
     </ul>

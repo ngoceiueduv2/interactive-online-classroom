@@ -21,7 +21,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.link_enabled, w.state_revision
+            SELECT w.link_enabled, w.state_revision, m.anchor_page
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
@@ -36,7 +36,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql", "006_learning_state.sql" })
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql", "006_learning_state.sql", "007_chat_anchors.sql" })
         {
             await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);

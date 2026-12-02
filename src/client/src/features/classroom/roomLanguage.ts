@@ -60,6 +60,8 @@ export const roomText = {
       title: "Trò chuyện",
       messages: "Tin nhắn lớp học",
       input: "Nhập tin nhắn",
+      openPage: (page?: number) =>
+        page ? `Mở trang ${page}` : "Mở trang đính kèm",
       send: "Gửi",
       empty: "Chưa có tin nhắn.",
       loading: "Đang tải tin nhắn…",
@@ -160,6 +162,8 @@ export const roomText = {
       title: "Chat",
       messages: "Classroom messages",
       input: "Write a message",
+      openPage: (page?: number) =>
+        page ? `Open page ${page}` : "Open linked page",
       send: "Send",
       empty: "No messages yet.",
       loading: "Loading messages…",

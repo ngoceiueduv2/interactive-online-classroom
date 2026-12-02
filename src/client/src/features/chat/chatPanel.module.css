@@ -89,3 +89,13 @@
   border-color: #3445a5;
   font-size: 0.75rem;
 }
+.anchor {
+  margin-inline-start: 0.45rem;
+  padding: 0.05rem 0.32rem;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8em;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

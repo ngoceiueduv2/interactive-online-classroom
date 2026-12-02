@@ -6,7 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
-import type { ChatThread } from "./ChatThread";
+import type { ChatAnchor, ChatThread } from "./ChatThread";
 import styles from "./chatPanel.module.css";
 
 export function ChatPanel({
@@ -14,11 +14,17 @@ export function ChatPanel({
   role,
   other,
   text,
+  anchor,
+  pageNumber,
+  openAnchor,
 }: {
   thread: ChatThread;
   role: "teacher" | "student";
   other: string;
   text: RoomWords;
+  anchor?: ChatAnchor;
+  pageNumber: (pageId: string) => number | undefined;
+  openAnchor: (anchor: ChatAnchor) => void;
 }) {
   const state = useSyncExternalStore(thread.subscribe, thread.snapshot);
   const [draft, setDraft] = useState("");
@@ -42,7 +48,7 @@ export function ChatPanel({
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (thread.send(draft)) setDraft("");
+    if (thread.send(draft, anchor)) setDraft("");
   }
 
   function loadOlder() {
@@ -97,6 +103,15 @@ export function ChatPanel({
                   <span className={styles.author}>{other}</span>
                 )}
               <span>{message.body}</span>
+              {message.anchor && (
+                <button
+                  className={styles.anchor}
+                  type="button"
+                  onClick={() => message.anchor && openAnchor(message.anchor)}
+                >
+                  {words.openPage(pageNumber(message.anchor.pageId))}
+                </button>
+              )}
             </p>
           </article>
         ))}

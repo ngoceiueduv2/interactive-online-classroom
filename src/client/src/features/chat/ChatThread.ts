@@ -1,7 +1,8 @@
 import type { HubConnection } from "@microsoft/signalr";
 
 type Role = "teacher" | "student";
-type Pending = { id: string; body: string };
+export type ChatAnchor = { pageId: string; questionId: string | null };
+type Pending = { id: string; body: string; anchor?: ChatAnchor | null };
 export type ChatMessage = Pending & {
   ordinal: number;
   role: Role;
@@ -97,11 +98,11 @@ export class ChatThread {
     }
   }
 
-  send(body: string) {
+  send(body: string, anchor?: ChatAnchor) {
     body = body.trim();
     if (!body || body.length > 500 || !this.view.online || this.view.pending)
       return false;
-    const pending = { id: crypto.randomUUID(), body };
+    const pending = { id: crypto.randomUUID(), body, anchor };
     this.storePending(pending);
     this.update({ pending });
     void this.retry();
@@ -115,9 +116,10 @@ export class ChatThread {
     this.update({ sending: true, sendError: false });
     try {
       const sent = await this.hub.invoke<ChatMessage>(
-        "SendChat",
+        pending.anchor ? "SendAnchoredChat" : "SendChat",
         pending.id,
         pending.body,
+        ...(pending.anchor ? [pending.anchor] : []),
       );
       if (epoch === this.epoch) this.merge([sent]);
     } catch {
@@ -134,8 +136,13 @@ export class ChatThread {
     );
     for (const message of messages) byId.set(message.id, message);
     const pending = this.view.pending;
+    const message = pending && byId.get(pending.id);
     const committed =
-      pending && byId.get(pending.id)?.role === this.scope?.role;
+      message &&
+      message.role === this.scope?.role &&
+      message.body === pending?.body &&
+      message.anchor?.pageId === pending.anchor?.pageId &&
+      message.anchor?.questionId === pending.anchor?.questionId;
     if (committed) this.storePending();
     this.update({
       messages: [...byId.values()].sort((a, b) => a.ordinal - b.ordinal),
@@ -152,8 +159,19 @@ export class ChatThread {
       const stored = sessionStorage.getItem(this.pendingKey());
       if (!stored) return;
       const pending = JSON.parse(stored) as Partial<Pending>;
-      if (typeof pending.id === "string" && typeof pending.body === "string")
-        return { id: pending.id, body: pending.body };
+      if (typeof pending.id === "string" && typeof pending.body === "string") {
+        const anchor = pending.anchor;
+        return {
+          id: pending.id,
+          body: pending.body,
+          anchor:
+            typeof anchor?.pageId === "string" &&
+            (anchor.questionId === null ||
+              typeof anchor.questionId === "string")
+              ? anchor
+              : undefined,
+        };
+      }
     } catch {
       // A storage restriction or corrupt draft should not prevent joining the room.
     }

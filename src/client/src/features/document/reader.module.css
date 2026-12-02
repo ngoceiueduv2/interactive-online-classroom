@@ -47,7 +47,13 @@
   background: #e6eeff;
   border-color: #7994d4;
 }
+.content {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
 .scroll {
+  flex: 1;
   min-height: 0;
   min-width: 0;
   overflow: auto;

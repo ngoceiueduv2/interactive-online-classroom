@@ -321,7 +321,11 @@ async function seat(
             data.includes('"target":"ApplyLearningOperation"')
           )
             return;
-          if (typeof data === "string" && data.includes('"target":"SendChat"'))
+          if (
+            typeof data === "string" &&
+            (data.includes('"target":"SendChat"') ||
+              data.includes('"target":"SendAnchoredChat"'))
+          )
             sentChat = { socket: this, payload: data };
           super.send(data);
         }
@@ -1298,6 +1302,175 @@ test("follows teacher focus without interrupting IME and recovers an unacknowled
   }
 });
 
+test("restores chat locations locally and preserves shared notes and teacher feedback", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const selectPage = (side: Seat, index: number) =>
+    side.page
+      .getByRole("combobox", { name: "Trang PDF" })
+      .selectOption(String(index));
+  const paper = (side: Seat, index: number) =>
+    side.page.locator(`[data-pdf-page=p00${index}]`);
+  const answer = (side: Seat) =>
+    side.page.getByRole("textbox", { name: "Câu q1 · q1-solution" });
+  const chat = (side: Seat) =>
+    side.page.getByRole("log", { name: "Tin nhắn lớp học" });
+  const linkedPage = (side: Seat) =>
+    chat(side).getByRole("button", { name: "Mở trang 1" });
+  const conversation = (side: Seat) =>
+    side.page.getByRole("button", { name: "Ghi chú và nhận xét", exact: true });
+  const notes = (side: Seat) =>
+    side.page.getByRole("region", { name: "Ghi chú chung" });
+  const progress = (side: Seat) =>
+    side.page.getByRole("region", { name: "Tiến độ và nhận xét" });
+  const message = "Xem lại <b>câu này</b> nhé.";
+  const feedback = "Thử giải thích thêm bước cuối.";
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    await answer(teacher).focus();
+    await expect(
+      student.page.locator("[data-study-question=q1]"),
+    ).toBeVisible();
+    const composer = teacher.page.getByRole("textbox", {
+      name: "Nhập tin nhắn",
+    });
+    await composer.fill(message);
+    await composer.dispatchEvent("keydown", {
+      key: "Enter",
+      isComposing: true,
+    });
+    await expect(chat(student).getByText(message, { exact: true })).toHaveCount(
+      0,
+    );
+    await composer.press("Enter");
+    await expect(linkedPage(student)).toBeVisible();
+    await expect(
+      chat(student).getByText(message, { exact: true }),
+    ).toBeVisible();
+    await expect(chat(student).locator("b")).toHaveCount(0);
+    expect(
+      await teacher.page.evaluate(() =>
+        (window as FixtureWindow).testReplayChat!(),
+      ),
+    ).toBe(true);
+
+    await selectPage(teacher, 1);
+    await expect(paper(student, 2)).toBeVisible();
+    await teacher.page
+      .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
+      .click();
+    await seesColor(student.page, "red");
+    await linkedPage(student).click();
+    await expect(
+      student.page.locator("[data-study-question=q1]"),
+    ).toBeVisible();
+    const follow = student.page.getByRole("button", { name: "Theo giáo viên" });
+    await expect(follow).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      teacher.page.getByRole("button", { name: "Dừng chia sẻ", exact: true }),
+    ).toBeVisible();
+    await follow.click();
+    await expect(paper(student, 2)).toBeVisible();
+    await teacher.page
+      .getByRole("button", { name: "Dừng chia sẻ", exact: true })
+      .click();
+    await selectPage(teacher, 0);
+    await linkedPage(student).click();
+    await expect(
+      student.page.locator("[data-study-question=q1]"),
+    ).toBeVisible();
+    await Promise.all([
+      conversation(student).click(),
+      conversation(teacher).click(),
+    ]);
+    await expect(
+      progress(student).getByText("Chưa làm", { exact: true }),
+    ).toBeVisible();
+    await answer(student).fill("Kết quả là 42.");
+    await expect(answer(teacher)).toHaveValue("Kết quả là 42.");
+    await expect(
+      progress(student).getByText("Đang làm", { exact: true }),
+    ).toBeVisible();
+
+    const noteText = notes(student).getByRole("textbox", {
+      name: "Nội dung ghi chú",
+    });
+    await noteText.fill("Ghi chú tiếng Việt.");
+    await notes(student).getByRole("button", { name: "Thêm ghi chú" }).click();
+    await expect(notes(teacher).getByText("Ghi chú tiếng Việt.")).toBeVisible();
+    await expect(
+      notes(teacher).getByRole("button", { name: "Xóa ghi chú" }),
+    ).toHaveCount(0);
+    await notes(student).getByRole("button", { name: "Sửa ghi chú" }).click();
+    await noteText.fill("Ghi chú đã sửa.");
+    await notes(student).getByRole("button", { name: "Lưu ghi chú" }).click();
+    await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toBeVisible();
+
+    await progress(teacher)
+      .getByRole("combobox", { name: "Tiến độ" })
+      .selectOption("needs_revision");
+    await progress(teacher)
+      .getByRole("textbox", { name: "Nhận xét của giáo viên" })
+      .fill(feedback);
+    await progress(teacher)
+      .getByRole("button", { name: "Lưu nhận xét" })
+      .click();
+    await expect(
+      progress(student).getByText("Cần sửa", { exact: true }),
+    ).toBeVisible();
+    await expect(progress(student).getByText(feedback)).toBeVisible();
+    await expect(answer(student)).toHaveValue("Kết quả là 42.");
+
+    await Promise.all(
+      [teacher, student].map((side) =>
+        side.page
+          .getByRole("button", { name: "Rời phòng", exact: true })
+          .click(),
+      ),
+    );
+    await Promise.all([teacher.page.reload(), student.page.reload()]);
+    await Promise.all([join(teacher), join(student)]);
+    await expect(linkedPage(student)).toHaveCount(1);
+    await linkedPage(student).click();
+    await expect(
+      student.page.locator("[data-study-question=q1]"),
+    ).toBeVisible();
+    await Promise.all([
+      conversation(student).click(),
+      conversation(teacher).click(),
+    ]);
+    await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toBeVisible();
+    await expect(progress(student).getByText(feedback)).toBeVisible();
+    await expect(answer(student)).toHaveValue("Kết quả là 42.");
+    await notes(student).getByRole("button", { name: "Xóa ghi chú" }).click();
+    await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toHaveCount(0);
+
+    const history = await admin.get(
+      `/api/v1/workspaces/${links.workspaceId}/chat`,
+    );
+    expect(await history.json()).toMatchObject({
+      messages: [
+        { body: message, anchor: { pageId: "p001", questionId: "q1" } },
+      ],
+    });
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
 test("pins one lesson and persists separate, revisioned learning objects", async ({
   baseURL,
   request: anonymous,
@@ -1385,6 +1558,29 @@ test("pins one lesson and persists separate, revisioned learning objects", async
       joinHub(teacher, first.teacherPath),
       joinHub(student, first.studentPath),
     ]);
+    const chatId = crypto.randomUUID();
+    const anchor = { pageId: "p001", questionId: "q1" };
+    await expect(
+      student.invoke("SendAnchoredChat", chatId, "Câu hỏi", {
+        ...anchor,
+        pageId: "p002",
+      }),
+    ).rejects.toThrow(/Invalid chat location/);
+    const sent = await student.invoke(
+      "SendAnchoredChat",
+      chatId,
+      "Câu hỏi",
+      anchor,
+    );
+    expect(
+      await student.invoke("SendAnchoredChat", chatId, "Câu hỏi", anchor),
+    ).toEqual(sent);
+    await expect(
+      student.invoke("SendAnchoredChat", chatId, "Câu hỏi", {
+        ...anchor,
+        questionId: null,
+      }),
+    ).rejects.toThrow(/Invalid chat message ID/);
     const compose = (
       kind: string,
       payload: object,

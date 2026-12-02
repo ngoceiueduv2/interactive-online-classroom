@@ -530,7 +530,7 @@
       "title": "Chat anchors, shared notes and progress review",
       "gate": "G3",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-006",
         "ILW-007",
@@ -545,7 +545,7 @@
         "src/client notes-chat",
         "src/server notes/review/chat",
         "tests/e2e",
-        "reports/003-g3.md"
+        "reports/013-learning-conversation.md"
       ],
       "acceptance": [
         "Extend the G1 chat and add shared notes. Capture the sender\u2019s page and optional question on chat send when a PDF is open.",
@@ -555,6 +555,9 @@
       ],
       "verification": [
         "Two-context note/chat/progress tests, reload and next-day resume; synthetic demo"
+      ],
+      "evidence": [
+        "reports/013-learning-conversation.md"
       ]
     },
     {
