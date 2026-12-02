@@ -1,6 +1,6 @@
 # ILW-011 · Ghi cả bài học với ít thao tác hơn
 
-Nút **Ghi hình** có chữ ngay trên thanh điều khiển. Người ghi chọn thư mục lần đầu. Nếu Chrome vẫn cấp quyền ghi, những lần sau nút mở thẳng bước Allow cho tab lớp. Có thể đổi thư mục từ nút cạnh Record. Hướng dẫn trong thanh điều khiển nêu rõ quyền Allow và bước Tiếp tục nếu Chrome cần một thao tác nữa.
+Nút **Ghi hình** có chữ ngay trên thanh điều khiển. Người ghi chọn thư mục lần đầu. Nếu Chrome vẫn cấp quyền ghi, những lần sau nút mở thẳng bước Allow cho tab lớp. Có thể đổi thư mục từ nút cạnh Record. Hướng dẫn phía trên thanh điều khiển nêu rõ quyền Allow và bước Tiếp tục nếu Chrome cần một thao tác nữa.
 
 Bản ghi chứa nội dung đang hiển thị trong tab lớp, tiếng mic, tiếng đối phương và audio phát trong trình đọc PDF của người ghi. App tạo file theo từng lượt ghi, sau khi xác minh tab. Bên kia vẫn chỉ thấy trạng thái ghi.
 
