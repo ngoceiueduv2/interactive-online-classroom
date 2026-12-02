@@ -33,6 +33,7 @@ type RoomState = {
   studentOnline: boolean;
   shareOwner: Role | null;
   recordings?: RecordingActivity[];
+  independentRecording?: boolean;
   focus?: Place | null;
   studentPage?: string | null;
 };
@@ -518,7 +519,11 @@ export class Classroom {
     )
       return;
     this.update({ room: { ...current, state } });
-    this.recording.observe(current.role, state.recordings ?? []);
+    this.recording.observe(
+      current.role,
+      state.independentRecording === true,
+      state.recordings ?? [],
+    );
     if (!state.teacherOnline || !state.studentOnline) {
       if (
         this.peer?.epoch === state.mediaEpoch &&
