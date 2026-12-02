@@ -10,7 +10,7 @@ function useRecording(recorder: LocalRecorder) {
 }
 
 export function RecordButton({ recorder, text }: Props) {
-  const { phase, available } = useRecording(recorder);
+  const { phase, available, legacyServer } = useRecording(recorder);
   const words = text.recording;
   const active = phase === "recording";
   const busy =
@@ -25,7 +25,14 @@ export function RecordButton({ recorder, text }: Props) {
       type="button"
       className={styles.button}
       data-recording={active}
-      title={active ? words.live + " · " + label : label}
+      title={
+        legacyServer
+          ? words.legacyServer
+          : active
+            ? words.live + " · " + label
+            : label
+      }
+      aria-description={legacyServer ? words.legacyServer : undefined}
       aria-label={label}
       disabled={!active && (!available || busy)}
       onClick={() => (active ? recorder.stop() : void recorder.record())}

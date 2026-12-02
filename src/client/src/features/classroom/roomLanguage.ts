@@ -37,10 +37,13 @@ export const roomText = {
       pickTab: "Tiếp tục chọn tab lớp để ghi",
       saving: "Đang lưu bản ghi…",
       saved: "Đã lưu bản ghi trên máy.",
+      legacyServer:
+        "Máy chủ lớp đang chạy bản cũ. Cập nhật máy chủ để ghi hình.",
       peerRecording: (name: string) => name + " đang ghi hình",
       errors: {
-        request: "Mất kết nối lớp học. Chưa bắt đầu ghi hình.",
+        request: "Chưa báo được trạng thái ghi hình. Vui lòng thử lại.",
         file: "Không thể mở file ghi hình.",
+        fileBusy: "File đang được ghi. Hãy chọn một file khác.",
         tab: "Hãy chọn đúng tab lớp học đang mở.",
         capture: "Không thể bắt đầu ghi tab và âm thanh.",
         write:
@@ -131,10 +134,12 @@ export const roomText = {
       pickTab: "Continue to select the classroom tab",
       saving: "Saving recording…",
       saved: "Recording saved on this device.",
+      legacyServer: "This classroom server needs an update before recording.",
       peerRecording: (name: string) => name + " is recording",
       errors: {
-        request: "Classroom connection lost. Recording did not start.",
+        request: "Could not announce the recording. Please try again.",
         file: "Could not open the recording file.",
+        fileBusy: "This file is already being written. Choose another file.",
         tab: "Select the current classroom tab.",
         capture: "Could not capture the tab and audio.",
         write: "Could not save. Check free space and file permissions.",

@@ -2395,6 +2395,7 @@ type RecordingFixture = Window & {
   recordingFilePicks?: number;
   recordingTabPicks?: number;
   expireRecordingActivation?: boolean;
+  suggestedRecordingName?: string;
 };
 
 test("keeps recording notifications scoped to the seat that started them", async ({
@@ -2449,6 +2450,44 @@ test("keeps recording notifications scoped to the seat that started them", async
   }
 });
 
+test("keeps Record unavailable when the classroom server uses the old recording contract", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const context = await browser.newContext({ baseURL });
+  try {
+    await context.addInitScript(() => {
+      const parse = JSON.parse;
+      JSON.parse = (...args: Parameters<typeof parse>) => {
+        const message = parse(...args);
+        const state =
+          message?.target === "RoomChanged"
+            ? message.arguments?.[0]
+            : message?.result?.state;
+        if (state?.independentRecording === true)
+          delete state.independentRecording;
+        return message;
+      };
+    });
+    const page = await context.newPage();
+    await page.goto(links.teacherPath);
+    await join({ context, page });
+    const record = page.getByRole("button", {
+      name: "Ghi hình",
+      exact: true,
+    });
+    await expect(record).toBeDisabled();
+    await expect(record).toHaveAttribute(
+      "title",
+      /Máy chủ lớp đang chạy bản cũ/,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
 test("records a playable classroom tab from one control with both voices", async ({
   browser,
   baseURL,
@@ -2456,20 +2495,24 @@ test("records a playable classroom tab from one control with both voices", async
 }) => {
   const nativeCapture = process.env.ILW_NATIVE_CAPTURE === "1";
   const longSample = process.env.ILW_RECORDING_SAMPLE === "1";
-  test.setTimeout(longSample ? 150_000 : 60_000);
-  const native = nativeCapture
-    ? await chromium.launch({
-        channel: "chrome",
-        args: [
-          "--auto-select-tab-capture-source-by-title=ILW Record Test Source",
-          "--autoplay-policy=no-user-gesture-required",
-        ],
-      })
-    : undefined;
-  const running = native ?? browser;
+  test.setTimeout(longSample ? 165_000 : 75_000);
+  const titles = ["ILW Record Test Teacher", "ILW Record Test Student"];
   const links = await createRoom(request);
-  const teacher = await running.newContext({ baseURL });
-  const student = await running.newContext({ baseURL });
+  const native = nativeCapture
+    ? await Promise.all(
+        titles.map((title) =>
+          chromium.launch({
+            channel: "chrome",
+            args: [
+              "--auto-select-tab-capture-source-by-title=" + title,
+              "--autoplay-policy=no-user-gesture-required",
+            ],
+          }),
+        ),
+      )
+    : [];
+  const teacher = await (native[0] ?? browser).newContext({ baseURL });
+  const student = await (native[1] ?? browser).newContext({ baseURL });
   try {
     for (const [context, frequency] of [
       [teacher, 370],
@@ -2502,39 +2545,40 @@ test("records a playable classroom tab from one control with both voices", async
             await audio.resume();
             return destination.stream;
           };
+          let handle = "";
           if (!nativeCapture) {
-            let handle = "";
             Object.assign(media, {
               setCaptureHandleConfig: (config: { handle: string }) => {
                 handle = config.handle;
               },
             });
-            media.getDisplayMedia = async () => {
-              const canvas = document.createElement("canvas");
-              canvas.width = 320;
-              canvas.height = 180;
-              const ctx = canvas.getContext("2d")!;
-              const stream = canvas.captureStream(12);
-              const track = stream.getVideoTracks()[0];
+          }
+          function syntheticTab(recording: boolean) {
+            const canvas = document.createElement("canvas");
+            canvas.width = 320;
+            canvas.height = 180;
+            const ctx = canvas.getContext("2d")!;
+            const stream = canvas.captureStream(12);
+            const [track] = stream.getVideoTracks();
+            if (recording)
               Object.assign(track, {
                 getCaptureHandle: () => ({ handle }),
                 getSettings: () => ({ displaySurface: "browser" }),
               });
-              const paint = window.setInterval(() => {
-                if (track.readyState === "ended") {
-                  window.clearInterval(paint);
-                  return;
-                }
-                ctx.fillStyle = "#253961";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = "#fff";
-                ctx.fillText("ILW recording fixture", 30, 70);
-              }, 50);
-              return stream;
-            };
+            const timer = window.setInterval(() => {
+              if (track.readyState === "ended") {
+                window.clearInterval(timer);
+                return;
+              }
+              ctx.fillStyle = recording ? "#253961" : "#ef1020";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }, 50);
+            return stream;
           }
           const captureTab = media.getDisplayMedia.bind(media);
           media.getDisplayMedia = async (options) => {
+            if (!options || !("preferCurrentTab" in options))
+              return syntheticTab(false);
             fixture.recordingTabPicks = (fixture.recordingTabPicks ?? 0) + 1;
             if (fixture.expireRecordingActivation) {
               fixture.expireRecordingActivation = false;
@@ -2543,10 +2587,15 @@ test("records a playable classroom tab from one control with both voices", async
                 "InvalidStateError",
               );
             }
-            return captureTab(options);
+            return nativeCapture ? captureTab(options) : syntheticTab(true);
           };
           Object.assign(window, {
-            showSaveFilePicker: async () => {
+            showSaveFilePicker: async ({
+              suggestedName,
+            }: {
+              suggestedName: string;
+            }) => {
+              fixture.suggestedRecordingName = suggestedName;
               fixture.recordingFilePicks =
                 (fixture.recordingFilePicks ?? 0) + 1;
               if (fixture.cancelRecordingFile)
@@ -2559,8 +2608,10 @@ test("records a playable classroom tab from one control with both voices", async
               fixture.recordingChunks = 0;
               return {
                 name: file.name,
-                createWritable: async () => {
-                  const writable = await file.createWritable();
+                createWritable: async (
+                  options: FileSystemCreateWritableOptions,
+                ) => {
+                  const writable = await file.createWritable(options);
                   return {
                     write: async (data: Blob) => {
                       if (fixture.failRecordingWrite)
@@ -2603,9 +2654,13 @@ test("records a playable classroom tab from one control with both voices", async
         page.getByRole("button", { name: "Bật mic", exact: true }).click(),
       ),
     );
-    await from.evaluate(() => {
-      document.title = "ILW Record Test Source";
-    });
+    await Promise.all(
+      [from, to].map((page, index) =>
+        page.evaluate((title) => {
+          document.title = title;
+        }, titles[index]),
+      ),
+    );
     const record = from.getByRole("button", { name: "Ghi hình", exact: true });
     const stop = from.getByRole("button", {
       name: "Dừng ghi hình",
@@ -2710,6 +2765,84 @@ test("records a playable classroom tab from one control with both voices", async
         }),
       );
 
+    const share = from.getByRole("button", {
+      name: "Chia sẻ màn hình",
+      exact: true,
+    });
+    const stopShare = from.getByRole("button", {
+      name: "Dừng chia sẻ",
+      exact: true,
+    });
+    await share.click();
+    await seesColor(to, "red");
+    const origins = await Promise.all(
+      [from, to].map((page) => page.evaluate(() => performance.timeOrigin)),
+    );
+    const studentRecord = to.getByRole("button", {
+      name: "Ghi hình",
+      exact: true,
+    });
+    const studentStop = to.getByRole("button", {
+      name: "Dừng ghi hình",
+      exact: true,
+    });
+    const otherIcon = from.getByRole("img", { name: "student1 đang ghi hình" });
+    await Promise.all([from.bringToFront(), to.bringToFront()]);
+    await Promise.all([record.click(), studentRecord.click()]);
+    await expect(stop).toBeEnabled();
+    await expect(studentStop).toBeEnabled();
+    await expect(peerIcon).toBeVisible();
+    await expect(otherIcon).toBeVisible();
+    const filenames = await Promise.all(
+      [from, to].map((page) =>
+        page.evaluate(
+          () => (window as RecordingFixture).suggestedRecordingName,
+        ),
+      ),
+    );
+    expect(filenames[0]).toMatch(/^classroom-teacher-/);
+    expect(filenames[1]).toMatch(/^classroom-student-/);
+    const sameFileLock = await from.evaluate(async () => {
+      const directory = await navigator.storage.getDirectory();
+      const file = await directory.getFileHandle("fixture.webm");
+      const options: FileSystemCreateWritableOptions & { mode: "exclusive" } = {
+        mode: "exclusive",
+      };
+      try {
+        const writer = await file.createWritable(options);
+        await writer.abort();
+        return "";
+      } catch (error) {
+        return error instanceof DOMException ? error.name : "";
+      }
+    });
+    expect(sameFileLock).toBe("NoModificationAllowedError");
+    await Promise.all(
+      [from, to].map((page) =>
+        page.waitForFunction(
+          () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+        ),
+      ),
+    );
+    await stop.click();
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await expect(peerIcon).toHaveCount(0);
+    await expect(studentStop).toBeEnabled();
+    const studentChunks = () =>
+      to.evaluate(() => (window as RecordingFixture).recordingChunks!);
+    const nextChunk = await studentChunks();
+    await expect.poll(studentChunks).toBeGreaterThan(nextChunk);
+    await seesColor(to, "red");
+    await studentStop.click();
+    await expect(to.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await expect(otherIcon).toHaveCount(0);
+    expect(
+      await Promise.all(
+        [from, to].map((page) => page.evaluate(() => performance.timeOrigin)),
+      ),
+    ).toEqual(origins);
+    await stopShare.click();
+
     await from.evaluate(() => {
       (window as RecordingFixture).failRecordingWrite = true;
     });
@@ -2763,7 +2896,7 @@ test("records a playable classroom tab from one control with both voices", async
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
   } finally {
     await Promise.all([teacher.close(), student.close()]);
-    await native?.close();
+    await Promise.all(native.map((running) => running.close()));
   }
 });
 

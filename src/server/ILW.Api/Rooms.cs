@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
-    string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage);
+    string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage)
+{
+    public bool IndependentRecording => true;
+}
 internal sealed record RecordingActivity(Guid Id, string Role);
 internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role, LessonReference? Document);
 internal sealed record StudyFocus(string PageId, string? QuestionId);

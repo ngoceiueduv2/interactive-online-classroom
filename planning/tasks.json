@@ -251,11 +251,12 @@
         "Record locally before PDF support with a readable shared view and both voices. Verify a short playable sample and retain 90-minute soak as a release check."
       ],
       "verification": [
-        "Native Chrome tab capture and playable file; two-context notification/seat ownership, disconnect, cancellation, browser gesture recovery and write failure tests. Measure a 90-second example and record coverage gaps."
+        "Native Chrome tab capture and playable file; simultaneous recording during sharing, notification/seat ownership, old-server compatibility, disconnect, cancellation, browser gesture recovery and write failure tests. Measure a 90-second example and record coverage gaps."
       ],
       "evidence": [
         "reports/004-recording-and-room-polish.md",
-        "reports/016-recording-control.md"
+        "reports/016-recording-control.md",
+        "reports/018-independent-recording.md"
       ]
     },
     {

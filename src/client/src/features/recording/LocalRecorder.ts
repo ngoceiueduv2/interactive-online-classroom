@@ -15,11 +15,13 @@ type Phase =
   | "saving"
   | "saved"
   | "failed";
-type ErrorCode = "request" | "file" | "tab" | "capture" | "write" | "encoding";
+type ErrorCode =
+  "request" | "file" | "fileBusy" | "tab" | "capture" | "write" | "encoding";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
   available: boolean;
+  legacyServer?: boolean;
   error?: ErrorCode;
 };
 
@@ -51,6 +53,10 @@ const formats = [
   },
 ];
 const maxQueuedBytes = 16 * 1024 * 1024;
+const exclusiveWrite: FileSystemCreateWritableOptions & { mode: "exclusive" } =
+  {
+    mode: "exclusive",
+  };
 
 class AudioMix {
   readonly output: MediaStreamAudioDestinationNode;
@@ -109,6 +115,7 @@ export class LocalRecorder {
       : formats.find((item) => MediaRecorder.isTypeSupported(item.mime));
   private readonly canCapture: boolean;
   private file?: FileSystemFileHandle;
+  private role?: Role;
   private run?: Run;
   private revision = 0;
 
@@ -142,15 +149,27 @@ export class LocalRecorder {
 
   snapshot = () => this.view;
 
-  observe(role: Role, entries: RecordingActivity[]) {
+  observe(
+    role: Role,
+    independentRecording: boolean,
+    entries: RecordingActivity[],
+  ) {
+    this.role = role;
     this.update({
-      peerRecording: entries.some((item) => item.role !== role),
-      available: this.canCapture,
+      peerRecording:
+        independentRecording && entries.some((item) => item.role !== role),
+      available: independentRecording && this.canCapture,
+      legacyServer: !independentRecording,
     });
   }
 
   disconnect() {
-    this.update({ peerRecording: false, available: false });
+    this.role = undefined;
+    this.update({
+      peerRecording: false,
+      available: false,
+      legacyServer: false,
+    });
     if (this.run) this.stop(false);
     else this.cancelOpening();
   }
@@ -158,6 +177,7 @@ export class LocalRecorder {
   async record() {
     if (
       !this.view.available ||
+      !this.role ||
       this.run ||
       this.view.phase === "choosing" ||
       this.view.phase === "starting"
@@ -168,12 +188,18 @@ export class LocalRecorder {
       return;
     }
     const format = this.format!;
+    const role = this.role;
     const revision = ++this.revision;
     this.update({ phase: "choosing", error: undefined });
     try {
-      const localDay = new Date().toLocaleDateString("sv-SE");
+      const now = new Date();
+      const localDay = now.toLocaleDateString("sv-SE");
+      const localTime = now
+        .toLocaleTimeString("sv-SE", { hour12: false })
+        .replaceAll(":", "-");
+      const suffix = crypto.randomUUID().slice(0, 8);
       const file = await (window as FileWindow).showSaveFilePicker!({
-        suggestedName: `classroom-${localDay}${format.extension}`,
+        suggestedName: `classroom-${role}-${localDay}_${localTime}-${suffix}${format.extension}`,
         types: [
           {
             description: "Classroom recording",
@@ -232,7 +258,7 @@ export class LocalRecorder {
       mixer = new AudioMix(context);
       mixer.update(this.audioInputs());
       failure = "file";
-      writer = await file.createWritable();
+      writer = await file.createWritable(exclusiveWrite);
       if (revision !== this.revision) return;
       failure = "encoding";
       const mixed = new MediaStream([
@@ -296,7 +322,16 @@ export class LocalRecorder {
           (error.name === "AbortError" || error.name === "NotAllowedError")
         )
           this.update({ phase: "idle" });
-        else this.update({ phase: "failed", error: failure });
+        else
+          this.update({
+            phase: "failed",
+            error:
+              failure === "file" &&
+              error instanceof DOMException &&
+              error.name === "NoModificationAllowedError"
+                ? "fileBusy"
+                : failure,
+          });
       }
     } finally {
       if (!this.run || this.run.mixer !== mixer) {
