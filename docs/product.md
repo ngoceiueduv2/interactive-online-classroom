@@ -15,14 +15,14 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | Stable student workspace and repeat sessions, separate teacher/student links, exactly two active seats. A room can start without a lesson. Once assigned, PDF interactions use a pinned lesson version. | MVP |
-| FR-02 | Static, pre-split one-page PDF + manifest + page JSON; render current page, prefetch 1–2 next files; bounded cache. | MVP |
+| FR-02 | Static one-page PDF, raster image or SVG paired with page JSON in a versioned manifest. Render the current page, prefetch at most two later pages and bound the cache. | MVP |
 | FR-03 | Metadata-driven text, multiline, number, single choice, multiple choice, handwriting zone; free text, pen/highlighter/eraser/undo. | MVP |
-| FR-04 | Page-level/shared focus + independent view; normalized coordinates; live answer drafts/annotations/cursors. | MVP |
+| FR-04 | Shared page and question focus, teacher zoom and scroll while following, and independent study. Use normalized geometry for viewport, live drafts, annotations and cursors. | MVP |
 | FR-05 | Auto-save responses, annotations, feedback, notes, chat and progress per student workspace; restore after reload/day/host restart with explicit pending/saved labels. | MVP |
 | FR-06 | Teacher feedback independent of response, progress summary by question; teacher can't silently overwrite student's answer. | MVP |
 | FR-07 | Two-way mic, speaker and camera; permission preview, mute, camera controls, two thumbnails, enlarge remote camera. | MVP |
 | FR-08 | Direct P2P preferred, TURN fallback, reconnect and audio-first adaptive quality; page controls remain available during media disruption. | MVP |
-| FR-09 | Either seat can independently record a chosen entire screen locally at ~15 FPS with the mic and system audio when provided by Chrome. Fall back to the mic, remote voice and local lesson audio when there is no system audio. Reuse the chosen folder while Chrome grants write access. The other seat sees a recording icon without an application approval step. Never upload media. | MVP |
+| FR-09 | Either seat chooses a local filename and an entire screen to record at ~15 FPS. Include the mic and system audio when provided, or mix mic, remote voice and lesson audio. Suggest a name with the class, participants, timestamp and role. The other seat sees the recording indicator. | MVP |
 | FR-10 | Session history: created/start/end/join/leave/reconnect timestamps; stable display names; optional operational ICE/quality aggregates. | MVP |
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |

@@ -26,28 +26,6 @@
 .button[data-recording="true"] .glyph::after {
   border-radius: 0.08rem;
 }
-.folder {
-  display: inline-grid;
-  place-items: center;
-  color: #425571;
-}
-.folder span {
-  position: relative;
-  width: 0.92rem;
-  height: 0.62rem;
-  border: 1.5px solid currentColor;
-  border-radius: 0.14rem;
-}
-.folder span::before {
-  content: "";
-  position: absolute;
-  inset: -0.29rem auto auto -0.09rem;
-  width: 0.42rem;
-  height: 0.23rem;
-  border: 1.5px solid currentColor;
-  border-bottom: 0;
-  border-radius: 0.12rem 0.12rem 0 0;
-}
 .peerStatus:empty {
   display: none;
 }

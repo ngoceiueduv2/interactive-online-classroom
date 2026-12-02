@@ -8,6 +8,7 @@ import {
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
 import type { LessonReference } from "../document/contracts";
+import { classroomName } from "../classroom/className";
 import styles from "./admin.module.css";
 
 type Account = {
@@ -703,8 +704,8 @@ export function Dashboard({
             label="Link học sinh"
             name={links.studentName}
           />
-          <details>
-            <summary>Gắn tài liệu PDF</summary>
+          <section aria-label="Tài liệu của lớp">
+            <h3>Tài liệu của lớp</h3>
             {attachedBooks?.length ? (
               <ul>
                 {attachedBooks.map((book) => (
@@ -752,7 +753,7 @@ export function Dashboard({
             ) : (
               <p role="status">Đang tải tài liệu…</p>
             )}
-          </details>
+          </section>
           {formError && (
             <p className={styles.problem} role="alert">
               {formError}
@@ -791,7 +792,7 @@ function LoadError({ retry }: { retry: () => void }) {
 }
 
 function className(row: Mapping) {
-  return row.label || "Lớp " + row.workspaceId.slice(0, 8).toUpperCase();
+  return classroomName(row.workspaceId, row.label);
 }
 
 const bookValue = (book: LessonReference) => `${book.id}/${book.version}`;

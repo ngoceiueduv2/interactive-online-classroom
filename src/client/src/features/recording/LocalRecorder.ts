@@ -1,11 +1,5 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
-import {
-  rememberRecordingFolder,
-  savedRecordingFolder,
-  type DirectoryWindow,
-  type RecordingFolder,
-} from "./recordingFolder";
 
 type Role = "teacher" | "student";
 export type RecordingActivity = {
@@ -33,12 +27,12 @@ type Status = {
   peerRecording?: boolean;
   available: boolean;
   legacyServer?: boolean;
-  folderName?: string;
   error?: ErrorCode;
 };
 
 type BrowserPicker = (options: {
   suggestedName: string;
+  excludeAcceptAllOption: boolean;
   types: { description: string; accept: Record<string, string[]> }[];
 }) => Promise<FileSystemFileHandle>;
 type FileWindow = Window & { showSaveFilePicker?: BrowserPicker };
@@ -109,8 +103,13 @@ type Run = {
   error?: ErrorCode;
 };
 
-type Destination =
-  { file: FileSystemFileHandle } | { folder: RecordingFolder; name: string };
+function filePart(label: string, limit: number) {
+  return label
+    .replace(/[<>:"/\\|?*\p{Cc}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .slice(0, limit)
+    .replace(/^[. ]+|[. ]+$/g, "");
+}
 
 export class LocalRecorder {
   private view: Status = { phase: "idle", available: false };
@@ -120,10 +119,9 @@ export class LocalRecorder {
       ? undefined
       : formats.find((item) => MediaRecorder.isTypeSupported(item.mime));
   private readonly canCapture: boolean;
-  private destination?: Destination;
-  private folder?: RecordingFolder;
-  private readonly directoryPicker = (window as DirectoryWindow)
-    .showDirectoryPicker;
+  private destination?: FileSystemFileHandle;
+  private filenameParts: string[] = [];
+  private readonly filePicker = (window as FileWindow).showSaveFilePicker;
   private role?: Role;
   private run?: Run;
   private statusOnline = false;
@@ -136,16 +134,9 @@ export class LocalRecorder {
   ) {
     this.canCapture = !!(
       typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
-      (this.directoryPicker || (window as FileWindow).showSaveFilePicker) &&
+      this.filePicker &&
       this.format
     );
-    if (this.canCapture && this.directoryPicker)
-      void savedRecordingFolder()
-        .then((folder) => {
-          if (folder && !this.folder && this.view.phase === "idle")
-            this.setFolder(folder, false);
-        })
-        .catch(() => undefined);
   }
 
   subscribe = (listener: () => void) => {
@@ -159,10 +150,14 @@ export class LocalRecorder {
 
   observe(
     role: Role,
+    names: [className: string, teacherName: string, studentName: string],
     independentRecording: boolean,
     entries: RecordingActivity[],
   ) {
     this.role = role;
+    this.filenameParts = names
+      .map((name, index) => filePart(name, index === 0 ? 48 : 32))
+      .filter(Boolean);
     this.statusOnline = independentRecording;
     this.update({
       peerRecording:
@@ -213,41 +208,29 @@ export class LocalRecorder {
       const localTime = now
         .toLocaleTimeString("sv-SE", { hour12: false })
         .replaceAll(":", "-");
-      const suffix = crypto.randomUUID().slice(0, 8);
-      const name = `classroom-${role}-${localDay}_${localTime}-${suffix}${format.extension}`;
-      let destination: Destination;
-      if (this.directoryPicker) {
-        const known = this.folder;
-        const granted =
-          known &&
-          (await known
-            .queryPermission({ mode: "readwrite" })
-            .catch(() => "denied"));
-        if (revision !== this.revision) return;
-        const folder =
-          known && granted === "granted" ? known : await this.chooseFolder();
-        if (revision !== this.revision) return;
-        this.setFolder(folder);
-        destination = { folder, name };
-      } else {
-        const file = await (window as FileWindow).showSaveFilePicker!({
-          suggestedName: name,
-          types: [
-            {
-              description: "Classroom recording",
-              accept: { [format.type]: [format.extension] },
-            },
-          ],
-        });
-        if (!file.name.toLowerCase().endsWith(format.extension))
-          throw new Error("Unexpected recording extension");
-        destination = { file };
-      }
+      const seat = role === "teacher" ? "Bản giáo viên" : "Bản học sinh";
+      const name = [
+        ...this.filenameParts,
+        `${localDay}_${localTime}`,
+        seat,
+      ].join(" - ");
+      const file = await this.filePicker!.call(window, {
+        suggestedName: name + format.extension,
+        excludeAcceptAllOption: true,
+        types: [
+          {
+            description: "Classroom recording",
+            accept: { [format.type]: [format.extension] },
+          },
+        ],
+      });
+      if (!file.name.toLowerCase().endsWith(format.extension))
+        throw new Error("Unexpected recording extension");
       if (revision !== this.revision) return;
-      this.destination = destination;
+      this.destination = file;
       if (navigator.userActivation?.isActive === false)
         this.update({ phase: "ready" });
-      else await this.capture(destination, revision);
+      else await this.capture(file, revision);
     } catch (error) {
       if (revision !== this.revision) return;
       if (error instanceof DOMException && error.name === "AbortError")
@@ -256,44 +239,7 @@ export class LocalRecorder {
     }
   }
 
-  async changeFolder() {
-    if (
-      !this.directoryPicker ||
-      !this.view.available ||
-      !["idle", "saved", "failed"].includes(this.view.phase)
-    )
-      return;
-    const previous = this.view.phase;
-    const revision = ++this.revision;
-    this.update({ phase: "choosing", error: undefined });
-    try {
-      const folder = await this.chooseFolder();
-      if (revision !== this.revision) return;
-      this.setFolder(folder);
-      this.update({ phase: "idle" });
-    } catch (error) {
-      if (revision !== this.revision) return;
-      if (error instanceof DOMException && error.name === "AbortError")
-        this.update({ phase: previous === "saved" ? "saved" : "idle" });
-      else this.update({ phase: "failed", error: "file" });
-    }
-  }
-
-  private chooseFolder() {
-    return this.directoryPicker!.call(window, {
-      mode: "readwrite",
-      id: "classroom-recordings",
-    });
-  }
-
-  private setFolder(folder: RecordingFolder, remember = true) {
-    if (folder === this.folder) return;
-    this.folder = folder;
-    this.update({ folderName: folder.name });
-    if (remember) void rememberRecordingFolder(folder).catch(() => undefined);
-  }
-
-  private async capture(destination: Destination, revision: number) {
+  private async capture(file: FileSystemFileHandle, revision: number) {
     this.update({ phase: "starting" });
     const id = crypto.randomUUID();
     let stream: MediaStream | undefined;
@@ -315,13 +261,6 @@ export class LocalRecorder {
       const [systemAudio] = stream.getAudioTracks();
       mixer = new AudioMix(context);
       failure = "file";
-      const file =
-        "file" in destination
-          ? destination.file
-          : await destination.folder.getFileHandle(destination.name, {
-              create: true,
-            });
-      if (revision !== this.revision) return;
       writer = await file.createWritable(exclusiveWrite);
       if (revision !== this.revision) return;
       failure = "encoding";

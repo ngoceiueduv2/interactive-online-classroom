@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" viewBox="0 0 900 650">
+  <title>Phiếu hình học</title>
+  <rect width="900" height="650" fill="#fff"/>
+  <g fill="#172942" font-family="sans-serif">
+    <text x="86" y="90" font-size="42" font-weight="bold">Phiếu hình học</text>
+    <text x="86" y="144" font-size="26">Vẽ đường cao từ đỉnh A của tam giác.</text>
+  </g>
+  <path d="M190 475 360 225 715 475Z" fill="#edf4fd" stroke="#2459a5" stroke-width="5"/>
+  <g fill="#172942" font-family="sans-serif" font-size="28">
+    <text x="348" y="216">A</text>
+    <text x="155" y="509">B</text>
+    <text x="716" y="509">C</text>
+  </g>
+</svg>

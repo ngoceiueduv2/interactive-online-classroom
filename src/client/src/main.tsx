@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -12,10 +13,10 @@ import { ChatPanel } from "./features/chat/ChatPanel";
 import {
   PeerRecording,
   RecordButton,
-  RecordingFolderButton,
   RecordingResult,
 } from "./features/recording/RecordingControl";
 import { Classroom } from "./features/classroom/Classroom";
+import { classroomName } from "./features/classroom/className";
 import { LanguagePicker } from "./features/classroom/LanguagePicker";
 import {
   describeRoomNotice,
@@ -27,6 +28,7 @@ import {
 import { AudioMeter } from "./features/media/AudioMeter";
 import { DeviceControl } from "./features/media/DeviceControl";
 import type { Place } from "./features/document/LiveStudy";
+import type { StudyViewport } from "./features/document/LiveStudy";
 import {
   pageLabel,
   type LessonReference,
@@ -119,6 +121,12 @@ function Room({ classroom }: { classroom: Classroom }) {
   const [shownPdf, setShownPdf] = useState<string>();
   const [manifest, setManifest] = useState<Manifest>();
   const openingChatAnchor = useRef(false);
+  const publishViewport = useCallback(
+    (viewport: StudyViewport) => {
+      if (!openingChatAnchor.current) classroom.live.viewport(viewport);
+    },
+    [classroom],
+  );
   const [following, setFollowing] = useState(true);
   const [locationInBook, setLocation] = useState<Place & { bookKey: string }>();
   const [composing, setComposing] = useState(false);
@@ -140,7 +148,15 @@ function Room({ classroom }: { classroom: Classroom }) {
   const bookKey = book ? documentKey(book) : "";
   const lastPageKey = `${historyKey}.${bookKey}`;
   const tabTitle = room
-    ? `${room.teacherName} · ${room.studentName} | ${text.title}`
+    ? [
+        classroomName(
+          room.workspaceId,
+          room.label,
+          language === "vi" ? "Lớp" : "Class",
+        ),
+        room.teacherName,
+        room.studentName,
+      ].join(" | ")
     : text.title;
   const changeLanguage = (next: RoomLanguage) => {
     setLanguage(next);
@@ -250,6 +266,22 @@ function Room({ classroom }: { classroom: Classroom }) {
                     ? room.state.listening
                     : undefined
                 }
+                viewport={
+                  follow &&
+                  room.state.viewport &&
+                  (room.state.viewport.documentId ?? null) ===
+                    (book.documentId ?? null)
+                    ? room.state.viewport
+                    : undefined
+                }
+                onViewport={
+                  room.role === "teacher" ? publishViewport : undefined
+                }
+                onZoom={
+                  room.role === "student"
+                    ? () => setFollowing(false)
+                    : undefined
+                }
                 pageId={readTarget?.pageId}
                 question={readTarget?.questionId}
                 onComposition={setComposing}
@@ -348,6 +380,7 @@ function Room({ classroom }: { classroom: Classroom }) {
           ) : !reading ? (
             <div className={styles.empty}>
               <h2>{sharing ? text.openingScreen : text.screen}</h2>
+              {!sharing && !book && <p>{text.noDocument}</p>}
             </div>
           ) : null}
           {sharing && (
@@ -438,7 +471,6 @@ function Room({ classroom }: { classroom: Classroom }) {
               </button>
             )}
             <RecordButton recorder={classroom.recording} text={text} />
-            <RecordingFolderButton recorder={classroom.recording} text={text} />
             <button
               className={styles.leave}
               onClick={() => void classroom.leave()}

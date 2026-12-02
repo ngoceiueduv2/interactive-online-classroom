@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import LessonReader from "./LessonReader";
-import type { Frame } from "./PdfPages";
+import type { Frame } from "./LessonPages";
 import type { LessonReference, Manifest } from "./contracts";
 import {
   latestDraft,
@@ -16,7 +16,7 @@ import {
   type Stroke,
 } from "./learningTypes";
 import type { LearningWorkspace } from "./LearningWorkspace";
-import type { ListeningCue, LiveStudy } from "./LiveStudy";
+import type { ListeningCue, LiveStudy, StudyViewport } from "./LiveStudy";
 import { AnswerField, placement } from "./AnswerFields";
 import { LessonDiscussion } from "./LessonDiscussion";
 import { AssessmentPanel, type AssessmentView } from "./AssessmentPanel";
@@ -96,6 +96,9 @@ type Props = {
   onManifest?: (manifest: Manifest) => void;
   onLessonAudio?: (track: MediaStreamTrack | null) => void;
   listening?: ListeningCue | null;
+  viewport?: StudyViewport;
+  onViewport?: LiveStudy["viewport"];
+  onZoom?: () => void;
   onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
@@ -117,6 +120,9 @@ export default function LearningDocument(props: Props) {
     onManifest,
     onLessonAudio,
     listening,
+    viewport,
+    onViewport,
+    onZoom,
     onComposition,
     extra,
   } = props;
@@ -186,6 +192,9 @@ export default function LearningDocument(props: Props) {
       onManifest={onManifest}
       onLessonAudio={onLessonAudio}
       listening={listening}
+      viewport={viewport}
+      onViewport={onViewport}
+      onZoom={onZoom}
       onListen={
         role === "teacher" && lesson.documentId && page.online
           ? live.listen.bind(live)

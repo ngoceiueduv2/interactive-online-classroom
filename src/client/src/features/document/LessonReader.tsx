@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -6,32 +7,32 @@ import {
   type ReactNode,
 } from "react";
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
-import { PdfPages, type Frame } from "./PdfPages";
+import { LessonPages, type Frame } from "./LessonPages";
 import { PageAudio } from "./PageAudio";
 import type { Point } from "./learningTypes";
-import type { ListeningCue, LiveStudy } from "./LiveStudy";
+import type { ListeningCue, LiveStudy, StudyViewport } from "./LiveStudy";
 import styles from "./reader.module.css";
 
 const words = {
   vi: {
     previous: "Trang trước",
     next: "Trang sau",
-    page: "Trang PDF",
+    page: "Trang tài liệu",
     fit: "Vừa trang",
     zoom: "Thu phóng",
-    loading: "Đang mở trang PDF…",
-    failed: "Chưa mở được trang PDF.",
+    loading: "Đang mở trang tài liệu…",
+    failed: "Chưa mở được trang tài liệu.",
     retry: "Thử lại",
     file: "Tài liệu",
   },
   en: {
     previous: "Previous page",
     next: "Next page",
-    page: "PDF page",
+    page: "Document page",
     fit: "Fit page",
     zoom: "Zoom",
-    loading: "Opening PDF page…",
-    failed: "The PDF page could not be opened.",
+    loading: "Opening document page…",
+    failed: "The document page could not be opened.",
     retry: "Retry",
     file: "Document",
   },
@@ -50,6 +51,9 @@ type Props = {
   onListen?: LiveStudy["listen"];
   onComposition?: (active: boolean) => void;
   onCursor?: (page: string, point: Point) => void;
+  viewport?: StudyViewport;
+  onViewport?: LiveStudy["viewport"];
+  onZoom?: () => void;
   overlay?: (frame: Frame) => ReactNode;
   panel?: (frame: Frame, manifest?: Manifest) => ReactNode;
   tools?: (manifest: Manifest) => ReactNode;
@@ -68,6 +72,9 @@ export default function LessonReader({
   onListen,
   onComposition,
   onCursor,
+  viewport,
+  onViewport,
+  onZoom,
   overlay,
   panel,
   tools,
@@ -75,10 +82,11 @@ export default function LessonReader({
   const text = words[language];
   const scroller = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
-  const [manager, setManager] = useState<PdfPages>();
+  const [manager, setManager] = useState<LessonPages>();
   const [frame, setFrame] = useState<Frame>();
   const [local, setLocal] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [localZoom, setZoom] = useState(1);
+  const zoom = viewport?.zoom ?? localZoom;
   const [bounds, setBounds] = useState({ width: 0, height: 0, density: 1 });
   const [failed, setFailed] = useState<"manifest" | "page">();
   const [manifestRetry, retryManifest] = useState(0);
@@ -98,11 +106,11 @@ export default function LessonReader({
 
   useEffect(() => {
     const controller = new AbortController();
-    let pages: PdfPages | undefined;
+    let pages: LessonPages | undefined;
     void getManifest({ id, version, title, manifestPath }, controller.signal)
       .then((manifest) => {
         if (controller.signal.aborted) return;
-        pages = new PdfPages(manifest, manifestPath);
+        pages = new LessonPages(manifest, manifestPath);
         setManager(pages);
       })
       .catch(() => {
@@ -168,6 +176,54 @@ export default function LessonReader({
     if (manager && frame && slot.current) manager.present(frame, slot.current);
   }, [manager, frame]);
 
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (
+      !active ||
+      !element ||
+      !frame ||
+      !viewport ||
+      frame.zoom !== zoom ||
+      viewport.pageId !== frame.metadata.pageId
+    )
+      return;
+    element.scrollTo(
+      viewport.x * (element.scrollWidth - element.clientWidth),
+      viewport.y * (element.scrollHeight - element.clientHeight),
+    );
+  }, [active, frame, viewport, zoom]);
+
+  const publishViewport = useCallback(
+    (element: HTMLDivElement) => {
+      if (
+        !onViewport ||
+        !active ||
+        !frame ||
+        frame.index !== index ||
+        frame.zoom !== zoom
+      )
+        return;
+      const ratio = (position: number, max: number) =>
+        max > 0
+          ? Math.round(1000 * Math.min(1, Math.max(0, position / max))) / 1000
+          : 0;
+      onViewport({
+        pageId: frame.metadata.pageId,
+        zoom,
+        x: ratio(element.scrollLeft, element.scrollWidth - element.clientWidth),
+        y: ratio(
+          element.scrollTop,
+          element.scrollHeight - element.clientHeight,
+        ),
+      });
+    },
+    [active, frame, index, onViewport, zoom],
+  );
+
+  useLayoutEffect(() => {
+    if (scroller.current) publishViewport(scroller.current);
+  }, [publishViewport]);
+
   function jump(next: number) {
     const target = manifest?.pages[next];
     if (!target) return;
@@ -219,7 +275,10 @@ export default function LessonReader({
           <select
             aria-label={text.zoom}
             value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
+            onChange={(event) => {
+              setZoom(Number(event.target.value));
+              onZoom?.();
+            }}
           >
             <option value={0.5}>50%</option>
             <option value={1}>{text.fit}</option>
@@ -245,12 +304,18 @@ export default function LessonReader({
         {manifest && tools?.(manifest)}
       </div>
       <div className={styles.content}>
-        <div className={styles.scroll} ref={scroller}>
+        <div
+          className={styles.scroll}
+          ref={scroller}
+          data-document-scroll
+          onScroll={(event) => publishViewport(event.currentTarget)}
+        >
           {frame && (
             <div
               className={styles.paper}
               style={{ width: frame.width, height: frame.height }}
               data-pdf-page={frame.metadata.pageId}
+              data-document-format={frame.kind}
               onPointerMove={(event) => {
                 if (!onCursor) return;
                 const bounds = event.currentTarget.getBoundingClientRect();

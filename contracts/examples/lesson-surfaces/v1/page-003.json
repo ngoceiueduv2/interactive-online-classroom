@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-surfaces",
+  "version": 1,
+  "pageId": "p003",
+  "fields": [
+    { "id": "vector-work", "questionId": "q3", "type": "ink",
+      "region": { "x": 0.1, "y": 0.3, "width": 0.8, "height": 0.55 } }
+  ]
+}

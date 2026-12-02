@@ -55,7 +55,7 @@ Trước lần khởi chạy đầu tiên trên database thử nghiệm, đặt 
 
 Mở `http://localhost:5078/admin` bằng Chrome và đăng nhập. Chọn **Tạo lớp**, sau đó mở **Quản lý link** để sao chép hai link đúng vai trò hoặc tạm khóa lớp. Mục **Lịch sử** hiển thị buổi học và chat. Mục **Báo cáo** xuất CSV theo tháng. Trong phòng, mỗi bên có thể chia sẻ lần lượt và yêu cầu ghi hình cục bộ. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
 
-Để thử PDF, vào **Quản lý link → Gắn tài liệu PDF**, nhập mã `lesson-001` và phiên bản `1` cho một lớp mẫu, rồi mở hai link. Học sinh có thể đi theo trang và câu hỏi giáo viên đang trình bày, hoặc mở lại trang từ chat và xem độc lập. **Ghi chú và nhận xét** nằm trên thanh công cụ PDF.
+Để thử tài liệu, vào **Quản lý link → Tài liệu của lớp**, chọn **Tài liệu tương tác mẫu** và bấm **Gắn tài liệu**. Sau đó mở hai link. Mẫu có một trang PDF, một ảnh PNG và một trang SVG. Học sinh mặc định theo trang, độ thu phóng và vị trí cuộn của giáo viên. Hai bên dùng **Bút** và **Ghi chú và nhận xét** ngay trên trang đang mở. [Thư mục mẫu](contracts/examples/lesson-surfaces/v1/manifest.json) · [Schema manifest](contracts/schemas/lesson-manifest.schema.json) · [Schema tương tác từng trang](contracts/schemas/page-metadata.schema.json)
 
 ## Kiểm thử bản đầu
 
@@ -78,4 +78,4 @@ python3 -m pip install -r scripts/requirements.txt
 python3 scripts/check_project.py
 ```
 
-The checks validate the task dependency graph, example JSON contracts, single-page synthetic PDFs and cross-references. To verify the example PDFs are reproducible, run `python3 scripts/generate_lesson_fixture.py --check`. The app serves the sample manifest at `/lessons/lesson-001/v1/manifest.json`. Keep real student data, recordings and database dumps outside the repository.
+The checks validate the dependency graph, example JSON contracts, single-page PDFs, image assets and cross-references. Run `python3 scripts/generate_lesson_fixture.py --check` to verify the reproducible PDF fixtures. The app serves the mixed-format example at `/lessons/lesson-surfaces/v1/manifest.json`. Keep course source files, real student data, recordings and database dumps outside the repository.

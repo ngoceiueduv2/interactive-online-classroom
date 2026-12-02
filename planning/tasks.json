@@ -247,12 +247,12 @@
         "reports"
       ],
       "acceptance": [
-        "Either seat can use a labeled Record button with a remembered local folder. Encode the selected monitor video and mix the mic with system audio when available. Fall back to both voices and local lesson audio. The other seat sees compact recording status.",
+        "Either seat can choose a local filename and monitor from the Record button. Encode the monitor video and mix the mic with system audio or both classroom voices and lesson audio. The peer sees recording status.",
         "MediaRecorder MIME support and direct sequential disk writes with bounded memory; stop finalization, cancel, error UI and peer indicator",
         "Record locally before PDF support with a readable shared view and both voices. Verify a short playable sample and retain 90-minute soak as a release check."
       ],
       "verification": [
-        "Verify a playable file from a synthetic monitor track in Chrome, mic and system audio playback, fallback to classroom audio, and folder reuse after reload. Cover source rejection, simultaneous recording, seat ownership, old-server compatibility, disconnect, cancellation, gesture recovery and write failure. Check physical monitor selection and OS system audio before release."
+        "Verify a playable file from a synthetic monitor track in Chrome, microphone and system audio playback, fallback to classroom audio, and fresh file selection on each start. Cover source rejection, simultaneous recording, seat ownership, old-server compatibility, disconnect, cancellation, gesture recovery and write failure. Check physical monitor selection and OS system audio before release."
       ],
       "evidence": [
         "reports/004-recording-and-room-polish.md",
@@ -282,7 +282,7 @@
       ],
       "acceptance": [
         "A short own message uses one bubble line without an extra You row. Group consecutive messages by author and keep author attribution accessible.",
-        "The invitation tab title contains the provisioned teacher and student names once joined."
+        "The invitation tab title contains the class label (or generated class code), teacher and student once joined."
       ],
       "verification": [
         "Two-context chat appearance, screen-reader label and localized title checks."
@@ -680,6 +680,39 @@
       ],
       "verification": ["Create same-name participants, create several links for one pair, copy each seat link and verify per-person report and CSV totals. Check month clipping on a disposable database."],
       "evidence": ["reports/022-everyday-learning.md"]
+    },
+    {
+      "id": "ILW-029",
+      "title": "Select a recording filename and clear recovered media status",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-018", "ILW-024"],
+      "requirements": ["FR-08", "FR-09"],
+      "outputs": ["src/client/src/features/recording", "src/client/src/features/classroom", "src/server/ILW.Api", "src/client/tests/e2e"],
+      "acceptance": [
+        "Each Record starts with Save As and suggests a full filename using class, participants, date/time and seat. Deleted destinations and canceled selections do not silently reuse a folder.",
+        "Show class, teacher and student in the browser tab. Clear the media recovery notice after WebRTC recovers, including when the teacher leaves and rejoins."
+      ],
+      "verification": ["Exercise save-file selection, missing destination, recording playback, and a real two-context WebRTC recovery."],
+      "evidence": ["reports/023-file-picker-and-ket.md"]
+    },
+    {
+      "id": "ILW-030",
+      "title": "Use existing PDF, image and SVG lessons with teacher viewport sync",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-025", "ILW-026", "ILW-027"],
+      "requirements": ["FR-02", "FR-03", "FR-04", "FR-05", "FR-06", "FR-18"],
+      "outputs": ["contracts/examples/lesson-surfaces/v1", "contracts/schemas/lesson-manifest.schema.json", "src/client/src/features/document", "src/client/tests/e2e", "docs/ket-pilot.md"],
+      "acceptance": [
+        "Serve PDF, raster and SVG pages with matching metadata. SVG stays vector at zoom. The attachment control and runnable example are easy to find.",
+        "Student following the teacher sees page, zoom, scroll, drawing and notes on the same document. Leaving follow mode keeps an independent view.",
+        "Use pages and audio from the supplied KET source in a local pilot. Reuse existing exercises and metadata."
+      ],
+      "verification": ["Validate the manifest and page schema. Exercise PDF, PNG and SVG with synthetic browser tests. Manually smoke-test the supplied KET pages and audio on local Chrome."],
+      "evidence": ["reports/023-file-picker-and-ket.md"]
     },
     {
       "id": "ILW-012",

@@ -1,8 +1,8 @@
 # Bản thử KET Student Book
 
-Mở [quản trị bản local](http://localhost:5099/admin), tìm **KET A2 – lớp thử PDF** rồi mở hai link của lớp. Lớp đã gắn `ket-a2-pilot/v1`. Menu có trang in **8**, **9**, **10** và **Luyện thêm**. Giáo viên đổi trang hoặc chọn một bài tập. Học sinh làm bài trực tiếp trên trang và dùng **Theo giáo viên** để quay lại vị trí mới nhất. Tin nhắn gửi khi đang mở sách mang theo trang và câu đang chọn.
+Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET Unit 1 – trang 8–10** rồi mở hai link của lớp. Lớp dùng hai bản của cùng ba trang in **8**, **9**, **10**. Chọn **KET Student Book · Unit 1 · PDF** hoặc **KET Student Book · Unit 1 · Ảnh gốc** ở ô **Tài liệu của lớp**. Hai bản dùng ảnh, audio và metadata bài tập đã có. Tài liệu KET chỉ nằm ở máy local.
 
-Bấm **Nghe audio** trên trang 8–10. Chọn track rồi bấm Play. Mỗi người phát trên máy của mình. Trang **Luyện thêm** có bài điền, bài số, chọn đáp án và viết hai câu. Bài luyện tự soạn nằm trên trang riêng.
+Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Chọn **Nghe audio** để chọn track hoặc **Cả lớp nghe** để phát trên hai máy. Tin nhắn đính kèm tài liệu, trang và câu hiện tại.
 
 ## Chuẩn bị phiên bản
 
@@ -16,7 +16,7 @@ Lệnh dùng PDF nhiều trang hoặc thư mục ảnh JPEG đánh số `1.jpg`,
 
 ## Chấm bài sau khi học sinh hoàn tất
 
-Đặt phiếu chấm vào `<Content__RubricRoot>/ket-a2-pilot/v1.json` và cấu hình `Content__RubricRoot` trỏ đến thư mục chỉ backend đọc. Khi mở tài liệu, giáo viên bấm **Chấm bài** để xem câu đúng, sai, bỏ trống và tiêu chí chấm tay. Bấm **Mở câu để nhận xét** để góp ý ngay trên bài đã lưu. Cách chạy script bên dưới dùng được khi cần kiểm tra ngoài lớp.
+Mỗi bản KET dùng phiếu chấm ở `<Content__RubricRoot>/<lessonId>/v1.json`. Bản thử local dùng mã `ket-unit1-pdf` và `ket-unit1-jpeg`, với các mục chấm đã có cho trang 8–10. Giáo viên bấm **Chấm bài** hoặc **Mở câu để nhận xét**. Ví dụ chạy script bên dưới dùng gói thử gốc `ket-a2-pilot` khi cần kiểm tra ngoài lớp.
 
 Giáo viên kiểm tra trạng thái **Đã lưu** trước khi lấy bài. Phiếu chấm riêng gắn đúng phiên bản sách và mã từng field. Mỗi mục khai báo điểm tối đa và một trong hai dạng.
 

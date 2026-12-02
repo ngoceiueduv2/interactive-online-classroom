@@ -45,23 +45,6 @@ export function RecordButton({ recorder, text }: Props) {
   );
 }
 
-export function RecordingFolderButton({ recorder, text }: Props) {
-  const { phase, folderName, available } = useRecording(recorder);
-  if (!folderName || !available || !["idle", "saved", "failed"].includes(phase))
-    return null;
-  return (
-    <button
-      type="button"
-      className={styles.folder}
-      title={text.recording.changeFolder + " · " + folderName}
-      aria-label={text.recording.changeFolder}
-      onClick={() => void recorder.changeFolder()}
-    >
-      <span aria-hidden="true" />
-    </button>
-  );
-}
-
 export function PeerRecording({
   recorder,
   text,

@@ -80,7 +80,7 @@
   position: absolute;
   inset: 0;
 }
-.canvas canvas {
+.canvas :is(canvas, img) {
   height: 100%;
   width: 100%;
   display: block;

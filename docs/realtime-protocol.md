@@ -39,6 +39,8 @@ The browser opens its capture picker from a user gesture. The classroom accepts 
 
 `SetDocumentPlace(documentId, page, question)` validates the pinned page and publishes the teacher's focus or the student's page presence via `RoomChanged`. The student sends page presence without a question. `PreviewDocument(documentId, page, kind, payload)` sends a cursor, bounded stroke segment or draft to the other seat. The receiver uses previews for its open document. Preview payloads expire and are rate-limited. Committed drafts stay in IndexedDB pending ACK and retry with the same operation ID. `SetListening(documentId, page, clip, playing, position)` lets the teacher publish an ephemeral cue for a prepared track. `GradeDocument(documentId)` returns teacher-only results derived from one saved revision and a private rubric.
 
+`SetStudyViewport(documentId, page, x, y, zoom)` publishes the teacher's scroll position as fractions of the available scroll range. The client coalesces changes at 160 ms. The server accepts the viewport for the teacher's current document and page and includes it in room snapshots for reconnects. The follower applies the selected zoom and scroll only after the page has rendered. A student studying independently keeps their view.
+
 ## Messages
 | Kind | Direction | Durable? | Behavior |
 |---|---|---|---|

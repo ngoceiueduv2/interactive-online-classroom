@@ -14,12 +14,14 @@ import {
   LiveStudy,
   type ListeningCue,
   type Place,
+  type StudyViewport,
 } from "../document/LiveStudy";
 import {
   LocalRecorder,
   type RecordingActivity,
 } from "../recording/LocalRecorder";
 import type { RoomNotice } from "./roomLanguage";
+import { classroomName } from "./className";
 import {
   captureInput,
   defaultInput,
@@ -43,12 +45,14 @@ type RoomState = {
   studentPage?: string | null;
   studentDocumentId?: string | null;
   listening?: ListeningCue | null;
+  viewport?: StudyViewport | null;
 };
 type JoinResult = {
   workspaceId: string;
   role: Role;
   teacherName: string;
   studentName: string;
+  label?: string | null;
   state: RoomState;
   document?: LessonReference | null;
   documents?: LessonReference[];
@@ -582,6 +586,11 @@ export class Classroom {
     this.update({ room: { ...current, state } });
     this.recording.observe(
       current.role,
+      [
+        classroomName(current.workspaceId, current.label),
+        current.teacherName,
+        current.studentName,
+      ],
       state.independentRecording === true,
       state.recordings ?? [],
     );
@@ -650,7 +659,11 @@ export class Classroom {
 
   private setMediaState(media: RTCPeerConnectionState, epoch: number) {
     if (this.peer?.epoch !== epoch) return;
-    this.update({ media });
+    const notice =
+      media === "connected" && this.view.notice === "mediaRestarting"
+        ? ""
+        : this.view.notice;
+    this.update({ media, notice });
     if (media === "connected") {
       window.clearTimeout(this.restartTimer);
       this.restartTimer = undefined;

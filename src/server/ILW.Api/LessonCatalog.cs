@@ -62,9 +62,13 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
             {
                 if (page is null || !LessonContent.ValidId(page.Id) || !pageIds.Add(page.Id) ||
                     page.Label is not null && (page.Label.Length > 40 || string.IsNullOrWhiteSpace(page.Label)) ||
-                    page.Pdf is null || !page.Pdf.EndsWith(".pdf", StringComparison.Ordinal) ||
-                    page.Metadata is null || !page.Metadata.EndsWith(".json", StringComparison.Ordinal) ||
-                    !files.Add(page.Pdf) || !files.Add(page.Metadata) || content.Find(id, folder, page.Pdf) is null)
+                    page.Metadata is null || !page.Metadata.EndsWith(".json", StringComparison.Ordinal) || !files.Add(page.Metadata))
+                    throw InvalidPackage();
+                var source = page.Pdf ?? page.Image;
+                if ((page.Pdf is null) == (page.Image is null) || source is null ||
+                    (page.Pdf is not null ? Path.GetExtension(source) != ".pdf" :
+                        Path.GetExtension(source) is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".svg")) ||
+                    !files.Add(source) || content.Find(id, folder, source) is not { Length: > 0 and <= 16 * 1024 * 1024 })
                     throw InvalidPackage();
                 if (page.Audio is { } audio && (audio.Length > 15 ||
                     audio.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
@@ -122,7 +126,7 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
     private static InvalidDataException InvalidPackage() => new("Invalid lesson package metadata.");
 
     private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages);
-    private sealed record Asset(string Id, string Pdf, string Metadata, string? Label, AudioClip[]? Audio);
+    private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio);
     private sealed record AudioClip(string Id, string Label, string File);
     private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields);
     private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options);

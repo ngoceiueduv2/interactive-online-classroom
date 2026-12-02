@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName, bool LinkEnabled, LessonReference? Document);
+internal sealed record Membership(string WorkspaceId, string Role, string TeacherName, string StudentName, bool LinkEnabled, LessonReference? Document, string? Label);
 internal sealed record WorkspaceLinks(string WorkspaceId, string TeacherToken, string StudentToken);
 internal sealed record WorkspaceMapping(string WorkspaceId, string TeacherName, string? TeacherUsername,
     string StudentName, string? StudentUsername, DateTime CreatedAt, string? TeacherPath, string? StudentPath,
@@ -121,7 +121,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT w.workspace_id, IF(w.teacher_capability = @digest, 'teacher', 'student'), w.teacher_name, s.display_name, w.link_enabled,
-                v.lesson_id, v.version, v.title
+                v.lesson_id, v.version, v.title, w.label
             FROM workspaces w JOIN students s ON s.student_id = w.student_id
             LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
             WHERE w.teacher_capability = @digest OR w.student_capability = @digest
@@ -129,7 +129,8 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         command.Parameters.AddWithValue("@digest", Digest(token));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4), ReadDocument(reader, 5))
+            ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4), ReadDocument(reader, 5),
+                reader.IsDBNull(8) ? null : reader.GetString(8))
             : null;
     }
 

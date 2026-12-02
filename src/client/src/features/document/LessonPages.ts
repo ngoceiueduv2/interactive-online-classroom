@@ -5,7 +5,11 @@ import { readMetadata, type Manifest, type PageMetadata } from "./contracts";
 const maxPixels = 8_000_000;
 const maxPageBytes = 16 * 1024 * 1024;
 
-type PageData = { bytes: ArrayBuffer; metadata: PageMetadata };
+type PageData = {
+  bytes: ArrayBuffer;
+  metadata: PageMetadata;
+  contentType: string;
+};
 type Transfer = {
   abort: AbortController;
   data: Promise<PageData>;
@@ -16,11 +20,15 @@ export type Frame = {
   key: string;
   width: number;
   height: number;
-  canvas: HTMLCanvasElement;
+  zoom: number;
+  pixels: number;
   metadata: PageMetadata;
-};
+} & (
+  | { kind: "pdf"; element: HTMLCanvasElement }
+  | { kind: "image" | "svg"; element: HTMLImageElement; url: string }
+);
 
-export class PdfPages {
+export class LessonPages {
   private worker?: PDFWorker;
   private readonly transfers = new Map<number, Transfer>();
   private readonly frames = new Map<string, Frame>();
@@ -74,6 +82,56 @@ export class PdfPages {
         return hit;
       }
       const data = await this.download(index, "high");
+      if (generation !== this.generation || this.closed) return;
+      const { image } = this.manifest.pages[index];
+      if (image) {
+        const kind = image.endsWith(".svg") ? "svg" : "image";
+        const url = URL.createObjectURL(
+          new Blob([data.bytes], {
+            type: kind === "svg" ? "image/svg+xml" : data.contentType,
+          }),
+        );
+        const element = new Image();
+        element.alt = "";
+        element.draggable = false;
+        element.src = url;
+        let retained = false;
+        try {
+          await element.decode();
+          if (generation !== this.generation || this.closed) return;
+          const pixels =
+            kind === "image" ? element.naturalWidth * element.naturalHeight : 0;
+          if (
+            !element.naturalWidth ||
+            !element.naturalHeight ||
+            pixels > maxPixels
+          )
+            throw new Error("Invalid image dimensions");
+          const scale =
+            Math.min(
+              width / element.naturalWidth,
+              height / element.naturalHeight,
+            ) * zoom;
+          const frame: Frame = {
+            index,
+            key,
+            zoom,
+            width: element.naturalWidth * scale,
+            height: element.naturalHeight * scale,
+            element,
+            url,
+            pixels,
+            kind,
+            metadata: data.metadata,
+          };
+          this.trim(pixels, 2);
+          this.frames.set(key, frame);
+          retained = true;
+          return frame;
+        } finally {
+          if (!retained) URL.revokeObjectURL(url);
+        }
+      }
       const { getDocument, GlobalWorkerOptions, PDFWorker } =
         await import("pdfjs-dist");
       if (generation !== this.generation || this.closed) return;
@@ -109,7 +167,8 @@ export class PdfPages {
         canvas.height = Math.max(1, Math.floor(viewport.height * dpr));
         canvas.setAttribute("aria-hidden", "true");
         canvas.setAttribute("data-pdf-canvas", "");
-        this.trim(canvas.width * canvas.height);
+        const pixels = canvas.width * canvas.height;
+        this.trim(pixels, 2);
         this.painting = page.render({
           canvas,
           viewport,
@@ -124,12 +183,15 @@ export class PdfPages {
         });
         await this.painting.promise;
         if (generation !== this.generation || this.closed) return;
-        const frame = {
+        const frame: Frame = {
           index,
           key,
+          zoom,
+          kind: "pdf",
           width: viewport.width,
           height: viewport.height,
-          canvas,
+          element: canvas,
+          pixels,
           metadata: data.metadata,
         };
         this.frames.set(key, frame);
@@ -149,8 +211,9 @@ export class PdfPages {
   }
 
   present(frame: Frame, container: HTMLElement) {
-    container.replaceChildren(frame.canvas);
+    container.replaceChildren(frame.element);
     this.shown = frame;
+    this.trim(0, 3);
   }
 
   cancel() {
@@ -163,21 +226,27 @@ export class PdfPages {
     this.cancel();
     for (const transfer of this.transfers.values()) transfer.abort.abort();
     this.transfers.clear();
-    for (const frame of this.frames.values())
-      frame.canvas.width = frame.canvas.height = 0;
+    for (const frame of this.frames.values()) this.release(frame);
     this.frames.clear();
     void this.work.finally(() => this.worker?.destroy());
   }
 
-  private trim(incoming: number) {
+  private release(frame: Frame) {
+    if (frame.kind === "pdf") frame.element.width = frame.element.height = 0;
+    else {
+      frame.element.removeAttribute("src");
+      URL.revokeObjectURL(frame.url);
+    }
+  }
+
+  private trim(incoming: number, limit: number) {
     let total = incoming;
-    for (const { canvas } of this.frames.values())
-      total += canvas.width * canvas.height;
+    for (const { pixels } of this.frames.values()) total += pixels;
     for (const [key, frame] of this.frames) {
-      if (total <= maxPixels && this.frames.size < 3) break;
+      if (total <= maxPixels && this.frames.size <= limit) break;
       if (frame === this.shown) continue;
-      total -= frame.canvas.width * frame.canvas.height;
-      frame.canvas.width = frame.canvas.height = 0;
+      total -= frame.pixels;
+      this.release(frame);
       this.frames.delete(key);
     }
   }
@@ -203,24 +272,25 @@ export class PdfPages {
     const abort = new AbortController();
     const options = { signal: abort.signal, priority };
     const data = Promise.all([
-      fetch(url(page.pdf), options),
+      fetch(url(page.pdf ?? page.image), options),
       fetch(url(page.metadata), options),
     ])
-      .then(async ([pdf, metadata]) => {
+      .then(async ([asset, metadata]) => {
         if (
-          !pdf.ok ||
+          !asset.ok ||
           !metadata.ok ||
-          Number(pdf.headers.get("content-length")) > maxPageBytes
+          Number(asset.headers.get("content-length")) > maxPageBytes
         )
           throw new Error("Page unavailable");
         const [bytes, value] = await Promise.all([
-          pdf.arrayBuffer(),
+          asset.arrayBuffer(),
           metadata.json(),
         ]);
         if (!bytes.byteLength || bytes.byteLength > maxPageBytes)
-          throw new Error("Invalid PDF size");
+          throw new Error("Invalid page size");
         const result = {
           bytes,
+          contentType: asset.headers.get("content-type") ?? "",
           metadata: readMetadata(value, this.manifest, page),
         };
         const transfer = this.transfers.get(index);

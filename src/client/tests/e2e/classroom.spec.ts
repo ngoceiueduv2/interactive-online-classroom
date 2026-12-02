@@ -30,6 +30,7 @@ type FixtureWindow = Window & {
   testChoose?: () => void;
   testDisplayTrack?: MediaStreamTrack;
   testCloseSocket?: () => void;
+  testFailMedia?: () => void;
   testEndShare?: () => void;
   testAudioPackets?: () => Promise<number>;
   testConnectedPeers?: () => number;
@@ -380,6 +381,17 @@ async function seat(
         sockets.forEach((socket) => {
           if (socket.readyState === NativeSocket.OPEN) socket.close();
         });
+      fixture.testFailMedia = () => {
+        const active = [...peers].find(
+          (peer) => peer.connectionState === "connected",
+        );
+        if (!active) throw new Error("No connected peer");
+        Object.defineProperty(active, "connectionState", {
+          value: "failed",
+          configurable: true,
+        });
+        active.dispatchEvent(new Event("connectionstatechange"));
+      };
       fixture.testConnectedPeers = () => peers.size;
       fixture.testOutgoing = (kind) => {
         for (const peer of peers) {
@@ -643,10 +655,10 @@ test("delivers durable chat only within its classroom and keeps a retried messag
     await Promise.all([join(teacher), join(student), join(other)]);
     await connected(teacher, student);
     await expect(teacher.page).toHaveTitle(
-      "teacher1 · student1 | Phòng học 1–1",
+      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} | teacher1 | student1`,
     );
     await expect(student.page).toHaveTitle(
-      "teacher1 · student1 | Phòng học 1–1",
+      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} | teacher1 | student1`,
     );
     const sidebar = teacher.page.getByRole("complementary", {
       name: "Người tham gia",
@@ -996,6 +1008,118 @@ test("groups monthly time by profile ID even when teachers have the same name", 
   expect(await csv.text()).toContain(`"${second.username}","${name}",1,`);
 });
 
+test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and notes", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const label = "Lớp thử tài liệu";
+  const links = await createRoom(admin, label);
+  const attached = await admin.post(
+    `/api/v1/workspaces/${links.workspaceId}/documents`,
+    {
+      data: { lessonId: "lesson-surfaces", version: 1 },
+    },
+  );
+  expect(attached.status()).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const pageChooser = (side: Seat) =>
+    side.page.getByRole("combobox", { name: "Trang tài liệu" });
+  const zoom = (side: Seat) =>
+    side.page.getByRole("combobox", { name: "Thu phóng" });
+  const scroll = (side: Seat) => side.page.locator("[data-document-scroll]");
+  const paper = (side: Seat, format: string) =>
+    side.page.locator(`[data-document-format=${format}]`);
+  const notes = (side: Seat) =>
+    side.page.getByRole("button", { name: "Ghi chú và nhận xét", exact: true });
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await expect(student.page).toHaveTitle(`${label} | teacher1 | student1`);
+    await expect(
+      paper(student, "pdf").locator("canvas[data-pdf-canvas]"),
+    ).toBeVisible();
+    await zoom(teacher).selectOption("2");
+    await expect(zoom(student)).toHaveValue("2");
+    await expect
+      .poll(() =>
+        scroll(teacher).evaluate(
+          (node) => node.scrollHeight > node.clientHeight,
+        ),
+      )
+      .toBe(true);
+    await scroll(teacher).evaluate((node) => {
+      node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.65;
+    });
+    await expect
+      .poll(() =>
+        scroll(student).evaluate(
+          (node) =>
+            node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight),
+        ),
+      )
+      .toBeCloseTo(0.65, 1);
+    await student.page
+      .getByRole("button", { name: "Đang theo giáo viên" })
+      .click();
+    await zoom(teacher).selectOption("1.5");
+    await expect(zoom(student)).toHaveValue("1");
+    await student.page
+      .getByRole("button", { name: "Về trang giáo viên" })
+      .click();
+    await expect(zoom(student)).toHaveValue("1.5");
+    await zoom(teacher).selectOption("1");
+    await pageChooser(teacher).selectOption("1");
+    await expect(paper(student, "image").locator("img")).toBeVisible();
+    await student.page
+      .getByRole("textbox", { name: "Câu q2 · raster-answer" })
+      .fill("Ba hình tròn");
+    await expect(
+      teacher.page.getByRole("textbox", { name: "Câu q2 · raster-answer" }),
+    ).toHaveValue("Ba hình tròn");
+    await pageChooser(teacher).selectOption("2");
+    await expect(paper(student, "svg").locator("img")).toBeVisible();
+    await expect(
+      student.page.getByText("Đã lưu", { exact: true }),
+    ).toBeVisible();
+    await teacher.page
+      .getByRole("button", { name: "Bút", exact: true })
+      .click();
+    const bounds = (await paper(teacher, "svg").boundingBox())!;
+    const x = bounds.x + bounds.width * 0.4;
+    const y = bounds.y + bounds.height * 0.43;
+    await teacher.page.mouse.move(x, y);
+    await teacher.page.mouse.down();
+    await teacher.page.mouse.move(x + 20, y + 50, { steps: 8 });
+    await teacher.page.mouse.up();
+    await expect
+      .poll(async () => {
+        const token = new URL(links.studentPath, baseURL).hash.slice(1);
+        const reply = await admin.get(
+          `/api/v1/workspaces/${links.workspaceId}/snapshot?page=p003`,
+          {
+            headers: { Authorization: "Bearer " + token },
+          },
+        );
+        const snapshot = await reply.json();
+        return snapshot.objects.filter(
+          (object: { kind: string }) => object.kind === "annotations",
+        ).length;
+      })
+      .toBe(1);
+    await Promise.all([notes(teacher).click(), notes(student).click()]);
+    await teacher.page
+      .getByRole("textbox", { name: "Nội dung ghi chú" })
+      .fill("Ghi chú trên hình học");
+    await teacher.page.getByRole("button", { name: "Thêm ghi chú" }).click();
+    await expect(
+      student.page.getByText("Ghi chú trên hình học", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
 test("opens a pinned PDF, retains a readable page on failure and bounds canvas memory", async ({
   browser,
   baseURL,
@@ -1041,10 +1165,10 @@ test("opens a pinned PDF, retains a readable page on failure and bounds canvas m
     const first = page.locator("[data-pdf-page=p001]");
     await expect(first).toBeVisible({ timeout: 15_000 });
     await expect(first.locator("[data-pdf-canvas]")).toHaveCount(1);
-    const pageSelect = page.getByRole("combobox", { name: "Trang PDF" });
+    const pageSelect = page.getByRole("combobox", { name: "Trang tài liệu" });
     await pageSelect.selectOption("1");
     await expect(page.getByRole("alert")).toContainText(
-      "Chưa mở được trang PDF",
+      "Chưa mở được trang tài liệu",
     );
     await expect(first).toBeVisible();
     failNext = false;
@@ -1179,7 +1303,7 @@ test("answers each typed field, draws owned annotations and reopens saved work",
   const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
   const selectPage = (side: Seat, index: number) =>
     side.page
-      .getByRole("combobox", { name: "Trang PDF" })
+      .getByRole("combobox", { name: "Trang tài liệu" })
       .selectOption(String(index));
   const saved = (side: Seat) => side.page.getByText("Đã lưu", { exact: true });
   const snapshot = async (page: string) => {
@@ -1381,7 +1505,7 @@ test("follows teacher focus without interrupting IME and recovers an unacknowled
   const student = await seat(browser, baseURL!, links.studentPath, "#18df25");
   const selectPage = (side: Seat, index: number) =>
     side.page
-      .getByRole("combobox", { name: "Trang PDF" })
+      .getByRole("combobox", { name: "Trang tài liệu" })
       .selectOption(String(index));
   const paper = (side: Seat, index: number) =>
     side.page.locator(`[data-pdf-page=p00${index}]`);
@@ -1540,7 +1664,7 @@ test("restores chat locations locally and preserves shared notes and teacher fee
   }
   const selectPage = (side: Seat, index: number) =>
     side.page
-      .getByRole("combobox", { name: "Trang PDF" })
+      .getByRole("combobox", { name: "Trang tài liệu" })
       .selectOption(String(index));
   const paper = (side: Seat, index: number) =>
     side.page.locator(`[data-pdf-page=p00${index}]`);
@@ -1715,7 +1839,6 @@ test("switches books on one pair of links and restores separate answers and chat
     .getByRole("button", { name: "Quản lý link" })
     .click();
   const detail = page.getByRole("dialog");
-  await detail.getByText("Gắn tài liệu PDF", { exact: true }).click();
   for (const title of [
     "Synthetic linear equations · v1",
     "Synthetic practice sheet · v1",
@@ -2700,6 +2823,49 @@ test("rejects a duplicate seat and arbitrates simultaneous share requests", asyn
   }
 });
 
+test("clears the media recovery notice when the peer connection recovers and after teacher rejoin", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    const recovering = "Đang thử nối lại âm thanh và hình ảnh.";
+    await student.page.evaluate((message) => {
+      const observer = new MutationObserver(() => {
+        if (document.body.textContent?.includes(message)) {
+          document.body.dataset.recoveryNoticeSeen = "true";
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      (window as FixtureWindow).testFailMedia!();
+    }, recovering);
+    await expect(student.page.locator("body")).toHaveAttribute(
+      "data-recovery-notice-seen",
+      "true",
+      { timeout: 11000 },
+    );
+    await connected(teacher, student);
+    await expect(student.page.getByText(recovering)).toHaveCount(0);
+    await teacher.page
+      .getByRole("button", { name: "Rời phòng", exact: true })
+      .click();
+    await expect(
+      student.page.getByText("Đang chờ người còn lại", { exact: true }),
+    ).toBeVisible();
+    await join(teacher);
+    await connected(teacher, student);
+    await expect(student.page.getByText(recovering)).toHaveCount(0);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
 test("opening a different link in the same tab uses that link's seat", async ({
   browser,
   baseURL,
@@ -2801,9 +2967,11 @@ test("cancel and reconnect return the screen slot to both roles", async ({
 type RecordingFixture = Window & {
   recordingFile?: Blob;
   failRecordingWrite?: boolean;
+  failRecordingOpen?: boolean;
+  writersOpened?: number;
   recordingChunks?: number;
-  cancelRecordingFolder?: boolean;
-  recordingFolderPicks?: number;
+  cancelRecordingFile?: boolean;
+  recordingFilePicks?: number;
   recordingScreenPicks?: number;
   expireRecordingActivation?: boolean;
   suggestedRecordingName?: string;
@@ -3048,52 +3216,59 @@ test("records a playable screen with microphone, system audio or classroom audio
             return screen;
           };
           Object.assign(window, {
-            showDirectoryPicker: async () => {
-              fixture.recordingFolderPicks =
-                (fixture.recordingFolderPicks ?? 0) + 1;
-              if (fixture.cancelRecordingFolder)
+            showDirectoryPicker: () => {
+              throw new Error("Recording must request a file");
+            },
+            showSaveFilePicker: async ({
+              suggestedName,
+            }: {
+              suggestedName: string;
+            }) => {
+              fixture.recordingFilePicks =
+                (fixture.recordingFilePicks ?? 0) + 1;
+              if (fixture.cancelRecordingFile)
                 throw new DOMException("Picker cancelled", "AbortError");
               const root = await navigator.storage.getDirectory();
-              return root.getDirectoryHandle("recordings", { create: true });
+              const folder = await root.getDirectoryHandle("recordings", {
+                create: true,
+              });
+              const file = await folder.getFileHandle(suggestedName, {
+                create: true,
+              });
+              fixture.suggestedRecordingName = suggestedName;
+              fixture.recordingFile = undefined;
+              fixture.recordingChunks = 0;
+              const open = file.createWritable.bind(file);
+              Object.assign(file, {
+                createWritable: async (
+                  options: FileSystemCreateWritableOptions,
+                ) => {
+                  if (fixture.failRecordingOpen)
+                    throw new DOMException("File moved", "NotFoundError");
+                  const writable = await open(options);
+                  fixture.writersOpened = (fixture.writersOpened ?? 0) + 1;
+                  return {
+                    write: async (data: Blob) => {
+                      if (fixture.failRecordingWrite)
+                        throw new DOMException(
+                          "Synthetic disk error",
+                          "QuotaExceededError",
+                        );
+                      await writable.write(data);
+                      fixture.recordingChunks =
+                        (fixture.recordingChunks ?? 0) + 1;
+                    },
+                    close: async () => {
+                      await writable.close();
+                      fixture.recordingFile = await file.getFile();
+                    },
+                    abort: () => writable.abort(),
+                  };
+                },
+              });
+              return file;
             },
           });
-          const getFile = FileSystemDirectoryHandle.prototype.getFileHandle;
-          FileSystemDirectoryHandle.prototype.getFileHandle = async function (
-            name,
-            options,
-          ) {
-            const file = await getFile.call(this, name, options);
-            if (this.name !== "recordings" || !options?.create) return file;
-            fixture.suggestedRecordingName = name;
-            fixture.recordingFile = undefined;
-            fixture.recordingChunks = 0;
-            const open = file.createWritable.bind(file);
-            Object.assign(file, {
-              createWritable: async (
-                options: FileSystemCreateWritableOptions,
-              ) => {
-                const writable = await open(options);
-                return {
-                  write: async (data: Blob) => {
-                    if (fixture.failRecordingWrite)
-                      throw new DOMException(
-                        "Synthetic disk error",
-                        "QuotaExceededError",
-                      );
-                    await writable.write(data);
-                    fixture.recordingChunks =
-                      (fixture.recordingChunks ?? 0) + 1;
-                  },
-                  close: async () => {
-                    await writable.close();
-                    fixture.recordingFile = await file.getFile();
-                  },
-                  abort: () => writable.abort(),
-                };
-              },
-            });
-            return file;
-          };
         },
         { frequency, systemFrequency: 1170 },
       );
@@ -3146,22 +3321,19 @@ test("records a playable screen with microphone, system audio or classroom audio
         await player.play();
       });
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFolder = true;
+      (window as RecordingFixture).cancelRecordingFile = true;
     });
     await record.click();
     await expect(record).toBeEnabled();
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [
-          fixture.recordingFolderPicks,
-          fixture.recordingScreenPicks ?? 0,
-        ];
+        return [fixture.recordingFilePicks, fixture.recordingScreenPicks ?? 0];
       }),
     ).toEqual([1, 0]);
     await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFolder = false;
+      (window as RecordingFixture).cancelRecordingFile = false;
       (window as RecordingFixture).recordingSurface = "browser";
     });
     await record.click();
@@ -3173,12 +3345,9 @@ test("records a playable screen with microphone, system audio or classroom audio
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
         fixture.recordingSurface = "monitor";
-        return [
-          fixture.capturedRecording?.active,
-          fixture.suggestedRecordingName,
-        ];
+        return [fixture.capturedRecording?.active, fixture.writersOpened ?? 0];
       }),
-    ).toEqual([false, undefined]);
+    ).toEqual([false, 0]);
 
     async function startRecording() {
       await from.bringToFront();
@@ -3191,9 +3360,9 @@ test("records a playable screen with microphone, system audio or classroom audio
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFolderPicks, fixture.recordingScreenPicks];
+        return [fixture.recordingFilePicks, fixture.recordingScreenPicks];
       }),
-    ).toEqual([2, 2]);
+    ).toEqual([3, 2]);
     await expect(
       to.getByRole("button", { name: "Đồng ý ghi hình" }),
     ).toHaveCount(0);
@@ -3343,17 +3512,20 @@ test("records a playable screen with microphone, system audio or classroom audio
         ),
       ),
     );
-    expect(filenames[0]).toMatch(/^classroom-teacher-/);
-    expect(filenames[1]).toMatch(/^classroom-student-/);
+    const prefix = `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} - teacher1 - student1 - `;
+    expect(filenames[0]).toMatch(
+      new RegExp(`^${prefix}.* - Bản giáo viên\\.(webm|mp4)$`),
+    );
+    expect(filenames[1]).toMatch(
+      new RegExp(`^${prefix}.* - Bản học sinh\\.(webm|mp4)$`),
+    );
     expect(
       await from.evaluate(
-        () => (window as RecordingFixture).recordingFolderPicks,
+        () => (window as RecordingFixture).recordingFilePicks,
       ),
-    ).toBe(2);
+    ).toBe(5);
     expect(
-      await to.evaluate(
-        () => (window as RecordingFixture).recordingFolderPicks,
-      ),
+      await to.evaluate(() => (window as RecordingFixture).recordingFilePicks),
     ).toBe(1);
     const sameFileLock = await from.evaluate(async () => {
       const root = await navigator.storage.getDirectory();
@@ -3420,13 +3592,13 @@ test("records a playable screen with microphone, system audio or classroom audio
     await expect(continueRecording).toBeEnabled();
     await expect(peerIcon).toHaveCount(0);
     const picks = await from.evaluate(
-      () => (window as RecordingFixture).recordingFolderPicks,
+      () => (window as RecordingFixture).recordingFilePicks,
     );
     await continueRecording.click();
     await expect(peerIcon).toBeVisible();
     expect(
       await from.evaluate(
-        () => (window as RecordingFixture).recordingFolderPicks,
+        () => (window as RecordingFixture).recordingFilePicks,
       ),
     ).toBe(picks);
     await from.waitForFunction(
@@ -3470,17 +3642,29 @@ test("records a playable screen with microphone, system audio or classroom audio
     await from.getByRole("button", { name: "Rời phòng", exact: true }).click();
     await expect(peerIcon).toHaveCount(0);
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await from.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      await root.removeEntry("recordings", { recursive: true });
+    });
     await from.reload();
     await join(seats[0]);
+    await from.evaluate(() => {
+      (window as RecordingFixture).failRecordingOpen = true;
+    });
+    await record.click();
     await expect(
-      from.getByRole("button", { name: "Đổi thư mục lưu bản ghi" }),
+      from.getByText(/Bấm Ghi hình để chọn lại tệp lưu/),
     ).toBeVisible();
+    await expect(peerIcon).toHaveCount(0);
+    await from.evaluate(() => {
+      (window as RecordingFixture).failRecordingOpen = false;
+    });
     await startRecording();
     expect(
       await from.evaluate(
-        () => (window as RecordingFixture).recordingFolderPicks ?? 0,
+        () => (window as RecordingFixture).recordingFilePicks ?? 0,
       ),
-    ).toBe(0);
+    ).toBe(2);
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
     );

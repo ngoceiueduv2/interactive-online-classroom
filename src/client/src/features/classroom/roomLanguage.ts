@@ -18,6 +18,8 @@ export const roomText = {
     participants: "Người tham gia",
     screen: "Màn hình chia sẻ",
     openingScreen: "Đang mở màn hình…",
+    noDocument:
+      "Lớp chưa có tài liệu. Quản trị viên có thể gắn tài liệu trong mục Quản lý link.",
     myShare: "Bạn đang chia sẻ",
     otherShare: (name: string) => name + " đang chia sẻ",
     paused: "Đang tạm dừng hình vì mạng yếu",
@@ -40,14 +42,13 @@ export const roomText = {
       allowScreen:
         "Chọn màn hình trong mục Toàn màn hình của Chrome. Bật chia sẻ âm thanh hệ thống nếu có.",
       continueScreen: "Bấm Tiếp tục chọn màn hình để mở hộp chọn của Chrome.",
-      changeFolder: "Đổi thư mục lưu bản ghi",
       saving: "Đang lưu bản ghi…",
       saved: "Đã lưu bản ghi trên máy.",
       legacyServer:
         "Máy chủ lớp đang chạy bản cũ. Cập nhật máy chủ để ghi hình.",
       peerRecording: (name: string) => name + " đang ghi hình",
       errors: {
-        file: "Không thể mở file ghi hình.",
+        file: "Không thể mở tệp đã chọn. Bấm Ghi hình để chọn lại tệp lưu.",
         fileBusy: "File đang được ghi. Hãy chọn một file khác.",
         screen: "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
         capture: "Không thể bắt đầu ghi màn hình và âm thanh.",
@@ -127,6 +128,8 @@ export const roomText = {
     participants: "Participants",
     screen: "Shared screen",
     openingScreen: "Opening shared screen…",
+    noDocument:
+      "This class has no document yet. The administrator can add one under Manage links.",
     myShare: "You are sharing",
     otherShare: (name: string) => name + " is sharing",
     paused: "Video paused because of a weak connection",
@@ -150,13 +153,12 @@ export const roomText = {
       allowScreen:
         "Select a screen under Entire Screen in Chrome. Turn on system audio sharing if available.",
       continueScreen: "Choose Continue to select screen in Chrome's picker.",
-      changeFolder: "Change recording folder",
       saving: "Saving recording…",
       saved: "Recording saved on this device.",
       legacyServer: "This classroom server needs an update before recording.",
       peerRecording: (name: string) => name + " is recording",
       errors: {
-        file: "Could not open the recording file.",
+        file: "Could not open the selected file. Choose Record to pick a save file again.",
         fileBusy: "This file is already being written. Choose another file.",
         screen: "Select a screen under Entire Screen in Chrome.",
         capture: "Could not capture the screen and audio.",

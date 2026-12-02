@@ -3,7 +3,7 @@ using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
     string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
-    ListeningCue? Listening)
+    ListeningCue? Listening, StudyViewport? Viewport)
 {
     public bool IndependentRecording => true;
 }
@@ -15,10 +15,11 @@ internal sealed record RoomMember(string WorkspaceId, string SessionId, string R
         ?? throw new HubException("Invalid classroom document.");
 }
 internal sealed record StudyFocus(string PageId, string? QuestionId, Guid? DocumentId);
+internal sealed record StudyViewport(string PageId, Guid? DocumentId, double X, double Y, double Zoom);
 internal sealed record ListeningCue(Guid DocumentId, string PageId, string ClipId, bool Playing, double Position, long At);
 internal sealed record StudySignal(string PageId, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State,
-    LessonReference? Document, IReadOnlyList<LessonReference> Documents);
+    LessonReference? Document, IReadOnlyList<LessonReference> Documents, string? Label);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
@@ -73,7 +74,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
             await PublishAsync(room, connection);
-            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents);
+            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents, member.Label);
         }
         finally { gate.Release(); }
     }
@@ -229,6 +230,8 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                 var focus = new StudyFocus(pageId, questionId, documentId);
                 if (room.Focus == focus) return;
                 room.Focus = focus;
+                if (room.Viewport is { } viewport && (viewport.PageId != pageId || viewport.DocumentId != documentId))
+                    room.Viewport = null;
                 if (room.Listening is { } cue && (cue.DocumentId != documentId || cue.PageId != pageId))
                     room.Listening = null;
             }
@@ -239,6 +242,21 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                 if (room.StudentPlace == focus) return;
                 room.StudentPlace = focus;
             }
+            await PublishAsync(room);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task SetStudyViewportAsync(string connection, StudyViewport viewport, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (seat.Role != "teacher") throw new HubException("Only the teacher publishes the study viewport.");
+            if (room.Focus is null || room.Focus.PageId != viewport.PageId || room.Focus.DocumentId != viewport.DocumentId ||
+                room.Viewport == viewport || !seat.CanSendStudy()) return;
+            room.Viewport = viewport;
             await PublishAsync(room);
         }
         finally { gate.Release(); }
@@ -355,6 +373,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public LessonReference? Document { get; set; }
         public IReadOnlyList<LessonReference> Documents { get; set; } = [];
         public StudyFocus? Focus { get; set; }
+        public StudyViewport? Viewport { get; set; }
         public StudyFocus? StudentPlace { get; set; }
         public ListeningCue? Listening { get; set; }
         public bool PairBrokenExplicitly { get; set; }
@@ -373,7 +392,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), Share?.Role,
-            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening);
+            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport);
 
         private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
     }

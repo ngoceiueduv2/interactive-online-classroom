@@ -53,18 +53,22 @@
           },
           "pdf": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.pdf$"
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.pdf$"
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.(png|jpg|jpeg|webp|svg)$"
           },
           "metadata": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.json$"
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.json$"
           }
         },
         "required": [
           "id",
-          "pdf",
           "metadata"
-        ]
+        ],
+        "oneOf": [{ "required": ["pdf"] }, { "required": ["image"] }]
       }
     }
   },

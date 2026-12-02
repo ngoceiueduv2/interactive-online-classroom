@@ -14,6 +14,13 @@ export type ListeningCue = {
   position: number;
   at: number;
 };
+export type StudyViewport = {
+  pageId: string;
+  documentId?: string | null;
+  x: number;
+  y: number;
+  zoom: number;
+};
 type Preview =
   | { pageId: string; kind: "cursor"; payload: Point }
   | {
@@ -36,6 +43,8 @@ export class LiveStudy {
   private readonly timers: Partial<Record<Preview["kind"], number>> = {};
   private readonly listeners = new Set<() => void>();
   private draftTimer?: number;
+  private viewportTimer?: number;
+  private lastViewport?: StudyViewport;
   private lastCursor = 0;
 
   constructor(private readonly hub: HubConnection) {
@@ -75,15 +84,19 @@ export class LiveStudy {
     this.workspace = scope;
     this.documentId = documentId;
     if (this.place) this.sendPlace(this.place);
+    if (this.lastViewport) this.sendViewport(this.lastViewport);
   }
 
   reset(clearPlace = true) {
     for (const timeout of Object.values(this.timers)) clearTimeout(timeout);
     clearTimeout(this.draftTimer);
+    clearTimeout(this.viewportTimer);
+    this.viewportTimer = undefined;
     if (clearPlace) {
       this.workspace = undefined;
       this.documentId = undefined;
       this.place = undefined;
+      this.lastViewport = undefined;
     }
     this.state = {};
     this.listeners.forEach((callback) => callback());
@@ -106,6 +119,33 @@ export class LiveStudy {
       playing,
       position,
     );
+  }
+
+  viewport(viewport: StudyViewport) {
+    const previous = this.lastViewport;
+    if (
+      previous?.pageId === viewport.pageId &&
+      previous.zoom === viewport.zoom &&
+      previous.x === viewport.x &&
+      previous.y === viewport.y
+    )
+      return;
+    this.lastViewport = viewport;
+    if (this.viewportTimer !== undefined) return;
+    this.viewportTimer = window.setTimeout(() => {
+      this.viewportTimer = undefined;
+      if (this.lastViewport) this.sendViewport(this.lastViewport);
+    }, 160);
+  }
+
+  private sendViewport({ pageId, x, y, zoom }: StudyViewport) {
+    if (
+      this.place?.pageId === pageId &&
+      this.hub.state === HubConnectionState.Connected
+    )
+      void this.hub
+        .send("SetStudyViewport", this.documentId ?? null, pageId, x, y, zoom)
+        .catch(() => undefined);
   }
 
   cursor(pageId: string, position: Point) {

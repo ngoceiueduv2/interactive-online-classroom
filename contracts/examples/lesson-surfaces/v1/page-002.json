@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-surfaces",
+  "version": 1,
+  "pageId": "p002",
+  "fields": [
+    { "id": "raster-answer", "questionId": "q2", "type": "text", "maxLength": 80, "multiline": false,
+      "region": { "x": 0.16, "y": 0.71, "width": 0.68, "height": 0.12 } }
+  ]
+}

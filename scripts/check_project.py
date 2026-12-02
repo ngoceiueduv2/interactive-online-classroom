@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
+from xml.etree import ElementTree
 
 from jsonschema import Draft202012Validator, FormatChecker
 from pypdf import PdfReader
@@ -48,14 +49,15 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
     require(manifest_path.parent.parent.name == manifest["lessonId"], "lesson directory mismatch")
     page_ids: set[str] = set()
     field_ids: set[str] = set()
-    pdf_paths: set[str] = set()
+    asset_paths: set[str] = set()
     metadata_paths: set[str] = set()
     for page in manifest["pages"]:
         require(page["id"] not in page_ids, "duplicate page id")
-        require(page["pdf"] not in pdf_paths, "duplicate PDF path")
+        asset_name = page.get("pdf") or page["image"]
+        require(asset_name not in asset_paths, "duplicate page asset path")
         require(page["metadata"] not in metadata_paths, "duplicate metadata path")
         page_ids.add(page["id"])
-        pdf_paths.add(page["pdf"])
+        asset_paths.add(asset_name)
         metadata_paths.add(page["metadata"])
         audio_ids: set[str] = set()
         for clip in page.get("audio", []):
@@ -63,12 +65,24 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
             audio_file = manifest_path.parent / clip["file"]
             require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
             audio_ids.add(clip["id"])
-        with (manifest_path.parent / page["pdf"]).open("rb") as source:
-            pdf = PdfReader(source, strict=True)
-            require(not pdf.is_encrypted and len(pdf.pages) == 1, f"expected one readable PDF page: {page['pdf']}")
-            source_page = pdf.pages[0]
-            require(source_page.rotation == 0 and source_page.cropbox.width > 0 and source_page.cropbox.height > 0,
-                    f"expected normalized PDF page geometry: {page['pdf']}")
+        asset = manifest_path.parent / asset_name
+        require(asset.is_file() and 0 < asset.stat().st_size <= 16 * 1024 * 1024, f"invalid page asset: {asset_name}")
+        if "pdf" in page:
+            with asset.open("rb") as source:
+                pdf = PdfReader(source, strict=True)
+                require(not pdf.is_encrypted and len(pdf.pages) == 1, f"expected one readable PDF page: {asset_name}")
+                source_page = pdf.pages[0]
+                require(source_page.rotation == 0 and source_page.cropbox.width > 0 and source_page.cropbox.height > 0,
+                        f"expected normalized PDF page geometry: {asset_name}")
+        elif asset.suffix == ".svg":
+            require(ElementTree.parse(asset).getroot().tag == "{http://www.w3.org/2000/svg}svg", f"invalid SVG: {asset_name}")
+        else:
+            with asset.open("rb") as source:
+                header = source.read(12)
+            valid_raster = (asset.suffix == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n") or
+                            asset.suffix in {".jpeg", ".jpg"} and header.startswith(b"\xff\xd8\xff") or
+                            asset.suffix == ".webp" and header[:4] == b"RIFF" and header[8:] == b"WEBP")
+            require(valid_raster, f"invalid raster image: {asset_name}")
         md = load(manifest_path.parent / page["metadata"])
         pv.validate(md)
         for key in ("lessonId", "version", "schemaVersion"):
@@ -172,7 +186,7 @@ def main() -> None:
     require(not validator("page-metadata.schema.json").is_valid(bad_page), "unsupported field accepted")
     tasks = verify_tasks()
     links = check_links()
-    print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} single-page PDFs; {fields} fields")
+    print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} page assets; {fields} fields")
     print("PASS: three schemas; durable operation example; three negative schema checks")
     print(f"PASS: {tasks} task IDs, dependencies acyclic, all FRs mapped; {links} local Markdown links")
     print("Bootstrap only: no app runtime, real media, database or production deployment was tested.")

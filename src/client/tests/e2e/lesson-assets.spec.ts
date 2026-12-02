@@ -44,6 +44,20 @@ test("serves immutable single-page lesson assets and conditional reads", async (
   expect(head.status()).toBe(200);
   expect(Number(head.headers()["content-length"])).toBeGreaterThan(5);
   expect((await head.body()).length).toBe(0);
+
+  const imageRoot = "/lessons/lesson-surfaces/v1/";
+  const [png, svg] = await Promise.all([
+    request.head(imageRoot + "page-002.png"),
+    request.get(imageRoot + "page-003.svg"),
+  ]);
+  expect(png.status()).toBe(200);
+  expect(png.headers()["content-type"]).toBe("image/png");
+  expect(svg.status()).toBe(200);
+  expect(svg.headers()["content-type"]).toBe("image/svg+xml");
+  expect(svg.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(svg.headers()["content-security-policy"]).toContain(
+    "sandbox; default-src 'none'",
+  );
 });
 
 test("does not resolve unknown or unsafe paths in lesson content", async ({
