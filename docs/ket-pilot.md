@@ -16,6 +16,8 @@ Lệnh dùng PDF nhiều trang hoặc thư mục ảnh JPEG đánh số `1.jpg`,
 
 ## Chấm bài sau khi học sinh hoàn tất
 
+Đặt phiếu chấm vào `<Content__RubricRoot>/ket-a2-pilot/v1.json` và cấu hình `Content__RubricRoot` trỏ đến thư mục chỉ backend đọc. Khi mở tài liệu, giáo viên bấm **Chấm bài** để xem câu đúng, sai, bỏ trống và tiêu chí chấm tay. Bấm **Mở câu để nhận xét** để góp ý ngay trên bài đã lưu. Cách chạy script bên dưới dùng được khi cần kiểm tra ngoài lớp.
+
 Giáo viên kiểm tra trạng thái **Đã lưu** trước khi lấy bài. Phiếu chấm riêng gắn đúng phiên bản sách và mã từng field. Mỗi mục khai báo điểm tối đa và một trong hai dạng.
 
 | Dạng | Cách chấm |
@@ -59,4 +61,4 @@ ConvertTo-Json -InputObject @($snapshots) -Depth 20 | Set-Content .local/ket-pil
 .venv/Scripts/python.exe scripts/grade_lesson.py --manifest .local/ket-pilot/content/ket-a2-pilot/v1/manifest.json --rubric .local/ket-pilot/rubric.private.json --snapshots .local/ket-pilot/work.private.json
 ```
 
-Script báo câu đúng, sai, bỏ trống và cần chấm tay. Các trang phải có cùng revision. Nếu học sinh sửa trong lúc lấy dữ liệu, lấy lại snapshot sau khi đã lưu. Giáo viên có thể nhập nhận xét trong lớp sau khi chấm. Bản thử hiện dùng script riêng cho bước tính điểm.
+Script báo câu đúng, sai, bỏ trống và cần chấm tay. Các trang phải có cùng revision. Nếu học sinh sửa trong lúc lấy dữ liệu, lấy lại snapshot sau khi đã lưu. Giáo viên có thể nhập nhận xét trong lớp sau khi chấm.

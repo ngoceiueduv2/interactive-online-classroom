@@ -80,6 +80,9 @@ export function Dashboard({
   const [role, setRole] = useState("");
   const [draft, setDraft] = useState<Draft>();
   const [links, setLinks] = useState<Mapping>();
+  const [catalog, setCatalog] = useState<LessonReference[]>();
+  const [attachedBooks, setAttachedBooks] = useState<LessonReference[]>();
+  const [bookLoadError, setBookLoadError] = useState(false);
   const [historyRow, setHistoryRow] = useState<Mapping>();
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState("");
@@ -87,6 +90,7 @@ export function Dashboard({
   const [accountError, setAccountError] = useState(false);
   const [mappingError, setMappingError] = useState(false);
   const [accountRetry, setAccountRetry] = useState(0);
+  const linksWorkspace = links?.workspaceId;
 
   useEffect(() => {
     const onPop = () => setSection(readSection());
@@ -97,6 +101,33 @@ export function Dashboard({
   useEffect(() => {
     document.title = menu[section] + " | Quản trị lớp học";
   }, [section]);
+
+  useEffect(() => {
+    if (!linksWorkspace) return;
+    const request = new AbortController();
+    setCatalog(undefined);
+    setAttachedBooks(undefined);
+    setBookLoadError(false);
+    const loadBooks = async (url: string) => {
+      const response = await fetch(url, { signal: request.signal });
+      if (response.status === 401) expired();
+      if (!response.ok) throw new Error();
+      return (await response.json()) as LessonReference[];
+    };
+    void Promise.all([
+      loadBooks("/api/v1/documents"),
+      loadBooks(`/api/v1/workspaces/${linksWorkspace}/documents`),
+    ])
+      .then(([books, attached]) => {
+        if (request.signal.aborted) return;
+        setCatalog(books);
+        setAttachedBooks(attached);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setBookLoadError(true);
+      });
+    return () => request.abort();
+  }, [linksWorkspace, revision, expired]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -219,27 +250,26 @@ export function Dashboard({
     event.preventDefault();
     if (!links || pending) return;
     const values = new FormData(event.currentTarget);
-    const id = String(values.get("lessonId")).trim();
-    const version = Number(values.get("version"));
+    const chosen = catalog?.find(
+      (book) => bookValue(book) === values.get("document"),
+    );
+    if (!chosen) return;
     setFormError("");
     setPending(true);
     try {
       const response = await send(
-        `workspaces/${links.workspaceId}/lesson`,
-        "PUT",
-        { lessonId: id, version },
+        `workspaces/${links.workspaceId}/documents`,
+        "POST",
+        { lessonId: chosen.id, version: chosen.version },
       );
       if (response.status === 401) return expired();
       if (response.status === 404 || response.status === 422)
-        return setFormError(
-          "Chưa tìm thấy gói PDF hợp lệ cho mã và phiên bản này.",
-        );
+        return setFormError("Chưa mở được tài liệu đã chọn.");
       if (response.status === 409)
         return setFormError(
-          "Lớp này đã có tài liệu. Mở lại quản lý link để xem.",
+          "Phiên bản này đã có nội dung khác. Hãy chọn phiên bản khác.",
         );
       if (!response.ok) throw new Error();
-      setLinks(undefined);
       setRevision(revision + 1);
       setNotice("Đã gắn tài liệu. Tài liệu mở ở lần vào lớp tiếp theo.");
     } catch {
@@ -269,6 +299,22 @@ export function Dashboard({
       setFormError("Chưa đổi được trạng thái link. Hãy thử lại.");
     } finally {
       setPending(false);
+    }
+  }
+
+  async function copySeat(row: Mapping, seat: "teacher" | "student") {
+    const path = seat === "teacher" ? row.teacherPath : row.studentPath;
+    if (!path) return;
+    try {
+      await navigator.clipboard.writeText(new URL(path, location.origin).href);
+      setNotice(
+        seat === "teacher"
+          ? "Đã sao chép link giáo viên."
+          : "Đã sao chép link học sinh.",
+      );
+    } catch {
+      setFormError("");
+      setLinks(row);
     }
   }
 
@@ -422,6 +468,22 @@ export function Dashboard({
                         </td>
                         <td>
                           <div className={styles.actions}>
+                            <button
+                              type="button"
+                              aria-label="Sao chép link giáo viên"
+                              disabled={!row.teacherPath}
+                              onClick={() => void copySeat(row, "teacher")}
+                            >
+                              Link giáo viên
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Sao chép link học sinh"
+                              disabled={!row.studentPath}
+                              onClick={() => void copySeat(row, "student")}
+                            >
+                              Link học sinh
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -586,16 +648,6 @@ export function Dashboard({
                     Tên hiển thị
                     <input name="displayName" maxLength={100} required />
                   </label>
-                  <label>
-                    Mã hồ sơ
-                    <input
-                      name="username"
-                      minLength={3}
-                      maxLength={32}
-                      pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,31}"
-                      required
-                    />
-                  </label>
                 </>
               )}
               {formError && (
@@ -651,36 +703,43 @@ export function Dashboard({
             label="Link học sinh"
             name={links.studentName}
           />
-          {links.document ? (
-            <p>
-              {links.document.title} · v{links.document.version}
-            </p>
-          ) : (
-            <details>
-              <summary>Gắn tài liệu PDF</summary>
+          <details>
+            <summary>Gắn tài liệu PDF</summary>
+            {attachedBooks?.length ? (
+              <ul>
+                {attachedBooks.map((book) => (
+                  <li key={bookValue(book)}>
+                    {book.title} · v{book.version}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {bookLoadError ? (
+              <LoadError retry={() => setRevision(revision + 1)} />
+            ) : catalog && attachedBooks ? (
               <form
                 className={styles.editor}
                 onSubmit={(event) => void pinLesson(event)}
               >
                 <label>
-                  Mã tài liệu
-                  <input
-                    name="lessonId"
-                    defaultValue="lesson-001"
-                    maxLength={100}
-                    required
-                  />
-                </label>
-                <label>
-                  Phiên bản
-                  <input
-                    name="version"
-                    type="number"
-                    min="1"
-                    max="2147483647"
-                    defaultValue="1"
-                    required
-                  />
+                  Tài liệu
+                  <select name="document" defaultValue="" required>
+                    <option value="" disabled>
+                      Chọn theo tên
+                    </option>
+                    {catalog
+                      .filter(
+                        (book) =>
+                          !attachedBooks.some(
+                            (item) => bookValue(item) === bookValue(book),
+                          ),
+                      )
+                      .map((book) => (
+                        <option key={bookValue(book)} value={bookValue(book)}>
+                          {book.title} · v{book.version}
+                        </option>
+                      ))}
+                  </select>
                 </label>
                 <button
                   type="submit"
@@ -690,8 +749,10 @@ export function Dashboard({
                   Gắn tài liệu
                 </button>
               </form>
-            </details>
-          )}
+            ) : (
+              <p role="status">Đang tải tài liệu…</p>
+            )}
+          </details>
           {formError && (
             <p className={styles.problem} role="alert">
               {formError}
@@ -733,6 +794,8 @@ function className(row: Mapping) {
   return row.label || "Lớp " + row.workspaceId.slice(0, 8).toUpperCase();
 }
 
+const bookValue = (book: LessonReference) => `${book.id}/${book.version}`;
+
 function Person({ name, code }: { name: string; code: string | null }) {
   return (
     <>
@@ -757,6 +820,10 @@ function AccountSelect({
   name: string;
   accounts: Account[];
 }) {
+  const counts = new Map<string, number>();
+  for (const { displayName: name } of accounts) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
   return (
     <select id={name} name={name} defaultValue="" required>
       <option value="" disabled>
@@ -764,9 +831,9 @@ function AccountSelect({
       </option>
       {accounts.map((item) => (
         <option key={item.id} value={item.id}>
-          {item.displayName === item.username
-            ? item.displayName
-            : `${item.displayName} (${item.username})`}
+          {(counts.get(item.displayName) ?? 0) > 1
+            ? `${item.displayName} (${item.username})`
+            : item.displayName}
         </option>
       ))}
     </select>

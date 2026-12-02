@@ -27,6 +27,17 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
 
     public Task EndRecording(Guid id) => rooms.EndRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);
 
+    public async Task SetListening(Guid documentId, string page, string clip, bool playing, double position)
+    {
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        if (member.Role != "teacher" || !double.IsFinite(position) || position is < 0 or > 21600)
+            throw new HubException("Invalid classroom audio command.");
+        var document = await StudyPageAsync(member.RequireDocument(documentId), page);
+        if (!document.Audio.TryGetValue(page, out var tracks) || !tracks.Contains(clip))
+            throw new HubException("Invalid classroom audio track.");
+        await rooms.SetListeningAsync(Context.ConnectionId, new(documentId, page, clip, playing, position, 0), Context.ConnectionAborted);
+    }
+
     public async Task<ChatPage> ChatHistory(long? before)
     {
         if (before is <= 0) throw new HubException("Invalid chat history cursor.");
@@ -50,9 +61,11 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
         var member = await rooms.GetMemberAsync(Context.ConnectionId, true, Context.ConnectionAborted);
         if (anchor is not null)
         {
-            var document = await StudyPageAsync(member, anchor.PageId);
+            var selected = member.RequireDocument(anchor.DocumentId);
+            var document = await StudyPageAsync(selected, anchor.PageId);
             if (anchor.QuestionId is not null && !HasQuestion(document, anchor.PageId, anchor.QuestionId))
                 throw new HubException("Invalid chat location.");
+            anchor = anchor with { DocumentId = selected.DocumentId };
         }
         try
         {
@@ -70,33 +83,59 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
         try
         {
             var result = await learning.ApplyAsync(member, operation, Context.ConnectionAborted);
-            if (result.Status == "committed") await rooms.BroadcastAsync(member.WorkspaceId, "LearningChanged", result);
+            if (result.Status == "committed") await rooms.BroadcastAsync(member.WorkspaceId, "LearningChanged", result, operation.DocumentId);
             return result;
         }
         catch (Exception error) when (error is MySqlException or IOException) { throw new HubException("Learning state is unavailable."); }
     }
 
-    public async Task<LearningSnapshot> ReadLearningPage(string? page, long? after)
+    public Task<LearningSnapshot> ReadLearningPage(string? page, long? after) => ReadPage(null, page, after);
+
+    public Task<LearningSnapshot> ReadDocumentPage(Guid documentId, string? page, long? after) => ReadPage(documentId, page, after);
+
+    public async Task<LessonAssessment?> GradeDocument(Guid documentId)
+    {
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        try { return await learning.GradeAsync(member, documentId, Context.ConnectionAborted); }
+        catch (Exception error) when (error is MySqlException or IOException or JsonException)
+        {
+            throw new HubException("The grading rubric is unavailable.");
+        }
+    }
+
+    private async Task<LearningSnapshot> ReadPage(Guid? documentId, string? page, long? after)
     {
         if (after is < 0 || page is not null && !LessonContent.ValidId(page)) throw new HubException("Invalid snapshot location.");
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
-        try { return await learning.SnapshotAsync(member.WorkspaceId, page, after ?? 0, Context.ConnectionAborted); }
+        try { return await learning.SnapshotAsync(member.WorkspaceId, page, after ?? 0, Context.ConnectionAborted, documentId); }
         catch (Exception error) when (error is MySqlException or IOException) { throw new HubException("Learning state is unavailable."); }
     }
 
-    public async Task SetStudyPlace(string page, string? question)
+    public Task SetStudyPlace(string page, string? question) => SetPlace(null, page, question);
+
+    public Task SetDocumentPlace(Guid documentId, string page, string? question) => SetPlace(documentId, page, question);
+
+    private async Task SetPlace(Guid? documentId, string page, string? question)
     {
-        var (member, document) = await StudyPageAsync(page);
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        var selected = member.RequireDocument(documentId);
+        var document = await StudyPageAsync(selected, page);
         if (question is not null && (member.Role != "teacher" || !HasQuestion(document, page, question)))
             throw new HubException("Invalid question focus.");
-        await rooms.SetStudyPlaceAsync(Context.ConnectionId, page, question, Context.ConnectionAborted);
+        await rooms.SetStudyPlaceAsync(Context.ConnectionId, selected.DocumentId, page, question, Context.ConnectionAborted);
     }
 
-    public async Task PreviewStudy(string page, string kind, JsonElement payload)
+    public Task PreviewStudy(string page, string kind, JsonElement payload) => Preview(null, page, kind, payload);
+
+    public Task PreviewDocument(Guid documentId, string page, string kind, JsonElement payload) => Preview(documentId, page, kind, payload);
+
+    private async Task Preview(Guid? documentId, string page, string kind, JsonElement payload)
     {
         if (payload.ValueKind != JsonValueKind.Object || Encoding.UTF8.GetByteCount(payload.GetRawText()) > 6144)
             throw new HubException("Invalid study preview.");
-        var (member, index) = await StudyPageAsync(page);
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        var selected = member.RequireDocument(documentId);
+        var index = await StudyPageAsync(selected, page);
         var valid = kind switch
         {
             "cursor" => ValidPoint(payload),
@@ -112,22 +151,15 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
             _ => false
         };
         if (!valid) throw new HubException("Invalid study preview.");
-        await rooms.SendStudyAsync(Context.ConnectionId, new(page, kind, payload), Context.ConnectionAborted);
+        await rooms.SendStudyAsync(Context.ConnectionId, selected.DocumentId, new(page, kind, payload), Context.ConnectionAborted);
     }
 
-    private async Task<(RoomMember Member, LessonIndex Document)> StudyPageAsync(string page)
-    {
-        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
-        return (member, await StudyPageAsync(member, page));
-    }
-
-    private async Task<LessonIndex> StudyPageAsync(RoomMember member, string page)
+    private async Task<LessonIndex> StudyPageAsync(LessonReference selected, string page)
     {
         if (!LessonContent.ValidId(page)) throw new HubException("Invalid lesson page.");
-        if (member.Document is null) throw new HubException("No lesson is assigned to this class.");
         try
         {
-            var document = await catalog.ReadAsync(member.Document.Id, member.Document.Version, Context.ConnectionAborted);
+            var document = await catalog.ReadAsync(selected.Id, selected.Version, Context.ConnectionAborted);
             if (document is null || !document.Pages.Contains(page, StringComparer.Ordinal))
                 throw new HubException("Invalid lesson page.");
             return document;

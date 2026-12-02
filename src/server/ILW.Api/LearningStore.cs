@@ -14,14 +14,15 @@ internal sealed record LearningOperation(
     [property: JsonRequired] Guid OperationId,
     [property: JsonRequired] long ExpectedObjectRevision,
     [property: JsonRequired] string Kind,
-    [property: JsonRequired] JsonElement Payload);
+    [property: JsonRequired] JsonElement Payload,
+    Guid? DocumentId = null);
 internal sealed record LearningObject(string Kind, string Id, string? PageId, string AuthorRole, long Revision,
     bool Deleted, JsonElement Payload);
 internal sealed record OperationResult(string Status, long WorkspaceRevision, Guid OperationId, LearningObject? Value);
 internal sealed record LearningSnapshot(LessonReference? Lesson, long WorkspaceRevision, string? PageId,
     IReadOnlyList<LearningObject> Objects, long? NextAfter);
 
-internal sealed class LearningStore(ClassroomStore database, LessonCatalog catalog)
+internal sealed class LearningStore(ClassroomStore database, LessonCatalog catalog, LessonRubrics rubrics)
 {
     private static readonly string[] tables = ["responses", "reviews", "annotations", "notes"];
     private static readonly string snapshotQuery = string.Join(" UNION ALL ", tables.Select(table => $"""
@@ -30,17 +31,21 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         """)) + " ORDER BY revision LIMIT @limit";
     private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
 
-    public async Task<string> PinLessonAsync(Guid workspace, string id, int version, CancellationToken cancellationToken)
+    public async Task<string> PinLessonAsync(Guid workspace, string id, int version, CancellationToken cancellationToken, bool additional = false)
     {
         var package = await catalog.ReadAsync(id, version, cancellationToken);
         if (package is null) return "missing";
         await using var connection = await database.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         var key = workspace.ToString("D");
-        var current = await ReadWorkspaceAsync(connection, transaction, key, lockWorkspace: true, cancellationToken);
-        if (current is null) return "missing";
-        if (current.Lesson is not null)
-            return current.Lesson == package.Reference && current.Hash!.SequenceEqual(package.Hash) ? "bound" : "conflict";
+        using var lockRoom = connection.CreateCommand();
+        lockRoom.Transaction = transaction;
+        lockRoom.CommandText = "SELECT workspace_id FROM workspaces WHERE workspace_id = @workspace FOR UPDATE";
+        lockRoom.Parameters.AddWithValue("@workspace", key);
+        if (await lockRoom.ExecuteScalarAsync(cancellationToken) is null) return "missing";
+        var first = await ReadDocumentAsync(connection, transaction, key, key, false, cancellationToken);
+        if (first is not null && !additional)
+            return first.Lesson.Id == id && first.Lesson.Version == version && first.Hash.SequenceEqual(package.Hash) ? "bound" : "conflict";
 
         await ClassroomStore.ExecuteAsync(connection, transaction, """
             INSERT INTO lesson_versions (lesson_id, version, title, metadata_hash)
@@ -58,20 +63,29 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
                 return "conflict";
         }
         await ClassroomStore.ExecuteAsync(connection, transaction, """
-            UPDATE workspaces SET lesson_id = @lesson, lesson_version = @version, state_revision = state_revision + 1
-            WHERE workspace_id = @workspace
-            """, cancellationToken, ("@workspace", key), ("@lesson", id), ("@version", version));
+            INSERT INTO workspace_documents (document_id, workspace_id, lesson_id, lesson_version)
+            VALUES (@document, @workspace, @lesson, @version)
+            ON DUPLICATE KEY UPDATE document_id = document_id;
+            """, cancellationToken, ("@workspace", key), ("@lesson", id), ("@version", version),
+            ("@document", first is null ? key : Guid.NewGuid().ToString("D")));
+        if (first is null)
+            await ClassroomStore.ExecuteAsync(connection, transaction, """
+                UPDATE workspaces SET lesson_id = @lesson, lesson_version = @version, state_revision = 1
+                WHERE workspace_id = @workspace
+                """, cancellationToken, ("@workspace", key), ("@lesson", id), ("@version", version));
         await transaction.CommitAsync(cancellationToken);
         return "bound";
     }
 
-    public async Task<LearningSnapshot> SnapshotAsync(string workspaceId, string? pageId, long after, CancellationToken cancellationToken)
+    public async Task<LearningSnapshot> SnapshotAsync(string workspaceId, string? pageId, long after, CancellationToken cancellationToken,
+        Guid? documentId = null)
     {
         await using var connection = await database.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
-        var workspace = await ReadWorkspaceAsync(connection, transaction, workspaceId, false, cancellationToken)
-            ?? throw new HubException("Workspace is unavailable.");
-        if (workspace.Lesson is null) return new(null, workspace.Revision, null, [], null);
+        var scope = documentId?.ToString("D") ?? workspaceId;
+        var workspace = await ReadDocumentAsync(connection, transaction, workspaceId, scope, false, cancellationToken);
+        if (workspace is null)
+            return documentId is null ? new(null, 0, null, [], null) : throw new HubException("Invalid classroom document.");
         var package = await RequirePackageAsync(workspace, cancellationToken);
         pageId ??= package.Pages[0];
         if (!package.Pages.Contains(pageId, StringComparer.Ordinal)) throw new HubException("Invalid lesson page.");
@@ -83,7 +97,7 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         {
             command.Transaction = transaction;
             command.CommandText = snapshotQuery;
-            command.Parameters.AddWithValue("@workspace", workspaceId);
+            command.Parameters.AddWithValue("@workspace", scope);
             command.Parameters.AddWithValue("@page", pageId);
             command.Parameters.AddWithValue("@limit", size + 1);
             command.Parameters.AddWithValue("@after", after);
@@ -111,16 +125,17 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         var operationId = operation.OperationId.ToString("D");
         await using var connection = await database.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var workspace = await ReadWorkspaceAsync(connection, transaction, member.WorkspaceId, true, cancellationToken);
-        if (workspace?.Lesson is null) throw new HubException("No lesson is assigned to this class.");
+        var scope = operation.DocumentId?.ToString("D") ?? member.WorkspaceId;
+        var workspace = await ReadDocumentAsync(connection, transaction, member.WorkspaceId, scope, true, cancellationToken)
+            ?? throw new HubException("Invalid classroom document.");
 
-        var previous = await FindOperationAsync(connection, transaction, member, operationId, fingerprint, cancellationToken);
+        var previous = await FindOperationAsync(connection, transaction, scope, member.Role, operationId, fingerprint, cancellationToken);
         if (previous is not null) return previous;
 
         var package = await RequirePackageAsync(workspace, cancellationToken);
         var change = LearningValidation.Validate(operation, member.Role, package);
         LearningObject? existing;
-        using (var command = ObjectQuery(connection, transaction, change.Table, member.WorkspaceId, "AND object_id = @id"))
+        using (var command = ObjectQuery(connection, transaction, change.Table, scope, "AND object_id = @id"))
         {
             command.Parameters.AddWithValue("@id", change.Id);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -136,7 +151,7 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
             throw new HubException("Such annotations must be erased and redrawn.");
         if (change.Table == "responses" && package.Fields[change.Id].Type == "ink" &&
             change.Payload.GetProperty("value").ValueKind == JsonValueKind.Array)
-            await VerifyInkAsync(connection, transaction, member.WorkspaceId, change, cancellationToken);
+            await VerifyInkAsync(connection, transaction, scope, change, cancellationToken);
 
         var next = workspace.Revision + 1;
         var value = new LearningObject(change.Table, change.Id, change.Delete ? existing!.PageId : change.PageId, member.Role,
@@ -146,10 +161,10 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
             VALUES (@workspace, @id, @page, @role, @payload, @revision, @deleted)
             ON DUPLICATE KEY UPDATE page_id = VALUES(page_id), payload = VALUES(payload),
                 revision = VALUES(revision), deleted = VALUES(deleted);
-            UPDATE workspaces SET state_revision = @revision WHERE workspace_id = @workspace;
+            UPDATE workspace_documents SET state_revision = @revision WHERE document_id = @workspace;
             INSERT INTO applied_operations (workspace_id, operation_id, actor_role, fingerprint, workspace_revision, committed_object)
             VALUES (@workspace, @operation, @role, @fingerprint, @revision, @committed);
-            """, cancellationToken, ("@workspace", member.WorkspaceId), ("@id", value.Id),
+            """, cancellationToken, ("@workspace", scope), ("@id", value.Id),
             ("@page", (object?)value.PageId ?? DBNull.Value), ("@role", value.AuthorRole), ("@payload", value.Payload.GetRawText()),
             ("@revision", next), ("@deleted", value.Deleted), ("@operation", operationId), ("@fingerprint", fingerprint),
             ("@committed", JsonSerializer.Serialize(value, json)));
@@ -157,9 +172,32 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
             await ClassroomStore.ExecuteAsync(connection, transaction, """
                 DELETE FROM applied_operations WHERE workspace_id = @workspace AND workspace_revision < @floor
                     AND applied_at < UTC_TIMESTAMP(6) - INTERVAL 7 DAY
-                """, cancellationToken, ("@workspace", member.WorkspaceId), ("@floor", next - 4096));
+                """, cancellationToken, ("@workspace", scope), ("@floor", next - 4096));
         await transaction.CommitAsync(cancellationToken);
         return new("committed", next, operation.OperationId, value);
+    }
+
+    public async Task<LessonAssessment?> GradeAsync(RoomMember member, Guid documentId, CancellationToken cancellationToken)
+    {
+        if (member.Role != "teacher") throw new HubException("Only the teacher checks saved work.");
+        var scope = documentId.ToString("D");
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        var workspace = await ReadDocumentAsync(connection, transaction, member.WorkspaceId, scope, false, cancellationToken)
+            ?? throw new HubException("Invalid classroom document.");
+        var package = await RequirePackageAsync(workspace, cancellationToken);
+        var responses = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        using (var command = ObjectQuery(connection, transaction, "responses", scope, "AND NOT deleted AND author_role = 'student'"))
+        {
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var response = ReadObject("responses", reader);
+                responses.Add(response.Id, response.Payload.GetProperty("value"));
+            }
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return await rubrics.AssessAsync(package, workspace.Revision, responses, cancellationToken);
     }
 
     private static async Task VerifyInkAsync(MySqlConnection connection, MySqlTransaction transaction, string workspace,
@@ -185,14 +223,14 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
 
     private async Task<LessonIndex> RequirePackageAsync(Workspace workspace, CancellationToken cancellationToken)
     {
-        var lesson = workspace.Lesson!;
+        var lesson = workspace.Lesson;
         var index = await catalog.ReadAsync(lesson.Id, lesson.Version, cancellationToken);
-        if (index is null || !index.Hash.SequenceEqual(workspace.Hash!)) throw new HubException("Assigned lesson content is unavailable.");
+        if (index is null || !index.Hash.SequenceEqual(workspace.Hash)) throw new HubException("Assigned lesson content is unavailable.");
         return index;
     }
 
     private static async Task<OperationResult?> FindOperationAsync(MySqlConnection connection, MySqlTransaction transaction,
-        RoomMember member, string operationId, byte[] fingerprint, CancellationToken cancellationToken)
+        string scope, string role, string operationId, byte[] fingerprint, CancellationToken cancellationToken)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -200,37 +238,32 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
             SELECT actor_role, fingerprint, workspace_revision, committed_object FROM applied_operations
             WHERE workspace_id = @workspace AND operation_id = @operation
             """;
-        command.Parameters.AddWithValue("@workspace", member.WorkspaceId);
+        command.Parameters.AddWithValue("@workspace", scope);
         command.Parameters.AddWithValue("@operation", operationId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken)) return null;
-        if (reader.GetString(0) != member.Role || !reader.GetFieldValue<byte[]>(1).SequenceEqual(fingerprint))
+        if (reader.GetString(0) != role || !reader.GetFieldValue<byte[]>(1).SequenceEqual(fingerprint))
             throw new HubException("This operation ID was already used.");
         return new("duplicate", reader.GetInt64(2), Guid.Parse(operationId),
             JsonSerializer.Deserialize<LearningObject>(reader.GetString(3), json));
     }
 
-    private static async Task<Workspace?> ReadWorkspaceAsync(MySqlConnection connection, MySqlTransaction transaction,
-        string workspace, bool lockWorkspace, CancellationToken cancellationToken)
+    private static async Task<Workspace?> ReadDocumentAsync(MySqlConnection connection, MySqlTransaction transaction,
+        string workspace, string documentId, bool forUpdate, CancellationToken cancellationToken)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.Parameters.AddWithValue("@workspace", workspace);
-        if (lockWorkspace)
-        {
-            command.CommandText = "SELECT workspace_id FROM workspaces WHERE workspace_id = @workspace FOR UPDATE";
-            if (await command.ExecuteScalarAsync(cancellationToken) is null) return null;
-        }
+        command.Parameters.AddWithValue("@document", documentId);
         command.CommandText = """
-            SELECT w.state_revision, v.lesson_id, v.version, v.title, v.metadata_hash
-            FROM workspaces w LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
-            WHERE w.workspace_id = @workspace
-            """;
+            SELECT d.state_revision, v.lesson_id, v.version, v.title, v.metadata_hash, d.document_id
+            FROM workspace_documents d JOIN lesson_versions v ON v.lesson_id = d.lesson_id AND v.version = d.lesson_version
+            WHERE d.workspace_id = @workspace AND d.document_id = @document
+            """ + (forUpdate ? " FOR UPDATE" : "");
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken)) return null;
-        return reader.IsDBNull(1)
-            ? new(reader.GetInt64(0), null, null)
-            : new(reader.GetInt64(0), new(reader.GetString(1), reader.GetInt32(2), reader.GetString(3)), reader.GetFieldValue<byte[]>(4));
+        return new(reader.GetInt64(0), new(reader.GetString(1), reader.GetInt32(2), reader.GetString(3))
+            { DocumentId = reader.GetGuid(5) }, reader.GetFieldValue<byte[]>(4));
     }
 
     private static MySqlCommand ObjectQuery(MySqlConnection connection, MySqlTransaction transaction, string table,
@@ -247,5 +280,5 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         new(table, reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetString(2), reader.GetInt64(4),
             reader.GetBoolean(5), JsonSerializer.Deserialize<JsonElement>(reader.GetString(3)));
 
-    private sealed record Workspace(long Revision, LessonReference? Lesson, byte[]? Hash);
+    private sealed record Workspace(long Revision, LessonReference Lesson, byte[] Hash);
 }

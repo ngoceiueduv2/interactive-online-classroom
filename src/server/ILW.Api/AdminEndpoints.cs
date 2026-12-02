@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using MySqlConnector;
@@ -58,22 +59,39 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapMonthlyReport();
-        admin.MapPut("/workspaces/{workspace:guid}/lesson", async (Guid workspace, BindLesson request,
-            LearningStore store, CancellationToken cancellationToken) =>
+        admin.MapGet("/documents", async (LessonCatalog catalog, CancellationToken cancellationToken) =>
         {
-            if (!LessonContent.ValidId(request.LessonId) || request.Version <= 0) return Results.BadRequest();
-            try
+            try { return Results.Ok(await catalog.ListAsync(cancellationToken)); }
+            catch (IOException) { return Results.StatusCode(503); }
+        });
+        admin.MapGet("/workspaces/{workspace:guid}/documents", async (Guid workspace, ClassroomStore store, CancellationToken cancellationToken) =>
+        {
+            try { return Results.Ok(await store.DocumentsAsync(workspace.ToString("D"), cancellationToken)); }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        });
+        admin.MapPost("/workspaces/{workspace:guid}/documents", (Guid workspace, BindLesson request,
+            LearningStore store, CancellationToken cancellationToken) => BindDocument(workspace, request, store, true, cancellationToken))
+            .RequireRateLimiting("provision");
+        admin.MapPut("/workspaces/{workspace:guid}/lesson", async (Guid workspace, BindLesson request,
+            LearningStore store, CancellationToken cancellationToken) => await BindDocument(workspace, request, store, false, cancellationToken))
+            .RequireRateLimiting("provision");
+    }
+
+    private static async Task<IResult> BindDocument(Guid workspace, BindLesson request, LearningStore store, bool additional,
+        CancellationToken cancellationToken)
+    {
+        if (!LessonContent.ValidId(request.LessonId) || request.Version <= 0) return Results.BadRequest();
+        try
+        {
+            return await store.PinLessonAsync(workspace, request.LessonId!, request.Version, cancellationToken, additional) switch
             {
-                return await store.PinLessonAsync(workspace, request.LessonId!, request.Version, cancellationToken) switch
-                {
-                    "bound" => Results.NoContent(),
-                    "conflict" => Results.Conflict(),
-                    _ => Results.NotFound()
-                };
-            }
-            catch (InvalidDataException) { return Results.UnprocessableEntity(); }
-            catch (Exception error) when (error is MySqlException or IOException) { return Results.StatusCode(503); }
-        }).RequireRateLimiting("provision");
+                "bound" => Results.NoContent(),
+                "conflict" => Results.Conflict(),
+                _ => Results.NotFound()
+            };
+        }
+        catch (InvalidDataException) { return Results.UnprocessableEntity(); }
+        catch (Exception error) when (error is MySqlException or IOException) { return Results.StatusCode(503); }
     }
 
     private static async Task<IResult> LoginAsync(LoginRequest request, HttpContext context,
@@ -103,18 +121,29 @@ internal static class AdminEndpoints
     {
         var username = AccountStore.NormalizeUsername(request.Username);
         var displayName = request.DisplayName?.Trim();
-        if (username is null || displayName is not { Length: >= 1 and <= 100 } ||
+        if (request.Username is not null && username is null || displayName is not { Length: >= 1 and <= 100 } ||
             displayName.Any(char.IsControl) ||
             request.Role is not ("teacher" or "student"))
             return Results.BadRequest();
 
-        try
+        var stem = string.Concat(displayName.Normalize(NormalizationForm.FormD).ToLowerInvariant()
+            .Replace('đ', 'd').Where(char.IsAsciiLetterOrDigit).Take(16));
+        if (stem.Length == 0) stem = request.Role;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            var account = await store.CreateAsync(username, displayName, request.Role, null, cancellationToken);
-            return Results.Json(account, statusCode: StatusCodes.Status201Created);
+            try
+            {
+                var code = username ?? stem + "-" + Guid.NewGuid().ToString("N")[..12];
+                var account = await store.CreateAsync(code, displayName, request.Role, null, cancellationToken);
+                return Results.Json(account, statusCode: StatusCodes.Status201Created);
+            }
+            catch (MySqlException error) when (error.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            {
+                if (username is not null) return Results.Conflict();
+            }
+            catch (MySqlException) { return Results.StatusCode(503); }
         }
-        catch (MySqlException error) when (error.ErrorCode == MySqlErrorCode.DuplicateKeyEntry) { return Results.Conflict(); }
-        catch (MySqlException) { return Results.StatusCode(503); }
+        return Results.StatusCode(503);
     }
 
     private static async Task<IResult> CreateWorkspaceAsync(CreateWorkspace request, ClassroomStore store,

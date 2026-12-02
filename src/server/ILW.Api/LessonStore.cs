@@ -1,9 +1,15 @@
 using MySqlConnector;
+using System.Text.Json.Serialization;
 
 internal sealed record LessonHistoryRow(string Id, DateTime StartedAt, DateTime? EndedAt, long? PairedSeconds);
 internal sealed record LessonHistoryPage(IReadOnlyList<LessonHistoryRow> Rows, bool HasMore);
 internal sealed record MonthlyLessonRow(string WorkspaceId, string? Label, string TeacherName, string StudentName,
-    long LessonCount, long PairedSeconds);
+    long LessonCount, [property: JsonIgnore] long PairedMicroseconds,
+    [property: JsonIgnore] string? TeacherId, [property: JsonIgnore] string StudentId,
+    [property: JsonIgnore] string? TeacherCode, [property: JsonIgnore] string? StudentCode)
+{
+    public long PairedSeconds => PairedMicroseconds / 1_000_000;
+}
 
 internal sealed class LessonStore(ClassroomStore database)
 {
@@ -106,14 +112,17 @@ internal sealed class LessonStore(ClassroomStore database)
         command.CommandText = """
             SELECT w.workspace_id, w.label, w.teacher_name, s.display_name, COUNT(DISTINCT l.lesson_id),
                 SUM(TIMESTAMPDIFF(MICROSECOND, GREATEST(p.started_at, @from),
-                    LEAST(COALESCE(p.ended_at, l.last_paired_at), @until))) DIV 1000000 AS paired_seconds
+                    LEAST(COALESCE(p.ended_at, l.last_paired_at), @until))),
+                w.teacher_account_id, w.student_id, t.username, a.username
             FROM paired_intervals p
             JOIN lessons l ON l.lesson_id = p.lesson_id
             JOIN workspaces w ON w.workspace_id = l.workspace_id
             JOIN students s ON s.student_id = w.student_id
+            LEFT JOIN accounts t ON t.account_id = w.teacher_account_id
+            LEFT JOIN accounts a ON a.account_id = w.student_id
             WHERE p.started_at < @until AND COALESCE(p.ended_at, l.last_paired_at) > @from
               AND COALESCE(p.ended_at, l.last_paired_at) > p.started_at
-            GROUP BY w.workspace_id, w.label, w.teacher_name, s.display_name
+            GROUP BY w.workspace_id, w.label, w.teacher_name, s.display_name, w.teacher_account_id, w.student_id, t.username, a.username
             ORDER BY w.teacher_name, s.display_name, w.label, w.workspace_id
             """;
         command.Parameters.AddWithValue("@from", from);
@@ -123,7 +132,9 @@ internal sealed class LessonStore(ClassroomStore database)
         while (await reader.ReadAsync(cancellationToken))
         {
             rows.Add(new(reader.GetGuid(0).ToString("D"), reader.IsDBNull(1) ? null : reader.GetString(1),
-                reader.GetString(2), reader.GetString(3), reader.GetInt64(4), reader.GetInt64(5)));
+                reader.GetString(2), reader.GetString(3), reader.GetInt64(4), reader.GetInt64(5),
+                reader.IsDBNull(6) ? null : reader.GetGuid(6).ToString("D"), reader.GetGuid(7).ToString("D"),
+                reader.IsDBNull(8) ? null : reader.GetString(8), reader.IsDBNull(9) ? null : reader.GetString(9)));
         }
         return rows;
     }

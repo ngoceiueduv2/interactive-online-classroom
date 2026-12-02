@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { cp } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const output = fileURLToPath(
@@ -10,6 +10,7 @@ const output = fileURLToPath(
 const resources = fileURLToPath(
   new URL("./node_modules/pdfjs-dist/", import.meta.url),
 );
+let resourceOutput = output;
 
 export default defineConfig({
   plugins: [
@@ -17,12 +18,19 @@ export default defineConfig({
     {
       name: "pdf-resources",
       apply: "build",
+      configResolved(config) {
+        resourceOutput = resolve(config.root, config.build.outDir);
+      },
       async closeBundle() {
         await Promise.all(
           ["cmaps", "standard_fonts", "wasm", "iccs"].map((folder) =>
-            cp(join(resources, folder), join(output, "pdf-resources", folder), {
-              recursive: true,
-            }),
+            cp(
+              join(resources, folder),
+              join(resourceOutput, "pdf-resources", folder),
+              {
+                recursive: true,
+              },
+            ),
           ),
         );
       },

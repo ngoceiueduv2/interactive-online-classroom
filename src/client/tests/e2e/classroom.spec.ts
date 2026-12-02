@@ -134,16 +134,16 @@ test("admin adds passwordless profiles and recovers both room links after reload
   const suffix = Date.now().toString(36);
   const teacher = "teacher-" + suffix;
   const student = "student-" + suffix;
-  const add = async (role: "teacher" | "student", username: string) => {
+  const add = async (role: "teacher" | "student", name: string) => {
     await page.getByRole("button", { name: "Thêm hồ sơ", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Vai trò").selectOption(role);
-    await dialog.getByLabel("Mã hồ sơ").fill(username);
-    await dialog.getByLabel("Tên hiển thị").fill(username);
+    await expect(dialog.getByLabel("Mã hồ sơ")).toHaveCount(0);
+    await dialog.getByLabel("Tên hiển thị").fill(name);
     await dialog.getByRole("button", { name: "Lưu hồ sơ" }).click();
-    await expect(
-      page.getByRole("row").filter({ hasText: username }),
-    ).toHaveCount(1);
+    await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(
+      1,
+    );
   };
   await add("teacher", teacher);
   await add("student", student);
@@ -183,6 +183,19 @@ test("admin adds passwordless profiles and recovers both room links after reload
   await page.getByRole("button", { name: "Tìm", exact: true }).click();
   const results = page.getByRole("row").filter({ hasText: classroomName });
   await expect(results).toHaveCount(1);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await results
+    .getByRole("button", { name: "Sao chép link giáo viên", exact: true })
+    .click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    paths[0],
+  );
+  await results
+    .getByRole("button", { name: "Sao chép link học sinh", exact: true })
+    .click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    paths[1],
+  );
   await results.getByRole("button", { name: "Quản lý link" }).click();
   expect((await teacherLink.inputValue()) === paths[0]).toBe(true);
   expect((await studentLink.inputValue()) === paths[1]).toBe(true);
@@ -690,6 +703,73 @@ test("delivers durable chat only within its classroom and keeps a retried messag
   }
 });
 
+test("keeps chat history position and replays the offline outbox after reload", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ff0000");
+  const student = await seat(browser, baseURL!, links.studentPath, "#00ff00");
+  let closeSignal: (() => Promise<void>) | undefined;
+  let offline = false;
+  await teacher.page.routeWebSocket("**/hubs/classroom", async (socket) => {
+    if (offline) return await socket.close({ code: 1012 });
+    socket.connectToServer();
+    closeSignal = () => socket.close({ code: 1012 });
+  });
+  await teacher.page.reload();
+  const send = async (body: string) => {
+    const input = teacher.page.getByRole("textbox", { name: "Nhập tin nhắn" });
+    await input.fill(body);
+    await input.press("Enter");
+  };
+  try {
+    await student.page.setViewportSize({ width: 1150, height: 550 });
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    for (let index = 0; index < 6; index++)
+      await send(`${index} ` + "Lịch sử học tiếng Việt. ".repeat(18));
+    const history = student.page.getByRole("log");
+    await expect(history.getByRole("article")).toHaveCount(6);
+    await history.evaluate((element) => {
+      element.scrollTop = 0;
+      element.dispatchEvent(new Event("scroll"));
+    });
+    await send("Tin mới khi đang đọc");
+    const newer = student.page.getByRole("button", {
+      name: "Tin mới",
+      exact: true,
+    });
+    await expect(newer).toBeVisible();
+    expect(await history.evaluate((element) => element.scrollTop)).toBe(0);
+    await newer.click();
+    await expect(newer).toHaveCount(0);
+
+    offline = true;
+    await closeSignal!();
+    await expect(
+      teacher.page.getByText("Đang kết nối lại", { exact: true }),
+    ).toBeVisible();
+    await send("Tin chờ gửi thứ nhất");
+    await send("Tin chờ gửi thứ hai");
+    await expect(
+      teacher.page.getByText("Chờ gửi", { exact: true }),
+    ).toHaveCount(2);
+    offline = false;
+    await teacher.page.reload();
+    await connected(teacher, student);
+    await expect(history.getByRole("article")).toHaveCount(9);
+    const last = await history.getByRole("article").allTextContents();
+    expect(last.slice(-2)).toEqual([
+      "Tin chờ gửi thứ nhất",
+      "Tin chờ gửi thứ hai",
+    ]);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
 test("keeps one paired lesson through refresh and shows scoped history to admins", async ({
   browser,
   baseURL,
@@ -823,6 +903,97 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }
+});
+
+test("groups monthly time by profile ID even when teachers have the same name", async ({
+  baseURL,
+  admin,
+}) => {
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const name = "Giáo viên cùng tên " + suffix;
+  const profile = async (role: "teacher" | "student", displayName: string) => {
+    const response = await admin.post("/api/v1/accounts", {
+      data: { role, displayName },
+    });
+    expect(response.status()).toBe(201);
+    return (await response.json()) as { id: string; username: string };
+  };
+  const [first, second, student] = await Promise.all([
+    profile("teacher", name),
+    profile("teacher", name),
+    profile("student", "Học sinh " + suffix),
+  ]);
+  expect(first.username).not.toBe(second.username);
+  const addLesson = async (teacherId: string) => {
+    const response = await admin.post("/api/v1/workspaces", {
+      data: { teacherId, studentId: student.id },
+    });
+    expect(response.status()).toBe(200);
+    const links = (await response.json()) as {
+      teacherPath: string;
+      studentPath: string;
+    };
+    const hubs = [links.teacherPath, links.studentPath].map((path) => ({
+      token: new URL(path, baseURL).hash.slice(1),
+      hub: new HubConnectionBuilder()
+        .withUrl(new URL("/hubs/classroom", baseURL).href, {
+          skipNegotiation: true,
+          transport: HttpTransportType.WebSockets,
+        })
+        .configureLogging(LogLevel.None)
+        .build(),
+    }));
+    try {
+      await Promise.all(
+        hubs.map(async ({ hub, token }) => {
+          await hub.start();
+          await hub.invoke("Join", token, crypto.randomUUID(), null);
+        }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      await Promise.all(hubs.map(({ hub }) => hub.invoke("Leave")));
+    } finally {
+      await Promise.all(hubs.map(({ hub }) => hub.stop()));
+    }
+  };
+  await addLesson(first.id);
+  await addLesson(first.id);
+  await addLesson(second.id);
+  const month = new Intl.DateTimeFormat("sv-SE", {
+    year: "numeric",
+    month: "2-digit",
+    timeZone: "Asia/Bangkok",
+  }).format(new Date());
+  const query = `/api/v1/reports/monthly?month=${month}&group=`;
+  const teachers = await (await admin.get(query + "teacher")).json();
+  expect(teachers.rows).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: first.id,
+        name,
+        lessonCount: 2,
+        pairedSeconds: expect.any(Number),
+      }),
+      expect.objectContaining({
+        id: second.id,
+        name,
+        lessonCount: 1,
+        pairedSeconds: expect.any(Number),
+      }),
+    ]),
+  );
+  expect(
+    teachers.rows.filter((row: { name: string }) => row.name === name),
+  ).toHaveLength(2);
+  const students = await (await admin.get(query + "student")).json();
+  expect(students.rows).toContainEqual(
+    expect.objectContaining({ id: student.id, lessonCount: 3 }),
+  );
+  const csv = await admin.get(
+    `/api/v1/reports/monthly.csv?month=${month}&group=teacher`,
+  );
+  expect(await csv.text()).toContain(`"${first.username}","${name}",2,`);
+  expect(await csv.text()).toContain(`"${second.username}","${name}",1,`);
 });
 
 test("opens a pinned PDF, retains a readable page on failure and bounds canvas memory", async ({
@@ -1243,7 +1414,9 @@ test("follows teacher focus without interrupting IME and recovers an unacknowled
     await answer(student).dispatchEvent("compositionend");
     await expect(paper(student, 2)).toBeVisible();
     await selectPage(student, 2);
-    const follow = student.page.getByRole("button", { name: "Theo giáo viên" });
+    const follow = student.page.getByRole("button", {
+      name: /theo giáo viên|về trang giáo viên/i,
+    });
     await expect(follow).toHaveAttribute("aria-pressed", "false");
     await selectPage(teacher, 0);
     await expect(paper(teacher, 1)).toBeVisible();
@@ -1420,12 +1593,16 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     await teacher.page
       .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
       .click();
+    await expect(paper(student, 2)).toBeVisible();
+    await student.page.getByRole("button", { name: "Xem màn hình" }).click();
     await seesColor(student.page, "red");
     await linkedPage(student).click();
     await expect(
       student.page.locator("[data-study-question=q1]"),
     ).toBeVisible();
-    const follow = student.page.getByRole("button", { name: "Theo giáo viên" });
+    const follow = student.page.getByRole("button", {
+      name: /theo giáo viên|về trang giáo viên/i,
+    });
     await expect(follow).toHaveAttribute("aria-pressed", "false");
     await expect(
       teacher.page.getByRole("button", { name: "Dừng chia sẻ", exact: true }),
@@ -1515,6 +1692,189 @@ test("restores chat locations locally and preserves shared notes and teacher fee
         { body: message, anchor: { pageId: "p001", questionId: "q1" } },
       ],
     });
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("switches books on one pair of links and restores separate answers and chat context", async ({
+  page,
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const className = "Lớp có hai sách " + crypto.randomUUID().slice(0, 6);
+  const links = await createRoom(admin, className);
+  await page.context().addCookies((await admin.storageState()).cookies);
+  await page.goto("/admin");
+  await page.getByRole("searchbox", { name: "Tìm lớp học" }).fill(className);
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: className })
+    .getByRole("button", { name: "Quản lý link" })
+    .click();
+  const detail = page.getByRole("dialog");
+  await detail.getByText("Gắn tài liệu PDF", { exact: true }).click();
+  for (const title of [
+    "Synthetic linear equations · v1",
+    "Synthetic practice sheet · v1",
+  ]) {
+    await detail
+      .getByRole("combobox", { name: "Tài liệu", exact: true })
+      .selectOption({ label: title });
+    await detail
+      .getByRole("button", { name: "Gắn tài liệu", exact: true })
+      .click();
+    await expect(
+      detail.getByRole("listitem").filter({ hasText: title }),
+    ).toBeVisible();
+  }
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ff0000");
+  const student = await seat(browser, baseURL!, links.studentPath, "#00ff00");
+  const select = ({ page }: Seat) =>
+    page.getByRole("combobox", { name: "Tài liệu của lớp" });
+  const answer = ({ page }: Seat) =>
+    page.getByRole("textbox", { name: "Câu q1 · q1-solution" });
+  const save = async (value: string) => {
+    await answer(student).fill(value);
+    await answer(student).blur();
+    await expect(answer(teacher)).toHaveValue(value);
+  };
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await save("Bài làm trong sách đầu");
+    await select(teacher).selectOption({
+      label: "Synthetic practice sheet · v1",
+    });
+    await expect(select(student)).toHaveValue(
+      await select(teacher).inputValue(),
+    );
+    await expect(answer(student)).toHaveValue("");
+    await save("Bài làm trong sách thứ hai");
+    await teacher.page
+      .getByRole("textbox", { name: "Nhập tin nhắn" })
+      .fill("Xem lại bài trong sách thứ hai");
+    await teacher.page
+      .getByRole("button", { name: "Gửi", exact: true })
+      .click();
+    const link = student.page
+      .getByRole("article")
+      .filter({ hasText: "Xem lại bài trong sách thứ hai" });
+    await expect(link.getByRole("button")).toBeVisible();
+    const draft = "Bài làm mới trong sách thứ hai";
+    await answer(student).fill(draft);
+    await select(teacher).selectOption({
+      label: "Synthetic linear equations · v1",
+    });
+    await expect(answer(student)).toHaveValue("Bài làm trong sách đầu");
+    await link.getByRole("button").click();
+    await expect(answer(student)).toHaveValue(draft);
+    await select(teacher).selectOption({
+      label: "Synthetic practice sheet · v1",
+    });
+    await teacher.page.reload();
+    await expect(answer(teacher)).toHaveValue(draft);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("plays a lesson track on both devices and grades saved answers as the teacher", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  for (const lessonId of ["lesson-001", "lesson-002"]) {
+    expect(
+      (
+        await admin.post(`/api/v1/workspaces/${links.workspaceId}/documents`, {
+          data: { lessonId, version: 1 },
+        })
+      ).status(),
+    ).toBe(204);
+  }
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ff0000");
+  const student = await seat(browser, baseURL!, links.studentPath, "#00ff00");
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await student.page.getByRole("radio", { name: "Câu q1 · B" }).check();
+    const answer = student.page.getByRole("textbox", {
+      name: "Câu q1 · q1-solution",
+    });
+    await answer.fill("Giải thích bài làm.");
+    await answer.blur();
+    await expect(
+      teacher.page.getByRole("textbox", { name: "Câu q1 · q1-solution" }),
+    ).toHaveValue("Giải thích bài làm.");
+    await student.page.evaluate(() =>
+      (window as FixtureWindow).testDropLearning!(),
+    );
+    await student.page.getByRole("radio", { name: "Câu q1 · A" }).check();
+    await teacher.page
+      .getByRole("button", { name: "Chấm bài", exact: true })
+      .click();
+    const grade = teacher.page.getByRole("complementary", {
+      name: "Kết quả chấm bài",
+    });
+    await expect(grade.getByText("Đúng · 1/1")).toBeVisible();
+    await expect(grade.getByText("Cần chấm tay")).toBeVisible();
+    await expect(grade.getByText("Bỏ trống · 0/1")).toHaveCount(2);
+    await expect(
+      student.page.getByRole("button", { name: "Chấm bài" }),
+    ).toHaveCount(0);
+    await grade
+      .getByText("Cần chấm tay")
+      .locator("..")
+      .getByRole("button")
+      .click();
+    await expect(
+      teacher.page.getByRole("heading", {
+        name: "Tiến độ và nhận xét · Câu 1",
+      }),
+    ).toBeVisible();
+    await teacher.page
+      .getByRole("combobox", { name: "Tài liệu của lớp" })
+      .selectOption({ label: "Synthetic practice sheet · v1" });
+    await teacher.page
+      .getByRole("button", { name: "Cả lớp nghe", exact: true })
+      .click();
+    const audio = ({ page }: Seat) => page.locator("audio[controls]");
+    for (const side of [teacher, student])
+      await expect
+        .poll(() =>
+          audio(side).evaluate(
+            (element: HTMLAudioElement) =>
+              !element.paused && element.currentTime > 0,
+          ),
+        )
+        .toBe(true);
+    await student.page.reload();
+    await expect
+      .poll(() =>
+        audio(student).evaluate(
+          (element: HTMLAudioElement) =>
+            !element.paused && element.currentTime > 0,
+        ),
+      )
+      .toBe(true);
+    const [left, right] = await Promise.all(
+      [teacher, student].map((side) =>
+        audio(side).evaluate(
+          (element: HTMLAudioElement) => element.currentTime,
+        ),
+      ),
+    );
+    expect(Math.abs(left - right)).toBeLessThan(0.8);
+    await teacher.page
+      .getByRole("button", { name: "Tạm dừng cả lớp", exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        audio(student).evaluate((element: HTMLAudioElement) => element.paused),
+      )
+      .toBe(true);
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }
@@ -2956,6 +3316,7 @@ test("records a playable screen with microphone, system audio or classroom audio
       exact: true,
     });
     await share.click();
+    await to.getByRole("button", { name: "Xem màn hình", exact: true }).click();
     await seesColor(to, "red");
     const origins = await Promise.all(
       [from, to].map((page) => page.evaluate(() => performance.timeOrigin)),

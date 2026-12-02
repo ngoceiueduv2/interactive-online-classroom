@@ -362,6 +362,7 @@
 }
 .roomNotice {
   position: absolute;
+  pointer-events: none;
   inset: 0.4rem 0.4rem auto auto;
   max-width: min(24rem, calc(100% - 0.8rem));
   padding: 0.22rem 0.4rem;

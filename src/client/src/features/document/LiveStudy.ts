@@ -1,7 +1,19 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import type { Point, Result } from "./learningTypes";
 
-export type Place = { pageId: string; questionId: string | null };
+export type Place = {
+  pageId: string;
+  questionId: string | null;
+  documentId?: string | null;
+};
+export type ListeningCue = {
+  documentId: string;
+  pageId: string;
+  clipId: string;
+  playing: boolean;
+  position: number;
+  at: number;
+};
 type Preview =
   | { pageId: string; kind: "cursor"; payload: Point }
   | {
@@ -18,6 +30,7 @@ type Activity = Partial<Record<Preview["kind"], Preview>>;
 
 export class LiveStudy {
   private workspace?: string;
+  private documentId?: string;
   private place?: Place;
   private state: Activity = {};
   private readonly timers: Partial<Record<Preview["kind"], number>> = {};
@@ -56,9 +69,11 @@ export class LiveStudy {
     };
   };
 
-  attach(workspace: string) {
-    if (workspace !== this.workspace) this.reset();
-    this.workspace = workspace;
+  attach(workspace: string, documentId?: string) {
+    const scope = documentId ?? workspace;
+    if (scope !== this.workspace) this.reset();
+    this.workspace = scope;
+    this.documentId = documentId;
     if (this.place) this.sendPlace(this.place);
   }
 
@@ -67,6 +82,7 @@ export class LiveStudy {
     clearTimeout(this.draftTimer);
     if (clearPlace) {
       this.workspace = undefined;
+      this.documentId = undefined;
       this.place = undefined;
     }
     this.state = {};
@@ -78,6 +94,18 @@ export class LiveStudy {
       return;
     this.place = { pageId, questionId };
     this.sendPlace(this.place);
+  }
+
+  listen(pageId: string, clipId: string, playing: boolean, position: number) {
+    if (!this.documentId) return Promise.reject(new Error("No document open"));
+    return this.hub.invoke<void>(
+      "SetListening",
+      this.documentId,
+      pageId,
+      clipId,
+      playing,
+      position,
+    );
   }
 
   cursor(pageId: string, position: Point) {
@@ -106,16 +134,36 @@ export class LiveStudy {
 
   private sendPlace(place: Place) {
     if (this.hub.state === HubConnectionState.Connected)
-      void this.hub
-        .invoke("SetStudyPlace", place.pageId, place.questionId)
-        .catch(() => undefined);
+      void (
+        this.documentId
+          ? this.hub.invoke(
+              "SetDocumentPlace",
+              this.documentId,
+              place.pageId,
+              place.questionId,
+            )
+          : this.hub.invoke("SetStudyPlace", place.pageId, place.questionId)
+      ).catch(() => undefined);
   }
 
   private send(preview: Preview) {
     if (this.workspace && this.hub.state === HubConnectionState.Connected)
-      void this.hub
-        .send("PreviewStudy", preview.pageId, preview.kind, preview.payload)
-        .catch(() => undefined);
+      void (
+        this.documentId
+          ? this.hub.send(
+              "PreviewDocument",
+              this.documentId,
+              preview.pageId,
+              preview.kind,
+              preview.payload,
+            )
+          : this.hub.send(
+              "PreviewStudy",
+              preview.pageId,
+              preview.kind,
+              preview.payload,
+            )
+      ).catch(() => undefined);
   }
 
   private update(kind: Preview["kind"], event?: Preview) {

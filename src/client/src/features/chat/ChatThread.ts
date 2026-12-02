@@ -1,7 +1,11 @@
 import type { HubConnection } from "@microsoft/signalr";
 
 type Role = "teacher" | "student";
-export type ChatAnchor = { pageId: string; questionId: string | null };
+export type ChatAnchor = {
+  pageId: string;
+  questionId: string | null;
+  documentId?: string | null;
+};
 type Pending = { id: string; body: string; anchor?: ChatAnchor | null };
 export type ChatMessage = Pending & {
   ordinal: number;
@@ -13,9 +17,10 @@ type State = ChatPage & {
   online: boolean;
   loading: boolean;
   historyError: boolean;
-  sending: boolean;
+  sending?: string;
   sendError: boolean;
-  pending?: Pending;
+  pending: Pending[];
+  storageError: boolean;
 };
 
 const empty: State = {
@@ -24,9 +29,11 @@ const empty: State = {
   online: false,
   loading: false,
   historyError: false,
-  sending: false,
   sendError: false,
+  pending: [],
+  storageError: false,
 };
+export const chatQueueLimit = 10;
 
 export class ChatThread {
   private view = empty;
@@ -61,16 +68,16 @@ export class ChatThread {
       online: true,
       loading: false,
       historyError: false,
-      sending: false,
+      sending: undefined,
       sendError: false,
     });
     await this.load(false);
-    if (epoch === this.epoch && this.view.pending) await this.retry();
+    if (epoch === this.epoch) await this.retry();
   }
 
   disconnect() {
     this.epoch++;
-    this.update({ online: false, loading: false, sending: false });
+    this.update({ online: false, loading: false, sending: undefined });
   }
 
   reset() {
@@ -100,34 +107,56 @@ export class ChatThread {
 
   send(body: string, anchor?: ChatAnchor) {
     body = body.trim();
-    if (!body || body.length > 500 || !this.view.online || this.view.pending)
+    if (
+      !body ||
+      body.length > 500 ||
+      !this.scope ||
+      this.view.pending.length >= chatQueueLimit
+    )
       return false;
-    const pending = { id: crypto.randomUUID(), body, anchor };
-    this.storePending(pending);
-    this.update({ pending });
-    void this.retry();
+    const pending = [
+      ...this.view.pending,
+      { id: crypto.randomUUID(), body, anchor },
+    ];
+    if (!this.storePending(pending)) {
+      this.update({ storageError: true });
+      return false;
+    }
+    this.update({ pending, storageError: false });
+    if (!this.view.sendError) void this.retry();
     return true;
   }
 
   async retry() {
-    const pending = this.view.pending;
-    if (!pending || !this.view.online || this.view.sending) return;
+    if (!this.view.online || this.view.sending || !this.view.pending.length)
+      return;
     const epoch = this.epoch;
-    this.update({ sending: true, sendError: false });
-    try {
-      const sent = await this.hub.invoke<ChatMessage>(
-        pending.anchor ? "SendAnchoredChat" : "SendChat",
-        pending.id,
-        pending.body,
-        ...(pending.anchor ? [pending.anchor] : []),
-      );
-      if (epoch === this.epoch) this.merge([sent]);
-    } catch {
-      if (epoch === this.epoch && this.view.pending)
-        this.update({ sendError: true });
-    } finally {
-      if (epoch === this.epoch) this.update({ sending: false });
+    while (
+      epoch === this.epoch &&
+      this.view.online &&
+      this.view.pending.length
+    ) {
+      const pending = this.view.pending[0];
+      this.update({ sending: pending.id, sendError: false });
+      try {
+        const sent = await this.hub.invoke<ChatMessage>(
+          pending.anchor ? "SendAnchoredChat" : "SendChat",
+          pending.id,
+          pending.body,
+          ...(pending.anchor ? [pending.anchor] : []),
+        );
+        if (epoch !== this.epoch) return;
+        this.merge([sent]);
+        if (this.view.pending[0]?.id === pending.id)
+          throw new Error("Unexpected chat acknowledgement");
+      } catch {
+        if (epoch === this.epoch && this.view.pending[0]?.id === pending.id) {
+          this.update({ sendError: true, sending: undefined });
+          return;
+        }
+      }
     }
+    if (epoch === this.epoch) this.update({ sending: undefined });
   }
 
   private merge(messages: ChatMessage[]) {
@@ -135,18 +164,23 @@ export class ChatThread {
       this.view.messages.map((message) => [message.id, message]),
     );
     for (const message of messages) byId.set(message.id, message);
-    const pending = this.view.pending;
-    const message = pending && byId.get(pending.id);
-    const committed =
-      message &&
-      message.role === this.scope?.role &&
-      message.body === pending?.body &&
-      message.anchor?.pageId === pending.anchor?.pageId &&
-      message.anchor?.questionId === pending.anchor?.questionId;
-    if (committed) this.storePending();
+    const pending = this.view.pending.filter((item) => {
+      const message = byId.get(item.id);
+      return !(
+        message &&
+        message.role === this.scope?.role &&
+        message.body === item.body &&
+        message.anchor?.pageId === item.anchor?.pageId &&
+        message.anchor?.questionId === item.anchor?.questionId &&
+        (!item.anchor?.documentId ||
+          message.anchor?.documentId === item.anchor.documentId)
+      );
+    });
+    const changed = pending.length !== this.view.pending.length;
+    if (changed) this.storePending(pending);
     this.update({
       messages: [...byId.values()].sort((a, b) => a.ordinal - b.ordinal),
-      ...(committed && { pending: undefined, sendError: false }),
+      ...(changed && { pending, sendError: false }),
     });
   }
 
@@ -154,36 +188,52 @@ export class ChatThread {
     return `ilw.chat.pending.${this.scope?.workspace}.${this.scope?.role}`;
   }
 
-  private readPending(): Pending | undefined {
+  private readPending(): Pending[] {
     try {
       const stored = sessionStorage.getItem(this.pendingKey());
-      if (!stored) return;
-      const pending = JSON.parse(stored) as Partial<Pending>;
-      if (typeof pending.id === "string" && typeof pending.body === "string") {
+      if (!stored) return [];
+      const saved: unknown = JSON.parse(stored);
+      const records = (
+        Array.isArray(saved) ? saved : [saved]
+      ) as Partial<Pending>[];
+      return records.slice(0, chatQueueLimit).flatMap((pending) => {
+        if (typeof pending?.id !== "string" || typeof pending.body !== "string")
+          return [];
         const anchor = pending.anchor;
-        return {
-          id: pending.id,
-          body: pending.body,
-          anchor:
-            typeof anchor?.pageId === "string" &&
-            (anchor.questionId === null ||
-              typeof anchor.questionId === "string")
-              ? anchor
-              : undefined,
-        };
-      }
+        return [
+          {
+            id: pending.id,
+            body: pending.body,
+            anchor:
+              typeof anchor?.pageId === "string" &&
+              (anchor.questionId === null ||
+                typeof anchor.questionId === "string")
+                ? {
+                    pageId: anchor.pageId,
+                    questionId: anchor.questionId,
+                    documentId:
+                      typeof anchor.documentId === "string"
+                        ? anchor.documentId
+                        : undefined,
+                  }
+                : undefined,
+          },
+        ];
+      });
     } catch {
       // A storage restriction or corrupt draft should not prevent joining the room.
     }
+    return [];
   }
 
-  private storePending(pending?: Pending) {
+  private storePending(pending: Pending[]) {
     try {
-      if (pending)
+      if (pending.length)
         sessionStorage.setItem(this.pendingKey(), JSON.stringify(pending));
       else sessionStorage.removeItem(this.pendingKey());
+      return true;
     } catch {
-      // Keep an in-memory pending message for the current tab.
+      return false;
     }
   }
 

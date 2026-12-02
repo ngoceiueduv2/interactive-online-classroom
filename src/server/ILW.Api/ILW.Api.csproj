@@ -15,8 +15,17 @@
     <EmbeddedResource Include="../../../deploy/migrations/005_workspace_management.sql" LogicalName="005_workspace_management.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/006_learning_state.sql" LogicalName="006_learning_state.sql" />
     <EmbeddedResource Include="../../../deploy/migrations/007_chat_anchors.sql" LogicalName="007_chat_anchors.sql" />
+    <EmbeddedResource Include="../../../deploy/migrations/008_workspace_documents.sql" LogicalName="008_workspace_documents.sql" />
     <Content Include="../../../contracts/examples/lesson-001/v1/*.*"
              Link="lesson-content/lesson-001/v1/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/lesson-002/v1/*.*"
+             Link="lesson-content/lesson-002/v1/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-001/v1.json"
+             Link="private-rubrics/lesson-001/v1.json"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

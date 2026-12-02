@@ -6,17 +6,35 @@ using Microsoft.Extensions.Caching.Memory;
 internal sealed record LessonReference(string Id, int Version, string Title)
 {
     public string ManifestPath => $"/lessons/{Id}/v{Version}/manifest.json";
+    public Guid? DocumentId { get; init; }
 }
 
 internal sealed record CatalogField(string Id, string QuestionId, string PageId, string Type, int? MaxLength,
     bool Multiline, IReadOnlySet<string> Options);
 internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IReadOnlyList<string> Pages,
-    IReadOnlyDictionary<string, CatalogField> Fields);
+    IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio);
 
 internal sealed class LessonCatalog(LessonContent content) : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 32 });
     private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
+
+    public async Task<IReadOnlyList<LessonReference>> ListAsync(CancellationToken cancellationToken)
+    {
+        var result = new List<LessonReference>();
+        foreach (var (id, version) in content.Versions())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (await ReadAsync(id, version, cancellationToken) is { } package)
+                    result.Add(package.Reference);
+            }
+            catch (InvalidDataException) { /* A malformed package is excluded from the picker. */ }
+        }
+        return result.OrderBy(book => book.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ThenByDescending(book => book.Version).ToArray();
+    }
 
     public async Task<LessonIndex?> ReadAsync(string id, int version, CancellationToken cancellationToken)
     {
@@ -39,6 +57,7 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
             var pageIds = new HashSet<string>(StringComparer.Ordinal);
             var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "manifest.json" };
             var fields = new Dictionary<string, CatalogField>(StringComparer.Ordinal);
+            var tracks = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
             foreach (var page in manifest.Pages)
             {
                 if (page is null || !LessonContent.ValidId(page.Id) || !pageIds.Add(page.Id) ||
@@ -54,6 +73,8 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                         content.Find(id, folder, clip.File) is not { Length: > 0 }) ||
                     audio.Select(clip => clip.Id).Distinct(StringComparer.Ordinal).Count() != audio.Length))
                     throw InvalidPackage();
+                if (page.Audio is { Length: > 0 } clips)
+                    tracks.Add(page.Id, clips.Select(clip => clip.Id).ToHashSet(StringComparer.Ordinal));
                 var metadata = content.Find(id, folder, page.Metadata) ?? throw InvalidPackage();
                 var definition = await LoadAsync<Page>(metadata, digest, cancellationToken);
                 if (definition.SchemaVersion != 1 || definition.LessonId != id || definition.Version != version ||
@@ -78,7 +99,7 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                         throw InvalidPackage();
                 }
             }
-            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields);
+            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks);
             cache.Set(key, package, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) });
             return package;
         }

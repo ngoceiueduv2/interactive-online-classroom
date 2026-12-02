@@ -9,7 +9,19 @@ type ReportRow = {
   lessonCount: number;
   pairedSeconds: number;
 };
-type Report = { rows: ReportRow[]; month: string };
+type Group = "class" | "teacher" | "student";
+type PersonRow = {
+  id: string;
+  name: string;
+  code?: string;
+  lessonCount: number;
+  pairedSeconds: number;
+};
+type Report = { month: string; totalSeconds: number } & (
+  | { group: "class"; rows: ReportRow[] }
+  | { group: "teacher" | "student"; rows: PersonRow[] }
+);
+const grouping = { class: "Lớp", teacher: "Giáo viên", student: "Học sinh" };
 const monthFormat = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
   month: "2-digit",
@@ -33,6 +45,7 @@ function duration(seconds: number) {
 
 export function MonthlyReport({ expired }: { expired: () => void }) {
   const [month, setMonth] = useState(currentMonth);
+  const [group, setGroup] = useState<Group>("class");
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -44,7 +57,8 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
     const request = new AbortController();
     setError(false);
     setReport(undefined);
-    void fetch("/api/v1/reports/monthly?month=" + encodeURIComponent(month), {
+    const query = new URLSearchParams({ month, group });
+    void fetch("/api/v1/reports/monthly?" + query, {
       signal: request.signal,
     })
       .then(async (response) => {
@@ -58,21 +72,21 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
         if (!request.signal.aborted) setError(true);
       });
     return () => request.abort();
-  }, [expired, month, revision]);
+  }, [expired, month, group, revision]);
 
   async function download() {
     setDownloadError(false);
     setDownloading(true);
     try {
       const response = await fetch(
-        "/api/v1/reports/monthly.csv?month=" + encodeURIComponent(month),
+        "/api/v1/reports/monthly.csv?" + new URLSearchParams({ month, group }),
       );
       if (response.status === 401) return expired();
       if (!response.ok) throw new Error();
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = `ilw-bao-cao-${month}.csv`;
+      link.download = `ilw-bao-cao-${month}${group === "class" ? "" : `-${group}`}.csv`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     } catch {
@@ -82,7 +96,8 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
     }
   }
 
-  const active = report?.month === month ? report : undefined;
+  const active =
+    report?.month === month && report.group === group ? report : undefined;
   return (
     <section className={styles.listCard} aria-label="Báo cáo học theo tháng">
       <div className={styles.filters}>
@@ -94,6 +109,18 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
             onChange={(event) => setMonth(event.target.value)}
             disabled={downloading}
           />
+        </label>
+        <label>
+          Xem theo
+          <select
+            value={group}
+            onChange={(event) => setGroup(event.target.value as Group)}
+            disabled={downloading}
+          >
+            <option value="class">Lớp</option>
+            <option value="teacher">Giáo viên</option>
+            <option value="student">Học sinh</option>
+          </select>
         </label>
         <button
           type="button"
@@ -134,7 +161,7 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
         <>
           <dl className={styles.totals}>
             <div>
-              <dt>Lớp có buổi học</dt>
+              <dt>{grouping[group]} có buổi học</dt>
               <dd>{numberFormat.format(active.rows.length)}</dd>
             </div>
             <div>
@@ -150,44 +177,61 @@ export function MonthlyReport({ expired }: { expired: () => void }) {
             </div>
             <div>
               <dt>Thời lượng học</dt>
-              <dd>
-                {duration(
-                  active.rows.reduce(
-                    (total, row) => total + row.pairedSeconds,
-                    0,
-                  ),
-                )}
-              </dd>
+              <dd>{duration(active.totalSeconds)}</dd>
             </div>
           </dl>
           <div className={styles.tableScroll}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Lớp</th>
-                  <th>Giáo viên</th>
-                  <th>Học sinh</th>
-                  <th>Số buổi</th>
-                  <th>Thời lượng</th>
-                </tr>
-              </thead>
-              <tbody>
-                {active.rows.map((row) => (
-                  <tr key={row.workspaceId}>
-                    <td>
-                      <strong>
-                        {row.label ||
-                          "Lớp " + row.workspaceId.slice(0, 8).toUpperCase()}
-                      </strong>
-                    </td>
-                    <td>{row.teacherName}</td>
-                    <td>{row.studentName}</td>
-                    <td>{numberFormat.format(row.lessonCount)}</td>
-                    <td>{duration(row.pairedSeconds)}</td>
+            {active.group === "class" ? (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Lớp</th>
+                    <th>Giáo viên</th>
+                    <th>Học sinh</th>
+                    <th>Số buổi</th>
+                    <th>Thời lượng</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {active.rows.map((row) => (
+                    <tr key={row.workspaceId}>
+                      <td>
+                        <strong>
+                          {row.label ||
+                            "Lớp " + row.workspaceId.slice(0, 8).toUpperCase()}
+                        </strong>
+                      </td>
+                      <td>{row.teacherName}</td>
+                      <td>{row.studentName}</td>
+                      <td>{numberFormat.format(row.lessonCount)}</td>
+                      <td>{duration(row.pairedSeconds)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>{grouping[active.group]}</th>
+                    <th>Số buổi</th>
+                    <th>Thời lượng</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {active.rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <strong>{row.name}</strong>
+                        {row.code && <div>{row.code}</div>}
+                      </td>
+                      <td>{numberFormat.format(row.lessonCount)}</td>
+                      <td>{duration(row.pairedSeconds)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </>
       )}

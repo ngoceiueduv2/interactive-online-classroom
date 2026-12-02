@@ -21,12 +21,13 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.link_enabled, w.state_revision, m.anchor_page
+            SELECT w.link_enabled, d.state_revision, m.anchor_document
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
             LEFT JOIN lessons l ON l.workspace_id = w.workspace_id
             LEFT JOIN paired_intervals p ON p.lesson_id = l.lesson_id
+            LEFT JOIN workspace_documents d ON d.document_id = w.workspace_id
             LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version LIMIT 1
             """;
         await command.ExecuteScalarAsync(cancellationToken);
@@ -36,7 +37,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql", "006_learning_state.sql", "007_chat_anchors.sql" })
+        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql", "006_learning_state.sql", "007_chat_anchors.sql", "008_workspace_documents.sql" })
         {
             await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);
@@ -134,6 +135,23 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
 
     private static LessonReference? ReadDocument(MySqlDataReader row, int index) =>
         row.IsDBNull(index) ? null : new(row.GetString(index), row.GetInt32(index + 1), row.GetString(index + 2));
+
+    public async Task<IReadOnlyList<LessonReference>> DocumentsAsync(string workspace, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        using var query = connection.CreateCommand();
+        query.CommandText = """
+            SELECT d.document_id, v.lesson_id, v.version, v.title FROM workspace_documents d
+            JOIN lesson_versions v ON v.lesson_id = d.lesson_id AND v.version = d.lesson_version
+            WHERE d.workspace_id = @workspace ORDER BY v.title, v.version DESC, v.lesson_id
+            """;
+        query.Parameters.AddWithValue("@workspace", workspace);
+        await using var reader = await query.ExecuteReaderAsync(cancellationToken);
+        var result = new List<LessonReference>();
+        while (await reader.ReadAsync(cancellationToken))
+            result.Add(ReadDocument(reader, 1)! with { DocumentId = reader.GetGuid(0) });
+        return result;
+    }
 
     public async Task<long?> JoinAsync(string workspace, string session, string participant, string role,
         bool newSession, bool resumed, bool bothPresent, CancellationToken cancellationToken)

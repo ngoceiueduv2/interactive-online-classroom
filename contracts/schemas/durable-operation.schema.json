@@ -47,6 +47,10 @@
           "type": "string",
           "format": "uuid"
         },
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
         "sessionId": {
           "type": "string",
           "format": "uuid"
@@ -115,6 +119,10 @@
           "const": 1
         },
         "workspaceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentId": {
           "type": "string",
           "format": "uuid"
         },
@@ -366,6 +374,10 @@
           "type": "string",
           "format": "uuid"
         },
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
         "sessionId": {
           "type": "string",
           "format": "uuid"
@@ -413,6 +425,10 @@
           "const": 1
         },
         "workspaceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentId": {
           "type": "string",
           "format": "uuid"
         },
@@ -478,6 +494,10 @@
           "const": 1
         },
         "workspaceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentId": {
           "type": "string",
           "format": "uuid"
         },
@@ -548,6 +568,10 @@
           "type": "string",
           "format": "uuid"
         },
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
         "sessionId": {
           "type": "string",
           "format": "uuid"
@@ -595,6 +619,10 @@
           "const": 1
         },
         "workspaceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentId": {
           "type": "string",
           "format": "uuid"
         },

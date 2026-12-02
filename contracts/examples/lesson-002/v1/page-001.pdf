@@ -1,0 +1,91 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (Synthetic linear equations \055 page 1)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 <<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 5 0 R
+>>
+endobj
+5 0 obj
+<<
+/Length 1044
+>>
+stream
+0.08 0.15 0.28 rg
+0 700 612 92 re f
+1 1 1 rg
+BT /F1 12 Tf 48.00 749.00 Td (INTERACTIVE CLASSROOM  /  PRACTICE) Tj ET
+BT /F1 22 Tf 48.00 720.00 Td (Linear equations) Tj ET
+0.08 0.15 0.28 rg
+BT /F1 22 Tf 61.00 641.00 Td (Solve 3x + 4 = 19) Tj ET
+BT /F1 12 Tf 61.00 611.00 Td (Explain each step before choosing an answer.) Tj ET
+0.72 0.78 0.86 RG 0.96 0.97 0.99 rg 0.9 w
+61.20 372.24 489.60 142.56 re B
+0.26 0.33 0.46 rg
+BT /F1 11 Tf 61.20 524.80 Td (Your explanation) Tj ET
+0.72 0.78 0.86 RG 0.96 0.97 0.99 rg 0.9 w
+0.72 0.78 0.86 RG 0.96 0.97 0.99 rg
+73.44 245.52 30.60 39.60 re B
+0.08 0.15 0.28 rg
+BT /F1 11 Tf 112.04 260.96 Td (3) Tj ET
+0.72 0.78 0.86 RG 0.96 0.97 0.99 rg
+232.56 245.52 30.60 39.60 re B
+0.08 0.15 0.28 rg
+BT /F1 11 Tf 271.16 260.96 Td (5) Tj ET
+0.72 0.78 0.86 RG 0.96 0.97 0.99 rg
+391.68 245.52 30.60 39.60 re B
+0.08 0.15 0.28 rg
+BT /F1 11 Tf 430.28 260.96 Td (7) Tj ET
+0.72 0.78 0.86 RG 0.5 w 48 40 m 564 40 l S
+0.26 0.33 0.46 rg
+BT /F1 10 Tf 48.00 20.00 Td (SYNTHETIC LESSON) Tj ET
+BT /F1 10 Tf 530.00 20.00 Td (1 / 3) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000102 00000 n 
+0000000161 00000 n 
+0000000210 00000 n 
+0000000391 00000 n 
+trailer
+<<
+/Size 6
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1487
+%%EOF

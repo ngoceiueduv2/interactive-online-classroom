@@ -10,7 +10,11 @@ import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import { ChatThread } from "../chat/ChatThread";
 import type { LessonReference } from "../document/contracts";
 import { LearningWorkspace } from "../document/LearningWorkspace";
-import { LiveStudy, type Place } from "../document/LiveStudy";
+import {
+  LiveStudy,
+  type ListeningCue,
+  type Place,
+} from "../document/LiveStudy";
 import {
   LocalRecorder,
   type RecordingActivity,
@@ -37,6 +41,8 @@ type RoomState = {
   independentRecording?: boolean;
   focus?: Place | null;
   studentPage?: string | null;
+  studentDocumentId?: string | null;
+  listening?: ListeningCue | null;
 };
 type JoinResult = {
   workspaceId: string;
@@ -45,6 +51,7 @@ type JoinResult = {
   studentName: string;
   state: RoomState;
   document?: LessonReference | null;
+  documents?: LessonReference[];
 };
 export type View = {
   phase: "idle" | "joining" | "joined" | "reconnecting" | "leaving";
@@ -104,6 +111,7 @@ export class Classroom {
     this.recording.synchronizeAudio();
   };
   private camera: MediaStreamTrack | null = null;
+  private activeDocument?: LessonReference;
   private screen: MediaStreamTrack | null = null;
   private shareId?: string;
   private restartTimer?: number;
@@ -197,7 +205,7 @@ export class Classroom {
     )
       return;
     if (kind === "camera" && this.screen) return;
-    await this.openInput(kind, this.view.inputs[kind].selected);
+    await this.openInput(kind, this.view.inputs[kind].selected, "join");
   }
 
   async leave() {
@@ -227,6 +235,15 @@ export class Classroom {
     } catch {
       this.offline();
     }
+  }
+
+  openDocument(document: LessonReference) {
+    const room = this.view.room;
+    if (!room || this.view.phase !== "joined") return;
+    this.activeDocument = document;
+    const id = document.documentId ?? undefined;
+    this.learning.attach(room.workspaceId, room.state.sessionId, room.role, id);
+    this.live.attach(room.workspaceId, id);
   }
 
   private offline(reason: RoomNotice = "offline") {
@@ -286,7 +303,7 @@ export class Classroom {
 
   async allowInputList(kind: InputKind) {
     if (!this.canUseInput(kind)) return;
-    await this.openInput(kind, "", true);
+    await this.openInput(kind, "", "list");
   }
 
   async selectInput(kind: InputKind, id: string) {
@@ -318,7 +335,12 @@ export class Classroom {
     else sessionStorage.setItem(key, "off");
   }
 
-  private async openInput(kind: InputKind, id: string, listOnly = false) {
+  private async openInput(
+    kind: InputKind,
+    id: string,
+    action: "toggle" | "list" | "join" = "toggle",
+  ) {
+    const listOnly = action === "list";
     const generation = this.generation;
     const previous = this.currentInput(kind);
     const wasLive = previous?.readyState === "live";
@@ -357,9 +379,9 @@ export class Classroom {
       void this.refreshInputs();
     } catch {
       if (generation !== this.generation) return;
-      const action = listOnly ? "list" : wasLive ? "switch" : "enable";
-      this.updateInput(kind, { error: action });
-      this.update({ notice: { kind, action } });
+      const error = listOnly ? "list" : wasLive ? "switch" : "enable";
+      this.updateInput(kind, { error });
+      if (action !== "join") this.update({ notice: { kind, action: error } });
     } finally {
       if (!committed) stream?.getTracks().forEach((track) => track.stop());
       if (generation === this.generation)
@@ -517,10 +539,11 @@ export class Classroom {
         : room.state,
     );
     void this.chat.connect(room.workspaceId, room.role);
-    if (room.document) {
-      this.learning.attach(room.workspaceId, room.state.sessionId, room.role);
-      this.live.attach(room.workspaceId);
-    }
+    const document =
+      room.documents?.find(
+        (book) => book.documentId === this.activeDocument?.documentId,
+      ) ?? room.document;
+    if (document) this.openDocument(document);
   }
 
   private async rejoin() {
@@ -704,6 +727,7 @@ export class Classroom {
     this.chat.reset();
     this.learning.reset();
     this.live.reset();
+    this.activeDocument = undefined;
     this.recording.leave();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(

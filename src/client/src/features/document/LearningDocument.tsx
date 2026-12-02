@@ -16,9 +16,10 @@ import {
   type Stroke,
 } from "./learningTypes";
 import type { LearningWorkspace } from "./LearningWorkspace";
-import type { LiveStudy } from "./LiveStudy";
+import type { ListeningCue, LiveStudy } from "./LiveStudy";
 import { AnswerField, placement } from "./AnswerFields";
 import { LessonDiscussion } from "./LessonDiscussion";
+import { AssessmentPanel, type AssessmentView } from "./AssessmentPanel";
 import {
   VectorLayer,
   lineStyle,
@@ -94,6 +95,7 @@ type Props = {
   onShown: (page: string) => void;
   onManifest?: (manifest: Manifest) => void;
   onLessonAudio?: (track: MediaStreamTrack | null) => void;
+  listening?: ListeningCue | null;
   onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
@@ -114,6 +116,7 @@ export default function LearningDocument(props: Props) {
     onShown,
     onManifest,
     onLessonAudio,
+    listening,
     onComposition,
     extra,
   } = props;
@@ -123,6 +126,7 @@ export default function LearningDocument(props: Props) {
   const [undo, setUndo] = useState<History[]>([]);
   const [redo, setRedo] = useState<History[]>([]);
   const [discussion, setDiscussion] = useState(false);
+  const [assessment, setAssessment] = useState<AssessmentView>();
   const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
   const retry = page.drafts.some((draft) => draft.issue === "retry");
   const queued = page.drafts.length > 0;
@@ -181,6 +185,12 @@ export default function LearningDocument(props: Props) {
       onPage={onPage}
       onManifest={onManifest}
       onLessonAudio={onLessonAudio}
+      listening={listening}
+      onListen={
+        role === "teacher" && lesson.documentId && page.online
+          ? live.listen.bind(live)
+          : undefined
+      }
       onComposition={onComposition}
       onCursor={(pageId, point) => live.cursor(pageId, point)}
       tools={(manifest) => (
@@ -263,11 +273,34 @@ export default function LearningDocument(props: Props) {
             ))}
           </div>
           {extra?.(manifest)}
+          {role === "teacher" && lesson.documentId && (
+            <button
+              type="button"
+              aria-expanded={!!assessment}
+              disabled={!page.online || assessment === "loading"}
+              onClick={() => {
+                if (assessment && assessment !== "error") {
+                  setAssessment(undefined);
+                  return;
+                }
+                setAssessment("loading");
+                void workspace
+                  .grade()
+                  .then((result) => setAssessment(result ?? "missing"))
+                  .catch(() => setAssessment("error"));
+              }}
+            >
+              {language === "vi" ? "Chấm bài" : "Check answers"}
+            </button>
+          )}
           <button
             type="button"
             aria-expanded={discussion}
             aria-controls={discussion ? "lesson-discussion" : undefined}
-            onClick={() => setDiscussion((open) => !open)}
+            onClick={() => {
+              setAssessment(undefined);
+              setDiscussion((open) => !open);
+            }}
           >
             {language === "vi" ? "Ghi chú và nhận xét" : "Notes and feedback"}
           </button>
@@ -289,20 +322,33 @@ export default function LearningDocument(props: Props) {
           onShown={onShown}
         />
       )}
-      panel={(frame) =>
-        discussion && (
-          <LessonDiscussion
-            key={frame.metadata.pageId}
-            metadata={frame.metadata}
-            question={question}
-            role={role}
+      panel={(frame, manifest) =>
+        assessment ? (
+          <AssessmentPanel
+            result={assessment}
+            manifest={manifest}
             language={language}
-            workspace={workspace}
-            state={page}
-            focus={(questionId) =>
-              onFocus?.(frame.metadata.pageId, questionId, true)
-            }
+            review={(answer) => {
+              onFocus?.(answer.pageId, answer.questionId, true);
+              setAssessment(undefined);
+              setDiscussion(true);
+            }}
           />
+        ) : (
+          discussion && (
+            <LessonDiscussion
+              key={frame.metadata.pageId}
+              metadata={frame.metadata}
+              question={question}
+              role={role}
+              language={language}
+              workspace={workspace}
+              state={page}
+              focus={(questionId) =>
+                onFocus?.(frame.metadata.pageId, questionId, true)
+              }
+            />
+          )
         )
       }
     />

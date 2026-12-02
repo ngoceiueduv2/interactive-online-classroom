@@ -67,6 +67,16 @@ export type LearningSnapshot = {
   objects: LearningObject[];
   nextAfter: number | null;
 };
+export type GradedAnswer = {
+  fieldId: string;
+  pageId: string;
+  questionId: string;
+  status: "correct" | "incorrect" | "blank" | "manual";
+  points: number;
+  maximum: number;
+  criteria?: { label: string; points: number }[];
+};
+export type LessonAssessment = { revision: number; answers: GradedAnswer[] };
 export type Draft = {
   id: string;
   scope: string;

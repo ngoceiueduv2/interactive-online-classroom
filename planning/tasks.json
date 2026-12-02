@@ -620,7 +620,7 @@
       "title": "Choose named books and reopen the right page on a lasting class link",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-003", "ILW-007", "ILW-021"],
       "requirements": ["FR-01", "FR-02", "FR-04", "FR-05", "FR-13", "FR-17"],
       "outputs": ["src/client/src/features/admin", "src/client/src/features/document", "src/server/ILW.Api", "src/client/tests/e2e", "docs/document-contract.md"],
@@ -629,14 +629,15 @@
         "Restore the last viewed page when returning. Preserve the working page when sharing starts and provide one-click access to the shared screen or teacher focus.",
         "Old work and chat anchors reopen their original document and page. Unassigned rooms still support calls and screen sharing."
       ],
-      "verification": ["Use two synthetic documents on the same links, switch away during editing, return after reload and server restart, and open a historical chat anchor."]
+      "verification": ["Use two synthetic documents on the same links, switch away during editing, return after reload, verify persistence from a fresh backend process, and open a historical chat anchor."],
+      "evidence": ["reports/022-everyday-learning.md"]
     },
     {
       "id": "ILW-026",
       "title": "Listen together and check saved exercises inside the classroom",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-022", "ILW-025"],
       "requirements": ["FR-03", "FR-05", "FR-06", "FR-18"],
       "outputs": ["src/client/src/features/document", "src/server/ILW.Api", "src/client/tests/e2e", "docs/ket-pilot.md"],
@@ -644,14 +645,15 @@
         "The teacher starts or pauses a prepared listening track from the page. Both devices play their own copy and the student gets a simple Play action if Chrome requires a gesture.",
         "Check committed answers using the matching rubric. Show correct, incorrect, blank and manual-review items, and let the teacher save feedback separately from answers."
       ],
-      "verification": ["Synthetic tracks and rubric in two Chrome contexts, playback resync, draft exclusion, fixed-answer scoring and manual review."]
+      "verification": ["Synthetic tracks and rubric in two Chrome contexts, playback resync, draft exclusion, fixed-answer scoring and manual review."],
+      "evidence": ["reports/022-everyday-learning.md"]
     },
     {
       "id": "ILW-027",
       "title": "Keep chat context when reading history or reconnecting",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-008"],
       "requirements": ["FR-04", "FR-05"],
       "outputs": ["src/client/src/features/chat", "src/client/tests/e2e", "docs/learning-ux.md"],
@@ -660,14 +662,15 @@
         "Preserve unsent messages and their page or question context through a short outage and reload. Replay once in order and distinguish queued, failed and sent messages.",
         "Show a compact printed page and question chip and respect Vietnamese IME composition."
       ],
-      "verification": ["Two-context scroll, send burst, interrupted acknowledgements, replay without duplicates, reload and anchor recovery."]
+      "verification": ["Two-context scroll, send burst, interrupted acknowledgements, replay without duplicates, reload and anchor recovery."],
+      "evidence": ["reports/022-everyday-learning.md"]
     },
     {
       "id": "ILW-028",
       "title": "Copy seat links directly and group monthly attendance by person",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-020", "ILW-021"],
       "requirements": ["FR-14", "FR-15", "FR-16", "FR-17"],
       "outputs": ["src/client/src/features/admin", "src/server/ILW.Api", "src/client/tests/e2e", "docs/learning-ux.md"],
@@ -675,7 +678,8 @@
         "Copy the teacher or student link straight from a class row and keep the details and link toggle available. A new participant needs a name and role. Generate a unique profile code automatically.",
         "Switch reports between class, teacher and student. Match people by stable IDs and use recorded paired time in the selected month. Export the displayed grouping to CSV."
       ],
-      "verification": ["Create same-name participants, create several links for one pair, copy each seat link and verify per-person report and CSV totals across a month boundary."]
+      "verification": ["Create same-name participants, create several links for one pair, copy each seat link and verify per-person report and CSV totals. Check month clipping on a disposable database."],
+      "evidence": ["reports/022-everyday-learning.md"]
     },
     {
       "id": "ILW-012",

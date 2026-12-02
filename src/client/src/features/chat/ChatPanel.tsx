@@ -6,7 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
-import type { ChatAnchor, ChatThread } from "./ChatThread";
+import { chatQueueLimit, type ChatAnchor, type ChatThread } from "./ChatThread";
 import styles from "./chatPanel.module.css";
 
 export function ChatPanel({
@@ -23,18 +23,24 @@ export function ChatPanel({
   other: string;
   text: RoomWords;
   anchor?: ChatAnchor;
-  pageLabel: (pageId: string) => string | undefined;
+  pageLabel: (anchor: ChatAnchor) => string | undefined;
   openAnchor: (anchor: ChatAnchor) => void;
 }) {
   const state = useSyncExternalStore(thread.subscribe, thread.snapshot);
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const olderHeight = useRef<number | undefined>(undefined);
+  const nearBottom = useRef(true);
+  const newest = useRef(0);
+  const [unread, setUnread] = useState(false);
   const words = text.chat;
-  const canSend = state.online && !state.pending && !!draft.trim();
+  const canSend = state.pending.length < chatQueueLimit && !!draft.trim();
 
   useLayoutEffect(() => {
     if (!list.current) return;
+    const ordinal = state.messages.at(-1)?.ordinal ?? 0;
+    const received = ordinal > newest.current;
+    newest.current = ordinal;
     if (olderHeight.current !== undefined) {
       if (!state.loading) {
         list.current.scrollTop +=
@@ -43,7 +49,8 @@ export function ChatPanel({
       }
       return;
     }
-    list.current.scrollTop = list.current.scrollHeight;
+    if (nearBottom.current) list.current.scrollTop = list.current.scrollHeight;
+    else if (received) setUnread(true);
   }, [state.messages, state.loading, state.pending]);
 
   function send(event: FormEvent<HTMLFormElement>) {
@@ -56,6 +63,30 @@ export function ChatPanel({
     void thread.load(true);
   }
 
+  function goToLatest() {
+    const thread = list.current;
+    if (!thread) return;
+    thread.scrollTop = thread.scrollHeight;
+    nearBottom.current = true;
+    setUnread(false);
+  }
+
+  function anchorButton(anchor: ChatAnchor) {
+    const page = pageLabel(anchor) ?? anchor.pageId;
+    const number =
+      anchor.questionId?.match(/^q(\d+)$/i)?.[1] ?? anchor.questionId;
+    return (
+      <button
+        className={styles.anchor}
+        type="button"
+        onClick={() => openAnchor(anchor)}
+        aria-label={words.openPage(page)}
+      >
+        {words.location(page, number)}
+      </button>
+    );
+  }
+
   return (
     <section className={styles.chat} aria-label={words.title}>
       <h2>{words.title}</h2>
@@ -63,7 +94,13 @@ export function ChatPanel({
         ref={list}
         className={styles.history}
         role="log"
+        tabIndex={0}
         aria-label={words.messages}
+        onScroll={(event) => {
+          const { scrollHeight, clientHeight, scrollTop } = event.currentTarget;
+          nearBottom.current = scrollHeight - clientHeight - scrollTop < 36;
+          if (nearBottom.current) setUnread(false);
+        }}
       >
         {state.hasOlder && (
           <button
@@ -85,11 +122,13 @@ export function ChatPanel({
             {words.historyError}
           </button>
         )}
-        {!state.messages.length && !state.pending && !state.historyError && (
-          <p className={styles.empty}>
-            {state.loading ? words.loading : words.empty}
-          </p>
-        )}
+        {!state.messages.length &&
+          !state.pending.length &&
+          !state.historyError && (
+            <p className={styles.empty}>
+              {state.loading ? words.loading : words.empty}
+            </p>
+          )}
         {state.messages.map((message, index) => (
           <article
             key={message.id}
@@ -103,25 +142,24 @@ export function ChatPanel({
                   <span className={styles.author}>{other}</span>
                 )}
               <span>{message.body}</span>
-              {message.anchor && (
-                <button
-                  className={styles.anchor}
-                  type="button"
-                  onClick={() => message.anchor && openAnchor(message.anchor)}
-                >
-                  {words.openPage(pageLabel(message.anchor.pageId))}
-                </button>
-              )}
+              {message.anchor && anchorButton(message.anchor)}
             </p>
           </article>
         ))}
-        {state.pending && (
-          <article className={styles.message} data-mine="true">
-            <p>{state.pending.body}</p>
+        {state.pending.map((pending, index) => (
+          <article key={pending.id} className={styles.message} data-mine="true">
+            <p>
+              {pending.body}
+              {pending.anchor && anchorButton(pending.anchor)}
+            </p>
             <small>
-              {state.sendError || !state.online ? words.unsent : words.sending}
+              {index === 0 && state.sendError
+                ? words.unsent
+                : state.sending === pending.id
+                  ? words.sending
+                  : words.queued}
             </small>
-            {state.sendError && (
+            {index === 0 && state.sendError && (
               <button
                 type="button"
                 disabled={!state.online}
@@ -131,8 +169,17 @@ export function ChatPanel({
               </button>
             )}
           </article>
-        )}
+        ))}
       </div>
+      {unread && (
+        <button
+          type="button"
+          className={styles.historyButton}
+          onClick={goToLatest}
+        >
+          {words.newMessages}
+        </button>
+      )}
       <form className={styles.composer} onSubmit={send}>
         <textarea
           aria-label={words.input}
@@ -156,6 +203,10 @@ export function ChatPanel({
           {words.send}
         </button>
       </form>
+      {state.storageError && <p role="alert">{words.storageError}</p>}
+      {state.pending.length >= chatQueueLimit && (
+        <p role="status">{words.queueFull}</p>
+      )}
     </section>
   );
 }

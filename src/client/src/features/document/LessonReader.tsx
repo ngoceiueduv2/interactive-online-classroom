@@ -9,6 +9,7 @@ import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { PdfPages, type Frame } from "./PdfPages";
 import { PageAudio } from "./PageAudio";
 import type { Point } from "./learningTypes";
+import type { ListeningCue, LiveStudy } from "./LiveStudy";
 import styles from "./reader.module.css";
 
 const words = {
@@ -45,10 +46,12 @@ type Props = {
   onPage?: (id: string) => void;
   onManifest?: (manifest: Manifest) => void;
   onLessonAudio?: (track: MediaStreamTrack | null) => void;
+  listening?: ListeningCue | null;
+  onListen?: LiveStudy["listen"];
   onComposition?: (active: boolean) => void;
   onCursor?: (page: string, point: Point) => void;
   overlay?: (frame: Frame) => ReactNode;
-  panel?: (frame: Frame) => ReactNode;
+  panel?: (frame: Frame, manifest?: Manifest) => ReactNode;
   tools?: (manifest: Manifest) => ReactNode;
 };
 
@@ -61,6 +64,8 @@ export default function LessonReader({
   onPage,
   onManifest,
   onLessonAudio,
+  listening,
+  onListen,
   onComposition,
   onCursor,
   overlay,
@@ -229,6 +234,12 @@ export default function LessonReader({
             manifestPath={manifestPath}
             language={language}
             onTrack={onLessonAudio}
+            cue={listening?.pageId === shownPage.id ? listening : undefined}
+            onListen={
+              onListen &&
+              ((clip, playing, position) =>
+                onListen(shownPage.id, clip, playing, position))
+            }
           />
         ) : null}
         {manifest && tools?.(manifest)}
@@ -278,7 +289,7 @@ export default function LessonReader({
             )
           )}
         </div>
-        {active && frame && panel?.(frame)}
+        {active && frame && panel?.(frame, manifest)}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ export type LessonReference = {
   version: number;
   title: string;
   manifestPath: string;
+  documentId?: string | null;
 };
 
 export type Rect = { x: number; y: number; width: number; height: number };

@@ -2,15 +2,23 @@ using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
-    string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage)
+    string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
+    ListeningCue? Listening)
 {
     public bool IndependentRecording => true;
 }
 internal sealed record RecordingActivity(Guid Id, string Role);
-internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role, LessonReference? Document);
-internal sealed record StudyFocus(string PageId, string? QuestionId);
+internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role, LessonReference? Document, IReadOnlyList<LessonReference> Documents)
+{
+    public LessonReference RequireDocument(Guid? id) =>
+        (id is null ? Document : Documents.FirstOrDefault(book => book.DocumentId == id))
+        ?? throw new HubException("Invalid classroom document.");
+}
+internal sealed record StudyFocus(string PageId, string? QuestionId, Guid? DocumentId);
+internal sealed record ListeningCue(Guid DocumentId, string PageId, string ClipId, bool Playing, double Position, long At);
 internal sealed record StudySignal(string PageId, string Kind, System.Text.Json.JsonElement Payload);
-internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State, LessonReference? Document);
+internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State,
+    LessonReference? Document, IReadOnlyList<LessonReference> Documents);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
@@ -26,6 +34,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         if (!Guid.TryParseExact(resumeKey, "D", out _)) throw new HubException("Invalid connection identifier.");
         var member = await store.FindAsync(token, cancellationToken) ?? throw new HubException("Invalid room link.");
         if (!member.LinkEnabled) throw new HubException("This classroom link is disabled.");
+        var documents = await store.DocumentsAsync(member.WorkspaceId, cancellationToken);
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -40,7 +49,8 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
 
             var newSession = room is null;
             room ??= new Room(member.WorkspaceId);
-            room.Document = member.Document;
+            room.Documents = documents;
+            room.Document = documents.FirstOrDefault(book => book.DocumentId == Guid.Parse(member.WorkspaceId));
             room.Seats.TryGetValue(member.Role, out var previous);
             var reserved = previous is not null && previous.ExpiresAt > DateTimeOffset.UtcNow;
             if (previous?.Connection is not null)
@@ -63,7 +73,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
             await PublishAsync(room, connection);
-            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), member.Document);
+            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents);
         }
         finally { gate.Release(); }
     }
@@ -203,12 +213,12 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         {
             var (room, seat) = RequireJoined(connection);
             if (sendingChat) seat.LimitChat();
-            return new(room.WorkspaceId, room.Id, seat.Role, room.Document);
+            return new(room.WorkspaceId, room.Id, seat.Role, room.Document, room.Documents);
         }
         finally { gate.Release(); }
     }
 
-    public async Task SetStudyPlaceAsync(string connection, string pageId, string? questionId, CancellationToken cancellationToken)
+    public async Task SetStudyPlaceAsync(string connection, Guid? documentId, string pageId, string? questionId, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
@@ -216,22 +226,38 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var (room, seat) = RequireJoined(connection);
             if (seat.Role == "teacher")
             {
-                var focus = new StudyFocus(pageId, questionId);
+                var focus = new StudyFocus(pageId, questionId, documentId);
                 if (room.Focus == focus) return;
                 room.Focus = focus;
+                if (room.Listening is { } cue && (cue.DocumentId != documentId || cue.PageId != pageId))
+                    room.Listening = null;
             }
             else
             {
                 if (questionId is not null) throw new HubException("Only the teacher changes lesson focus.");
-                if (room.StudentPage == pageId) return;
-                room.StudentPage = pageId;
+                var focus = new StudyFocus(pageId, null, documentId);
+                if (room.StudentPlace == focus) return;
+                room.StudentPlace = focus;
             }
             await PublishAsync(room);
         }
         finally { gate.Release(); }
     }
 
-    public async Task SendStudyAsync(string connection, StudySignal signal, CancellationToken cancellationToken)
+    public async Task SetListeningAsync(string connection, ListeningCue cue, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (seat.Role != "teacher") throw new HubException("Only the teacher starts classroom audio.");
+            room.Listening = cue with { At = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+            await PublishAsync(room);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task SendStudyAsync(string connection, Guid? documentId, StudySignal signal, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
@@ -239,19 +265,19 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var (room, seat) = RequireJoined(connection);
             var peer = room.Seats.Values.FirstOrDefault(candidate => candidate.Role != seat.Role && candidate.Connection is not null);
             if (peer?.Connection is null || !seat.CanSendStudy()) return;
-            await hub.Clients.Client(peer.Connection).SendAsync("StudySignal", room.WorkspaceId, signal, cancellationToken);
+            await hub.Clients.Client(peer.Connection).SendAsync("StudySignal", documentId?.ToString("D") ?? room.WorkspaceId, signal, cancellationToken);
         }
         finally { gate.Release(); }
     }
 
-    public async Task BroadcastAsync(string workspace, string eventName, object message)
+    public async Task BroadcastAsync(string workspace, string eventName, object message, Guid? documentId = null)
     {
         await gate.WaitAsync();
         try
         {
             if (!rooms.TryGetValue(workspace, out var room)) return;
             var recipients = room.Seats.Values.Select(seat => seat.Connection).OfType<string>().ToArray();
-            await hub.Clients.Clients(recipients).SendAsync(eventName, workspace, message);
+            await hub.Clients.Clients(recipients).SendAsync(eventName, documentId?.ToString("D") ?? workspace, message);
         }
         finally { gate.Release(); }
     }
@@ -327,8 +353,10 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public string Id { get; } = Guid.NewGuid().ToString();
         public long? LessonId { get; set; }
         public LessonReference? Document { get; set; }
+        public IReadOnlyList<LessonReference> Documents { get; set; } = [];
         public StudyFocus? Focus { get; set; }
-        public string? StudentPage { get; set; }
+        public StudyFocus? StudentPlace { get; set; }
+        public ListeningCue? Listening { get; set; }
         public bool PairBrokenExplicitly { get; set; }
         public Dictionary<string, Seat> Seats { get; } = new();
         public Dictionary<string, RecordingActivity> Recordings { get; } = new();
@@ -345,7 +373,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), Share?.Role,
-            Recordings.Values.ToArray(), Focus, StudentPage);
+            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening);
 
         private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
     }

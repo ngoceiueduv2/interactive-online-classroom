@@ -62,6 +62,8 @@ export const roomText = {
       input: "Nhập tin nhắn",
       openPage: (page?: string) =>
         page ? `Mở trang ${page}` : "Mở trang đính kèm",
+      location: (page: string, question?: string | null) =>
+        `Trang ${page}${question ? ` · Câu ${question}` : ""}`,
       send: "Gửi",
       empty: "Chưa có tin nhắn.",
       loading: "Đang tải tin nhắn…",
@@ -69,6 +71,10 @@ export const roomText = {
       historyError: "Tải lại tin nhắn",
       unsent: "Chưa gửi",
       sending: "Đang gửi…",
+      queued: "Chờ gửi",
+      newMessages: "Tin mới",
+      storageError: "Chưa thể lưu tin chờ gửi trên máy.",
+      queueFull: "Hãy đợi tin đang chờ gửi.",
       retry: "Gửi lại",
     },
     device: { mic: "mic", camera: "camera" },
@@ -164,6 +170,8 @@ export const roomText = {
       input: "Write a message",
       openPage: (page?: string) =>
         page ? `Open page ${page}` : "Open linked page",
+      location: (page: string, question?: string | null) =>
+        `Page ${page}${question ? ` · Question ${question}` : ""}`,
       send: "Send",
       empty: "No messages yet.",
       loading: "Loading messages…",
@@ -171,6 +179,10 @@ export const roomText = {
       historyError: "Reload messages",
       unsent: "Not sent",
       sending: "Sending…",
+      queued: "Waiting to send",
+      newMessages: "New messages",
+      storageError: "Could not save the outgoing message on this device.",
+      queueFull: "Wait for queued messages to send.",
       retry: "Retry",
     },
     device: { mic: "microphone", camera: "camera" },

@@ -6,6 +6,7 @@ import {
   type Draft,
   type LearningObject,
   type LearningSnapshot,
+  type LessonAssessment,
   type Result,
   type Role,
 } from "./learningTypes";
@@ -16,6 +17,7 @@ type Attachment = {
   sessionId: string;
   role: Role;
   scope: string;
+  documentId?: string;
 };
 type PageView = {
   page?: string;
@@ -52,7 +54,9 @@ export class LearningWorkspace {
 
   constructor(private readonly hub: HubConnection) {
     hub.on("LearningChanged", (workspace: string, result: Result) => {
-      if (this.attached?.workspaceId === workspace) this.observe(result);
+      const active = this.attached;
+      if (active && (active.documentId ?? active.workspaceId) === workspace)
+        this.observe(result);
     });
   }
 
@@ -64,11 +68,16 @@ export class LearningWorkspace {
     };
   };
 
-  attach(workspaceId: string, sessionId: string, role: Role) {
-    const scope = workspaceId + "/" + role;
+  attach(
+    workspaceId: string,
+    sessionId: string,
+    role: Role,
+    documentId?: string,
+  ) {
+    const scope = (documentId ?? workspaceId) + "/" + role;
     if (this.attached?.scope !== scope) this.reset();
     const generation = this.scopeGeneration;
-    this.attached = { workspaceId, sessionId, role, scope };
+    this.attached = { workspaceId, sessionId, role, scope, documentId };
     this.update({ online: true });
     this.initialized ??= draftsFor(scope)
       .then((drafts) => {
@@ -107,20 +116,38 @@ export class LearningWorkspace {
     void this.refresh();
   }
 
+  grade() {
+    const documentId = this.attached?.documentId;
+    if (!documentId || !this.view.online)
+      return Promise.reject(new Error("No document open"));
+    return this.hub.invoke<LessonAssessment | null>(
+      "GradeDocument",
+      documentId,
+    );
+  }
+
   async refresh() {
     if (!this.attached || !this.view.page || !this.view.online) return;
     const page = this.view.page;
+    const documentId = this.attached.documentId;
     const request = ++this.readGeneration;
     try {
       let cursor: number | null = null;
       let revision: number | undefined;
       const objects: LearningObject[] = [];
       do {
-        const result: LearningSnapshot = await this.hub.invoke(
-          "ReadLearningPage",
-          page,
-          cursor,
-        );
+        const result: LearningSnapshot = documentId
+          ? await this.hub.invoke<LearningSnapshot>(
+              "ReadDocumentPage",
+              documentId,
+              page,
+              cursor,
+            )
+          : await this.hub.invoke<LearningSnapshot>(
+              "ReadLearningPage",
+              page,
+              cursor,
+            );
         if (request !== this.readGeneration) return;
         if (revision !== undefined && result.workspaceRevision !== revision) {
           void this.refresh();
@@ -149,23 +176,28 @@ export class LearningWorkspace {
   ) {
     const attachment = this.attached;
     if (!attachment) return;
+    const savedRevision =
+      this.view.objects.find((value) => objectKey(value) === target)
+        ?.revision ?? 0;
+    const initialized = this.initialized;
     void this.serialize(async () => {
-      if (attachment.scope !== this.attached?.scope) return;
-      if (this.view.storageError || !this.initialized) {
-        this.update({ storageError: true });
-        return;
-      }
-      const previous = latestDraft(this.view.drafts, target);
-      if (
-        this.view.drafts.length >= queueLimit &&
-        (!previous || previous.attempted)
-      )
+      await initialized;
+      const visible = attachment.scope === this.attached?.scope;
+      if (!initialized || (visible && this.view.storageError))
+        throw new Error("Outbox unavailable");
+      const drafts = visible
+        ? this.view.drafts
+        : await draftsFor(attachment.scope);
+      const previous = latestDraft(drafts, target);
+      if (drafts.length >= queueLimit && (!previous || previous.attempted))
         throw new Error("Outbox full");
       const base =
         expected ??
-        this.view.objects.find((value) => objectKey(value) === target)
-          ?.revision ??
-        0;
+        (visible
+          ? this.view.objects.find((value) => objectKey(value) === target)
+              ?.revision
+          : undefined) ??
+        savedRevision;
       const sendAfter = debounce ? Date.now() + 650 : undefined;
       const draft: Draft =
         previous && !previous.attempted
@@ -195,8 +227,9 @@ export class LearningWorkspace {
 
   retry() {
     if (this.attached && !this.initialized) {
-      const { workspaceId, sessionId, role } = this.attached;
-      if (this.view.online) this.attach(workspaceId, sessionId, role);
+      const { workspaceId, sessionId, role, documentId } = this.attached;
+      if (this.view.online)
+        this.attach(workspaceId, sessionId, role, documentId);
       return;
     }
     const scope = this.attached?.scope;
@@ -253,9 +286,10 @@ export class LearningWorkspace {
   }
 
   private serialize(action: () => Promise<void>) {
+    const initialized = this.initialized;
     const work = this.storage
       .then(async () => {
-        await this.initialized;
+        await initialized;
         await action();
       })
       .catch(() => {
@@ -314,6 +348,7 @@ export class LearningWorkspace {
               workspaceId: attachment.workspaceId,
               sessionId: attachment.sessionId,
               operationId: operation.id,
+              documentId: attachment.documentId,
               expectedObjectRevision: operation.expected,
             },
           );

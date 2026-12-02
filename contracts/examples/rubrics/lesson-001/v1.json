@@ -1,0 +1,14 @@
+{
+  "lessonId": "lesson-001",
+  "version": 1,
+  "items": [
+    { "fieldId": "q1-answer", "points": 1, "accepted": ["B"] },
+    { "fieldId": "q2-value", "points": 1, "accepted": ["4"] },
+    { "fieldId": "q3-answer", "points": 1, "accepted": [["A", "C"]] },
+    {
+      "fieldId": "q1-solution",
+      "points": 2,
+      "criteria": [{ "label": "Explain the reasoning", "points": 2 }]
+    }
+  ]
+}

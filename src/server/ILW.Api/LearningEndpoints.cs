@@ -9,7 +9,7 @@ internal static class LearningEndpoints
         app.MapGet("/api/v1/workspaces/{workspace:guid}/snapshot", ReadSnapshotAsync);
     }
 
-    private static async Task<IResult> ReadSnapshotAsync(Guid workspace, string? page, long? after,
+    private static async Task<IResult> ReadSnapshotAsync(Guid workspace, string? page, long? after, Guid? document,
         HttpContext context, ClassroomStore rooms, LearningStore store, CancellationToken cancellationToken)
     {
         if (!AuthenticationHeaderValue.TryParse(context.Request.Headers.Authorization, out var auth) ||
@@ -21,9 +21,9 @@ internal static class LearningEndpoints
             var member = await rooms.FindAsync(token, cancellationToken);
             if (member is null || member.WorkspaceId != workspace.ToString("D") || !member.LinkEnabled)
                 return Results.Unauthorized();
-            return Results.Ok(await store.SnapshotAsync(member.WorkspaceId, page, after ?? 0, cancellationToken));
+            return Results.Ok(await store.SnapshotAsync(member.WorkspaceId, page, after ?? 0, cancellationToken, document));
         }
-        catch (HubException error) when (error.Message == "Invalid lesson page.") { return Results.NotFound(); }
+        catch (HubException error) when (error.Message is "Invalid lesson page." or "Invalid classroom document.") { return Results.NotFound(); }
         catch (Exception error) when (error is MySqlException or IOException or HubException) { return Results.StatusCode(503); }
     }
 }

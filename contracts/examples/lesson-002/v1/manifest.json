@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-002",
+  "version": 1,
+  "title": "Synthetic practice sheet",
+  "pages": [
+    {
+      "id": "p001",
+      "pdf": "page-001.pdf",
+      "metadata": "page-001.json",
+      "audio": [{ "id": "listen", "label": "Synthetic listening sample", "file": "listen.mp3" }]
+    }
+  ]
+}

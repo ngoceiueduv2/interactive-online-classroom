@@ -18,6 +18,19 @@ internal sealed partial class LessonContent(IConfiguration configuration, IWebHo
 
     public static bool ValidId(string? id) => id is not null && LessonIdPattern().IsMatch(id);
 
+    public IEnumerable<(string Id, int Version)> Versions()
+    {
+        var folder = new DirectoryInfo(root);
+        if (!folder.Exists) yield break;
+        foreach (var lesson in folder.EnumerateDirectories())
+        {
+            if (!ValidId(lesson.Name) || (lesson.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+            foreach (var version in lesson.EnumerateDirectories())
+                if (VersionPattern().IsMatch(version.Name) && int.TryParse(version.Name.AsSpan(1), out var number))
+                    yield return (lesson.Name, number);
+        }
+    }
+
     public FileInfo? Find(string lessonId, string version, string asset)
     {
         if (!ValidId(lessonId) || !VersionPattern().IsMatch(version) || !AssetPattern().IsMatch(asset))
