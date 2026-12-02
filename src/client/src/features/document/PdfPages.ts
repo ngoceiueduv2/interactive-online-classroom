@@ -37,16 +37,16 @@ export class PdfPages {
     private readonly manifestPath: string,
   ) {}
 
-  window(index: number, preload: boolean) {
+  window(index: number, allowPrefetch: boolean, currentRendered: boolean) {
     this.foreground = index;
-    const end = preload ? index + 2 : index;
+    const end = allowPrefetch ? index + 2 : index;
     for (const [page, transfer] of this.transfers) {
       if (!transfer.ready && (page < index || page > end)) {
         transfer.abort.abort();
         this.transfers.delete(page);
       }
     }
-    if (!preload) return;
+    if (!allowPrefetch || !currentRendered) return;
     for (
       let next = index + 1;
       next <= Math.min(end, this.manifest.pages.length - 1);

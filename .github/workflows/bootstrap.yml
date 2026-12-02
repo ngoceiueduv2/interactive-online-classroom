@@ -25,3 +25,4 @@ jobs:
         run: |
           .venv/bin/python scripts/check_project.py
           .venv/bin/python scripts/generate_lesson_fixture.py --check
+          .venv/bin/python -m unittest discover -s scripts -p test_lesson_pilot.py

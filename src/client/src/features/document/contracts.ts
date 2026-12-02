@@ -27,7 +27,14 @@ export type PageMetadata = {
   fields: Field[];
 };
 
-export type PageFiles = { id: string; pdf: string; metadata: string };
+export type LessonAudio = { id: string; label: string; file: string };
+export type PageFiles = {
+  id: string;
+  pdf: string;
+  metadata: string;
+  label?: string;
+  audio?: LessonAudio[];
+};
 export type Manifest = {
   schemaVersion: 1;
   lessonId: string;
@@ -36,8 +43,34 @@ export type Manifest = {
   pages: PageFiles[];
 };
 
+export function pageLabel(manifest: Manifest | undefined, pageId: string) {
+  const index = manifest?.pages.findIndex((page) => page.id === pageId) ?? -1;
+  return index < 0
+    ? undefined
+    : (manifest?.pages[index].label ?? String(index + 1));
+}
+
 export const safeId = (id: unknown): id is string =>
   typeof id === "string" && /^[a-z0-9][a-z0-9_.-]{0,99}$/i.test(id);
+
+function validAudio(clips: LessonAudio[] | undefined) {
+  return (
+    clips === undefined ||
+    (Array.isArray(clips) &&
+      clips.length <= 15 &&
+      clips.every(
+        (clip) =>
+          clip &&
+          safeId(clip.id) &&
+          typeof clip.label === "string" &&
+          !!clip.label.trim() &&
+          clip.label.length <= 80 &&
+          typeof clip.file === "string" &&
+          /^[a-z0-9][a-z0-9_-]{0,96}\.mp3$/i.test(clip.file),
+      ) &&
+      new Set(clips.map((clip) => clip.id)).size === clips.length)
+  );
+}
 
 export async function getManifest(
   lesson: LessonReference,
@@ -63,6 +96,11 @@ export async function getManifest(
       (page) =>
         !page ||
         !safeId(page.id) ||
+        !validAudio(page.audio) ||
+        (page.label !== undefined &&
+          (typeof page.label !== "string" ||
+            !page.label.trim() ||
+            page.label.length > 40)) ||
         !/^[a-z0-9][a-z0-9_-]*\.pdf$/i.test(page.pdf) ||
         !/^[a-z0-9][a-z0-9_-]*\.json$/i.test(page.metadata),
     ) ||

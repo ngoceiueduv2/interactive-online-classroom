@@ -1,0 +1,140 @@
+"""Build an immutable lesson package from a PDF or numbered JPEG pages."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from shutil import copyfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+
+from check_project import load, require, validate_package
+
+
+def jpeg_frame(data: bytes) -> tuple[int, int, int]:
+    require(data.startswith(b"\xff\xd8"), "expected a JPEG image")
+    offset = 2
+    while offset < len(data) and data[offset] == 0xFF:
+        while offset < len(data) and data[offset] == 0xFF:
+            offset += 1
+        if offset + 2 >= len(data) or data[offset] in (0xD9, 0xDA):
+            break
+        marker = data[offset]
+        offset += 1
+        length = int.from_bytes(data[offset:offset + 2], "big")
+        require(length >= 2 and offset + length <= len(data), "invalid JPEG segment")
+        if marker in (0xC0, 0xC1, 0xC2):
+            require(length >= 8 and data[offset + 2] == 8, "expected an 8-bit JPEG frame")
+            height = int.from_bytes(data[offset + 3:offset + 5], "big")
+            width = int.from_bytes(data[offset + 5:offset + 7], "big")
+            channels = data[offset + 7]
+            require(width > 0 and height > 0 and channels in (1, 3), "expected grayscale or RGB JPEG")
+            return width, height, channels
+        offset += length
+    raise ValueError("JPEG frame information not found")
+
+
+def add_jpeg_page(writer: PdfWriter, path: Path) -> None:
+    data = path.read_bytes()
+    width, height, channels = jpeg_frame(data)
+    page_width = 612
+    page_height = page_width * height / width
+    page = writer.add_blank_page(page_width, page_height)
+    image = DecodedStreamObject()
+    image.set_data(data)
+    image.update({
+        NameObject("/Type"): NameObject("/XObject"),
+        NameObject("/Subtype"): NameObject("/Image"),
+        NameObject("/Filter"): NameObject("/DCTDecode"),
+        NameObject("/Width"): NumberObject(width),
+        NameObject("/Height"): NumberObject(height),
+        NameObject("/BitsPerComponent"): NumberObject(8),
+        NameObject("/ColorSpace"): NameObject("/DeviceGray" if channels == 1 else "/DeviceRGB"),
+    })
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/XObject"): DictionaryObject({NameObject("/PageImage"): writer._add_object(image)}),
+    })
+    content = DecodedStreamObject()
+    content.set_data(f"q {page_width} 0 0 {page_height:.8f} 0 0 cm /PageImage Do Q\n".encode("ascii"))
+    page.replace_contents(content)
+
+
+def write_json(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | None = None) -> tuple[Path, int, int]:
+    layout = load(layout_path)
+    lesson_id = layout["lessonId"]
+    version = layout["version"]
+    require(isinstance(lesson_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", lesson_id) is not None,
+            "invalid lesson ID")
+    require(type(version) is int and 1 <= version <= 2_147_483_647, "expected a positive lesson version")
+    require(source.is_dir() or source.is_file() and source.suffix.lower() == ".pdf",
+            "source must be a PDF or directory of numbered JPEGs")
+    target = output / lesson_id / f"v{version}"
+    require(not target.exists(), "version already exists; select a new version")
+    require(isinstance(layout["pages"], list) and bool(layout["pages"]), "select at least one source page")
+    reader = None if source.is_dir() else PdfReader(source, strict=True)
+    require(reader is None or not reader.is_encrypted, "the source PDF is encrypted")
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".lesson-", dir=target.parent) as staging:
+        folder = Path(staging) / lesson_id / target.name
+        folder.mkdir(parents=True)
+        manifest = {"schemaVersion": 1, "lessonId": lesson_id, "version": version, "title": layout["title"], "pages": []}
+        seen: set[int] = set()
+        for entry in layout["pages"]:
+            number = entry["sourcePage"]
+            require(type(number) is int and number > 0 and number not in seen, "source page numbers must be positive and unique")
+            seen.add(number)
+            page_id = f"p{number:03d}"
+            pdf_name, metadata_name = f"{page_id}.pdf", f"{page_id}.json"
+            reference = {"id": page_id, "pdf": pdf_name, "metadata": metadata_name}
+            if "label" in entry:
+                reference["label"] = entry["label"]
+            if "audio" in entry:
+                require(audio_source is not None and audio_source.is_dir(), "provide the source audio directory")
+                for clip in entry["audio"]:
+                    name = clip["file"]
+                    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.mp3", name) is not None,
+                            "expected a safe MP3 filename")
+                    if not (folder / name).exists():
+                        copyfile(audio_source / name, folder / name)
+                reference["audio"] = entry["audio"]
+            manifest["pages"].append(reference)
+            writer = PdfWriter()
+            if reader is None:
+                add_jpeg_page(writer, source / f"{number}.jpg")
+            else:
+                require(number <= len(reader.pages), f"source PDF has no page {number}")
+                page = writer.add_page(reader.pages[number - 1], excluded_keys=("/Annots", "/AA"))
+                if page.rotation:
+                    page.transfer_rotation_to_content()
+            writer.write(folder / pdf_name)
+            write_json(folder / metadata_name, {
+                "schemaVersion": 1, "lessonId": lesson_id, "version": version,
+                "pageId": page_id, "fields": entry.get("fields", []),
+            })
+        write_json(folder / "manifest.json", manifest)
+        pages, fields = validate_package(folder / "manifest.json")
+        folder.rename(target)
+    return target, pages, fields
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--layout", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--audio-source", type=Path)
+    args = parser.parse_args()
+    target, pages, fields = pack(args.source, args.layout, args.output, args.audio_source)
+    print(f"Packed {pages} validated PDF pages and {fields} fields into {target}")
+
+
+if __name__ == "__main__":
+    main()

@@ -31,6 +31,26 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
           },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "\\S"
+          },
+          "audio": {
+            "type": "array",
+            "maxItems": 15,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+                "file": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.mp3$" }
+              },
+              "required": ["id", "label", "file"]
+            }
+          },
           "pdf": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.pdf$"

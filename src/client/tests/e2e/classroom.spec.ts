@@ -1317,6 +1317,17 @@ test("restores chat locations locally and preserves shared notes and teacher fee
   ).toBe(204);
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
   const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  for (const { context } of [teacher, student]) {
+    await context.route(
+      "**/lessons/lesson-001/v1/manifest.json",
+      async (route) => {
+        const response = await route.fetch();
+        const manifest = await response.json();
+        manifest.pages[0].label = "8";
+        await route.fulfill({ response, json: manifest });
+      },
+    );
+  }
   const selectPage = (side: Seat, index: number) =>
     side.page
       .getByRole("combobox", { name: "Trang PDF" })
@@ -1328,7 +1339,7 @@ test("restores chat locations locally and preserves shared notes and teacher fee
   const chat = (side: Seat) =>
     side.page.getByRole("log", { name: "Tin nhắn lớp học" });
   const linkedPage = (side: Seat) =>
-    chat(side).getByRole("button", { name: "Mở trang 1" });
+    chat(side).getByRole("button", { name: "Mở trang 8" });
   const conversation = (side: Seat) =>
     side.page.getByRole("button", { name: "Ghi chú và nhận xét", exact: true });
   const notes = (side: Seat) =>
@@ -1399,6 +1410,7 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     await expect(
       progress(student).getByText("Chưa làm", { exact: true }),
     ).toBeVisible();
+    await answer(teacher).focus();
     await answer(student).fill("Kết quả là 42.");
     await expect(answer(teacher)).toHaveValue("Kết quả là 42.");
     await expect(

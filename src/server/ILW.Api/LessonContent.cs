@@ -13,7 +13,7 @@ internal sealed partial class LessonContent(IConfiguration configuration, IWebHo
     [GeneratedRegex(@"\Av[1-9][0-9]{0,9}\z", RegexOptions.CultureInvariant)]
     private static partial Regex VersionPattern();
 
-    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.(pdf|json)\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.(pdf|json|mp3)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AssetPattern();
 
     public static bool ValidId(string? id) => id is not null && LessonIdPattern().IsMatch(id);
@@ -49,9 +49,15 @@ internal static class LessonContentEndpoints
         // A published lesson version is immutable. Metadata changes must ship at a new version URL.
         var lastModified = file.LastWriteTimeUtc;
         var etag = new EntityTagHeaderValue($"\"{lastModified.Ticks:x}-{file.Length:x}\"");
-        var pdf = asset.EndsWith(".pdf", StringComparison.Ordinal);
+        var extension = Path.GetExtension(asset);
+        var type = extension switch
+        {
+            ".pdf" => "application/pdf",
+            ".mp3" => "audio/mpeg",
+            _ => "application/json; charset=utf-8"
+        };
         context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-        return Results.File(file.FullName, pdf ? "application/pdf" : "application/json; charset=utf-8",
-            lastModified: lastModified, entityTag: etag, enableRangeProcessing: pdf);
+        return Results.File(file.FullName, type,
+            lastModified: lastModified, entityTag: etag, enableRangeProcessing: extension is ".pdf" or ".mp3");
     }
 }

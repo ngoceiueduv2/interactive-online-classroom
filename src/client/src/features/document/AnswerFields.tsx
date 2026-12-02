@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Field, Rect } from "./contracts";
-import type { AnswerValue } from "./learningTypes";
+import type { AnswerValue, Role } from "./learningTypes";
 import styles from "./workbench.module.css";
 
 export const placement = (region: Rect): CSSProperties => ({
@@ -13,6 +13,7 @@ export const placement = (region: Rect): CSSProperties => ({
 export function AnswerField({
   field,
   value,
+  role,
   writable,
   language,
   submit,
@@ -21,6 +22,7 @@ export function AnswerField({
 }: {
   field: Field;
   value: AnswerValue;
+  role: Role;
   writable: boolean;
   language: "vi" | "en";
   submit: (value: AnswerValue, debounce?: boolean) => void;
@@ -64,7 +66,8 @@ export function AnswerField({
       "aria-label": label + " · " + field.id,
       "aria-invalid": error,
       "data-field-id": field.id,
-      value: draft,
+      value:
+        role === "teacher" ? (typeof value === "string" ? value : "") : draft,
       maxLength: field.maxLength,
       readOnly: !writable,
       onFocus: begin,

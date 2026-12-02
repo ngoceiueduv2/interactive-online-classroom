@@ -57,6 +57,12 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         page_ids.add(page["id"])
         pdf_paths.add(page["pdf"])
         metadata_paths.add(page["metadata"])
+        audio_ids: set[str] = set()
+        for clip in page.get("audio", []):
+            require(clip["id"] not in audio_ids, "duplicate audio ID")
+            audio_file = manifest_path.parent / clip["file"]
+            require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
+            audio_ids.add(clip["id"])
         with (manifest_path.parent / page["pdf"]).open("rb") as source:
             pdf = PdfReader(source, strict=True)
             require(not pdf.is_encrypted and len(pdf.pages) == 1, f"expected one readable PDF page: {page['pdf']}")

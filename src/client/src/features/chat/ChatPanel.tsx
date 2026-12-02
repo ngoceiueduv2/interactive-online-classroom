@@ -15,7 +15,7 @@ export function ChatPanel({
   other,
   text,
   anchor,
-  pageNumber,
+  pageLabel,
   openAnchor,
 }: {
   thread: ChatThread;
@@ -23,7 +23,7 @@ export function ChatPanel({
   other: string;
   text: RoomWords;
   anchor?: ChatAnchor;
-  pageNumber: (pageId: string) => number | undefined;
+  pageLabel: (pageId: string) => string | undefined;
   openAnchor: (anchor: ChatAnchor) => void;
 }) {
   const state = useSyncExternalStore(thread.subscribe, thread.snapshot);
@@ -109,7 +109,7 @@ export function ChatPanel({
                   type="button"
                   onClick={() => message.anchor && openAnchor(message.anchor)}
                 >
-                  {words.openPage(pageNumber(message.anchor.pageId))}
+                  {words.openPage(pageLabel(message.anchor.pageId))}
                 </button>
               )}
             </p>
