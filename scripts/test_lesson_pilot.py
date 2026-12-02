@@ -1,0 +1,50 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from check_project import EXAMPLES, load
+from grade_lesson import accepted, grade
+from pack_lesson import pack, write_json
+
+
+class LessonPilotTest(TestCase):
+    def test_pack_preserves_source_geometry_and_keeps_a_version_immutable(self):
+        source = EXAMPLES / "lesson-001/v1"
+        with TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            layout = work / "layout.json"
+            fields = load(source / "page-001.json")["fields"]
+            write_json(layout, {
+                "lessonId": "pilot", "version": 1, "title": "Test",
+                "pages": [{"sourcePage": 1, "label": "8", "fields": fields}],
+            })
+            target, pages, count = pack(source / "page-001.pdf", layout, work / "content")
+            self.assertEqual((pages, count), (1, len(fields)))
+            self.assertEqual(load(target / "manifest.json")["pages"][0]["label"], "8")
+            with self.assertRaisesRegex(ValueError, "version already exists"):
+                pack(source / "page-001.pdf", layout, work / "content")
+
+    def test_grade_uses_stable_field_ids_and_flags_manual_items(self):
+        manifest = EXAMPLES / "lesson-001/v1/manifest.json"
+        rubric = {"lessonId": "lesson-001", "version": 1, "items": [
+            {"fieldId": "q1-answer", "points": 1, "accepted": ["B"]},
+            {"fieldId": "q1-solution", "points": 2, "criteria": [{"label": "Clear steps", "points": 2}]},
+        ]}
+        snapshot = {
+            "lesson": {"id": "lesson-001", "version": 1},
+            "pageId": "p001", "workspaceRevision": 3, "nextAfter": None,
+            "objects": [{"id": "q1-answer", "kind": "responses", "payload": {"value": "B"}}],
+        }
+        result = grade(manifest, rubric, [snapshot])
+        self.assertEqual(result["objectivePoints"], 1)
+        self.assertEqual(result["manualMaximum"], 2)
+        self.assertEqual(result["items"][1]["status"], "manual")
+        with self.assertRaisesRegex(ValueError, "workspace changed"):
+            grade(manifest, rubric, [snapshot, {**snapshot, "pageId": "p002", "workspaceRevision": 4}])
+
+    def test_normalization_and_choice_comparison(self):
+        self.assertTrue(accepted("text", "  I’m   here.! ", ["I'm here"]))
+        self.assertTrue(accepted("number", "3,50", ["3.5"]))
+        self.assertFalse(accepted("number", "NaN", ["3.5"]))
+        self.assertTrue(accepted("multiple-choice", ["B", "A"], [["A", "B"]]))
+        self.assertFalse(accepted("multiple-choice", ["B", "B", "A"], [["A", "B"]]))

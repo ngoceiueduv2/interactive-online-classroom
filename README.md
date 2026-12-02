@@ -15,6 +15,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Báo cáo quản trị lớp và xuất dữ liệu](reports/006-admin-links-and-monthly-report.md)
 - [Báo cáo đồng bộ PDF và lưu lại bài đang sửa](reports/012-live-learning.md)
 - [Báo cáo chat gắn trang, ghi chú và nhận xét](reports/013-learning-conversation.md)
+- [Bản thử KET Student Book và chấm bài](docs/ket-pilot.md)
 - [Kết quả kiểm thử trước phát hành](reports/014-release-checks.md)
 - [Roadmap và các mốc bàn giao](docs/implementation-plan.md)
 - [Báo cáo tiến độ](reports/README.md)

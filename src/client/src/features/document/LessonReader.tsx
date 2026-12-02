@@ -7,6 +7,7 @@ import {
 } from "react";
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { PdfPages, type Frame } from "./PdfPages";
+import { PageAudio } from "./PageAudio";
 import type { Point } from "./learningTypes";
 import styles from "./reader.module.css";
 
@@ -76,6 +77,7 @@ export default function LessonReader({
   const [manifestRetry, retryManifest] = useState(0);
   const [pageRetry, retryPage] = useState(0);
   const manifest = manager?.manifest;
+  const shownPage = frame && manifest?.pages[frame.index];
   const position =
     manifest?.pages.findIndex(
       (page) => page.id === pageId && pageId !== undefined,
@@ -133,7 +135,7 @@ export default function LessonReader({
 
   useEffect(() => {
     if (!manager) return;
-    manager.window(index, active && canPrefetch && frame?.index === index);
+    manager.window(index, active && canPrefetch, frame?.index === index);
   }, [manager, index, active, canPrefetch, frame?.index]);
 
   useEffect(() => {
@@ -195,7 +197,7 @@ export default function LessonReader({
           >
             {manifest?.pages.map((page, i) => (
               <option key={page.id} value={i}>
-                {i + 1} / {manifest.pages.length}
+                {page.label ?? `${i + 1} / ${manifest.pages.length}`}
               </option>
             ))}
           </select>
@@ -218,6 +220,14 @@ export default function LessonReader({
             <option value={2}>200%</option>
           </select>
         </div>
+        {active && shownPage?.audio?.length ? (
+          <PageAudio
+            key={shownPage.id}
+            clips={shownPage.audio}
+            manifestPath={manifestPath}
+            language={language}
+          />
+        ) : null}
         {manifest && tools?.(manifest)}
       </div>
       <div className={styles.content}>

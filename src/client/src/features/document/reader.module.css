@@ -33,6 +33,17 @@
   align-items: center;
   gap: 0.24rem;
 }
+.pageAudio,
+.audioPlayer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+.audioPlayer audio {
+  width: 14rem;
+  height: 2rem;
+}
 .controls button,
 .controls select {
   color: inherit;

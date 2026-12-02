@@ -437,6 +437,7 @@ function PageWorkbench({
             key={field.id}
             field={field}
             value={value}
+            role={role}
             language={language}
             writable={valid && role === "student" && !state.storageError}
             focus={() => focus?.(pageId, field.questionId)}

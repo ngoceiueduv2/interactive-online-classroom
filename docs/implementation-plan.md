@@ -9,7 +9,7 @@ Canonical task queue: [planning/tasks.json](../planning/tasks.json). IDs immutab
 | G0 Bootstrap | ILW-001 | Runnable skeleton, actual host compatibility report, reproducible CI. | 1–2 days |
 | G1 First usable 1–1 classroom | ILW-006, 009, 010, 015–021, 011 | Provision two links, teach with audio, screen sharing and chat, and save recordings locally. Admin organizes named classes, controls link admission, reviews history and exports monthly attendance. | Review after local pilot |
 | G2 Learning core | ILW-002, 003, 004, 005 | Synthetic lesson, lesson binding, page loading, interactive metadata, persisted answers and annotation. | 3–6 days |
-| G3 Live PDF teaching | ILW-007, 008 | Real-time focus, PDF anchors in chat and notes, reconnect and next-day restore. | 3–6 days |
+| G3 Live PDF teaching | ILW-007, 008, 022 | Real-time focus, PDF anchors in chat and notes, reconnect and next-day restore, local book pilot with page audio and a private grading rubric. | 3–6 days |
 | G5 Validate and ready | ILW-012 | E2E, real devices and networks, 90-minute soak, benchmark, staged rollout/rollback report. | 3–7 days |
 | After MVP | ILW-013, 014 | Metadata authoring and optional advanced interactions/noise suppression. | Evidence-driven |
 

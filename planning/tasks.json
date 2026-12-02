@@ -563,6 +563,22 @@
       ]
     },
     {
+      "id": "ILW-022",
+      "title": "Local book pilot with page audio and grading rubric",
+      "gate": "G3",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-004", "ILW-008"],
+      "requirements": ["FR-02", "FR-03", "FR-04", "FR-05", "FR-06"],
+      "outputs": ["scripts/pack_lesson.py", "scripts/grade_lesson.py", "docs/ket-pilot.md"],
+      "acceptance": [
+        "Package representative book pages and optional on-demand audio. Use printed labels in navigation, pair presence and chat.",
+        "Provide a supplemental exercise page and a versioned private rubric for fixed responses and manual criteria."
+      ],
+      "verification": ["Chrome two-context pilot, audio byte ranges and playback, saved-answer grading, and synthetic pack/grading tests"],
+      "evidence": ["reports/017-ket-pilot.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",
@@ -570,6 +586,7 @@
       "status": "planned",
       "dependsOn": [
         "ILW-008",
+        "ILW-022",
         "ILW-011",
         "ILW-015",
         "ILW-016",

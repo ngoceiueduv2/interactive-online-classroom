@@ -26,7 +26,7 @@ import {
 import { AudioMeter } from "./features/media/AudioMeter";
 import { DeviceControl } from "./features/media/DeviceControl";
 import type { Place } from "./features/document/LiveStudy";
-import type { Manifest } from "./features/document/contracts";
+import { pageLabel, type Manifest } from "./features/document/contracts";
 import styles from "./classroom.module.css";
 const LearningDocument = lazy(
   () => import("./features/document/LearningDocument"),
@@ -243,9 +243,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                         {language === "vi"
                           ? "Học sinh ở trang "
                           : "Student is on page "}
-                        {manifest.pages.findIndex(
-                          (page) => page.id === room.state.studentPage,
-                        ) + 1}
+                        {pageLabel(manifest, room.state.studentPage)}
                       </span>
                     )
                   )
@@ -418,11 +416,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                 }
               : undefined
           }
-          pageNumber={(pageId) => {
-            const index =
-              manifest?.pages.findIndex((page) => page.id === pageId) ?? -1;
-            return index < 0 ? undefined : index + 1;
-          }}
+          pageLabel={(pageId) => pageLabel(manifest, pageId)}
           openAnchor={(anchor) => {
             openingChatAnchor.current = true;
             if (room.role === "student") setFollowing(false);
