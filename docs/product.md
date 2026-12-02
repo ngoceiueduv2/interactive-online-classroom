@@ -4,7 +4,7 @@ Baseline: 2026-11-30. First usable release updated 2026-12-01. The project is a 
 
 ## Users and workflow
 
-First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, chat with persistent history, and take turns sharing a Chrome-selected tab, window or screen. Inputs that already have browser permission start after Join. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
+First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, chat with persistent history, and take turns sharing an entire screen chosen in Chrome. Inputs that already have browser permission start after Join. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
 
 A teacher selects a prepared, versioned lesson and creates/reopens a student workspace. The student opens the workspace link, joins the two-person classroom, permits camera/mic and collaborates on the same page. Students type/select answers and write solutions; teacher sees live changes, gives separate feedback and annotations. They may chat, add page/question notes and navigate independently or follow the teacher. After leaving, both reopen the same workspace with saved work. Either participant can explicitly record the visible tab and mixed audio locally; both see recording status.
 
@@ -20,11 +20,11 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 | FR-06 | Teacher feedback independent of response, progress summary by question; teacher can't silently overwrite student's answer. | MVP |
 | FR-07 | Two-way mic, speaker and camera; permission preview, mute, camera controls, two thumbnails, enlarge remote camera. | MVP |
 | FR-08 | Direct P2P preferred, TURN fallback, reconnect and audio-first adaptive quality; page controls remain available during media disruption. | MVP |
-| FR-09 | Either seat can capture the current classroom tab locally at ~15 FPS with both voices and lesson audio played in that tab. Choose a save folder once and reuse it while Chrome grants write access. The other seat sees a recording icon without an application approval step. Never upload media. | MVP |
+| FR-09 | Either seat can independently record a chosen entire screen locally at ~15 FPS with the mic and system audio when provided by Chrome. Fall back to the mic, remote voice and local lesson audio when there is no system audio. Reuse the chosen folder while Chrome grants write access. The other seat sees a recording icon without an application approval step. Never upload media. | MVP |
 | FR-10 | Session history: created/start/end/join/leave/reconnect timestamps; stable display names; optional operational ICE/quality aggregates. | MVP |
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |
-| FR-13 | Either participant can share a tab, window or screen, with one active source per room. The other participant can share after the current one stops. Mic remains independent. Available in the first usable release. | MVP |
+| FR-13 | Either participant can share an entire screen, with one active source per room. The other participant can share after the current one stops. Mic remains independent. Available in the first usable release. | MVP |
 | FR-14 | Admin signs in, manages teacher and student profiles, creates 1–1 classrooms, and retrieves both links from the mapping list. Participants enter by link. Development can seed demo profiles. | MVP |
 | FR-15 | Admin reviews lesson history and chat per long-lived classroom. A lesson is counted when both seats were present together. A short interruption keeps the same lesson and contributes zero paired duration. | MVP |
 | FR-16 | Admin exports month-level classroom attendance in CSV, including paired duration by teacher and student. | MVP |

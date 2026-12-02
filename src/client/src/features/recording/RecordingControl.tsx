@@ -18,7 +18,7 @@ export function RecordButton({ recorder, text }: Props) {
   const label = active
     ? words.stop
     : phase === "ready"
-      ? words.pickTab
+      ? words.pickScreen
       : words.title;
   return (
     <button
@@ -93,9 +93,9 @@ export function RecordingResult({ recorder, text }: Props) {
       : phase === "saved"
         ? words.saved
         : phase === "ready"
-          ? words.continueTab
+          ? words.continueScreen
           : phase === "starting"
-            ? words.allowTab
+            ? words.allowScreen
             : "";
   return message ? (
     <p className={styles.result} role={error ? "alert" : "status"}>

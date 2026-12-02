@@ -33,8 +33,8 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - React/TypeScript/Vite; native WebRTC, PDF.js, HTML controls, Konva; optional perfect-freehand and RNNoise after measured need.
 - A room and its links can be used without a book. Chat is available in G1. G2 adds a pinned lesson version, answers and annotations. G3 adds live PDF collaboration and anchored chat links.
 - Two people only. Chrome desktop on Windows/macOS. Audio prioritized and 240p/360p camera. G1 prioritizes local 15 FPS video recording.
-- Either role can share a tab, window or entire screen. One source at a time; the sharer's video track changes and the microphone stays separate.
-- Record via tab capture + mixed audio + MediaRecorder + local file writing. No event-replay product in MVP.
+- Either role can share an entire screen chosen in Chrome. One source at a time; the sharer's video track changes and the microphone stays separate.
+- Either role can independently record a chosen screen with their microphone and system audio when available. Without system audio, the mix includes the remote voice and lesson audio. MediaRecorder writes to a local file.
 - No system audio in screen sharing, virtual backgrounds, meetings with >2 participants, complex accounts/permissions, AI or LMS.
 
 ## Chạy bản đầu trên máy local
@@ -59,7 +59,7 @@ Mở `http://localhost:5078/admin` bằng Chrome và đăng nhập. Chọn **T�
 
 ## Kiểm thử bản đầu
 
-Chạy ứng dụng với seed trên database thử nghiệm. Đặt cùng thông tin đăng nhập admin cho `ILW_TEST_ADMIN_USERNAME` và `ILW_TEST_ADMIN_PASSWORD` trong shell kiểm thử. Mặc định Playwright dùng Chromium tải bằng lệnh `npx playwright install chromium` tại `src/client`. Đặt `ILW_CHROME_CHANNEL=chrome` để dùng Chrome cài sẵn, `ILW_NATIVE_CAPTURE=1` để chạy thêm bài kiểm thử chụp tab thật bằng Chrome và `ILW_TEST_URL` nếu dùng cổng khác.
+Chạy ứng dụng với seed trên database thử nghiệm. Đặt cùng thông tin đăng nhập admin cho `ILW_TEST_ADMIN_USERNAME` và `ILW_TEST_ADMIN_PASSWORD` trong shell kiểm thử. Mặc định Playwright dùng Chromium tải bằng lệnh `npx playwright install chromium` tại `src/client`. Đặt `ILW_CHROME_CHANNEL=chrome` để dùng Chrome cài sẵn, `ILW_NATIVE_CAPTURE=1` để kiểm tra ứng dụng từ chối tab do Chrome chọn và `ILW_TEST_URL` nếu dùng cổng khác.
 
 ```powershell
 npm.cmd --prefix src/client run typecheck

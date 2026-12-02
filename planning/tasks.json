@@ -149,10 +149,11 @@
         "src/client media/classroom",
         "src/server room hub",
         "src/client/tests/e2e",
-        "reports/001-first-classroom.md"
+        "reports/001-first-classroom.md",
+        "reports/020-monitor-capture.md"
       ],
       "acceptance": [
-        "Both teacher and student can share a Chrome-selected tab, window or screen; one active source per room and no book required",
+        "Both teacher and student can share a monitor selected in Chrome's Entire Screen category; reject other surfaces before reserving the single slot. No book required.",
         "Simultaneous requests are arbitrated by server; stopping, browser stop, disconnect and leave release the slot",
         "Screen video reuses the sharer video sender; mic remains independent and active; WebRTC direct/authorized TURN only",
         "Test Chrome two-context alternation/race/cancel/reconnect and visible screen transfer with continuous audio; record physical/network evidence or gaps"
@@ -229,7 +230,7 @@
     },
     {
       "id": "ILW-011",
-      "title": "Local tab recording",
+      "title": "Local whole-screen recording",
       "gate": "G1",
       "priority": "MVP",
       "status": "completed",
@@ -246,18 +247,19 @@
         "reports"
       ],
       "acceptance": [
-        "Either seat can use a labeled Record button with a remembered local folder. Chrome permission and the current tab are verified. Mix both voices and the book audio playing on the recorder's tab. The other seat sees compact recording status.",
+        "Either seat can use a labeled Record button with a remembered local folder. Encode the selected monitor video and mix the mic with system audio when available. Fall back to both voices and local lesson audio. The other seat sees compact recording status.",
         "MediaRecorder MIME support and direct sequential disk writes with bounded memory; stop finalization, cancel, error UI and peer indicator",
         "Record locally before PDF support with a readable shared view and both voices. Verify a short playable sample and retain 90-minute soak as a release check."
       ],
       "verification": [
-        "Native Chrome tab capture and playable file; verify folder reuse after reload and book audio in playback. Cover simultaneous recording, seat ownership, old-server compatibility, disconnect, cancellation, gesture recovery and write failure."
+        "Verify a playable file from a synthetic monitor track in Chrome, mic and system audio playback, fallback to classroom audio, and folder reuse after reload. Cover source rejection, simultaneous recording, seat ownership, old-server compatibility, disconnect, cancellation, gesture recovery and write failure. Check physical monitor selection and OS system audio before release."
       ],
       "evidence": [
         "reports/004-recording-and-room-polish.md",
         "reports/016-recording-control.md",
         "reports/018-independent-recording.md",
-        "reports/019-simple-recording.md"
+        "reports/019-simple-recording.md",
+        "reports/020-monitor-capture.md"
       ]
     },
     {
