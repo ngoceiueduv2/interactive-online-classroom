@@ -1,9 +1,7 @@
-# Gói triển khai thử english.mathbook.vn
+# Gói triển khai thử english.mathbook.vn trên Windows Server
 
-Gói gồm frontend Vite, API ASP.NET Core, PDF mẫu, cấu hình systemd và đoạn cấu hình Nginx cho HTTPS/WSS. Script triển khai dùng thư mục riêng `/opt/ilw-english` và trả về bản ứng dụng trước khi bản mới không qua kiểm tra. Cấu hình trỏ đến `mathbook_english1`, với mật khẩu điền trực tiếp trên server.
+Gói ZIP chứa frontend Vite, API ASP.NET Core .NET 10 và PDF mẫu. Dùng IIS in-process. Script giữ cấu hình DB trong tệp riêng trên server, tạo bản ứng dụng mới theo từng lần phát hành và quay lại đường dẫn IIS cũ nếu kiểm tra HTTPS lỗi.
 
-- `pwsh -NoProfile -File deploy/build-release.ps1` đạt. Gói chứa cả frontend và backend.
-- `bash -n deploy/english.mathbook.vn/deploy.sh` đạt. Chạy hai lượt `migrate-db` trên MariaDB 11.4.12 thử nghiệm đều đạt. Tạo admin rồi chạy lại với mật khẩu khác vẫn đăng nhập được bằng mật khẩu ban đầu.
-- Chạy DLL đã đóng gói ở chế độ Production trên loopback với scheme HTTPS mô phỏng. Readiness, frontend, manifest PDF mẫu và API đăng nhập đều trả HTTP 200.
-
-Chưa chạy cài đặt systemd/Nginx và migration trên host thật. Cần xác nhận host dùng Linux, có ASP.NET Core Runtime 10, cổng 5078 còn trống, domain có TLS và tài khoản DB có quyền chạy migration khi được duyệt. Sau khi triển khai, `curl -fsS https://english.mathbook.vn/health/ready` phải trả HTTP 200. Kiểm thử hai link trên Chrome sẽ xác nhận proxy WebSocket và đường media giữa hai mạng. [Hướng dẫn triển khai](../deploy/english.mathbook.vn/README.md)
+- `pwsh -NoProfile -File deploy/build-release.ps1` đạt. Giải nén ZIP và chạy `Deploy-Iis.ps1 -Action Prepare` trên Windows. Xác nhận `web.config` dùng ANCM in-process và bảo toàn các ký tự đặc biệt khi ghi cấu hình.
+- `Deploy-Iis.ps1 -Action Migrate` đạt trên MariaDB 11.4.12 thử nghiệm. Chạy DLL đã chuẩn bị ở chế độ Production trên Windows với scheme HTTPS mô phỏng. Readiness, admin, PDF mẫu và mã bản phát hành trả HTTP 200. File Data Protection được lưu ngoài thư mục phát hành và mã hóa bằng DPAPI.
+- Chưa chạy thao tác cài IIS, đổi đường dẫn và rollback trên server thật. Khi triển khai, HTTPS phải trả 200 cho `/health/ready`; thử hai link trong Chrome để kiểm tra WebSocket và chia sẻ màn hình. [Hướng dẫn triển khai](../deploy/english.mathbook.vn/README.md)
