@@ -9,7 +9,11 @@ import {
 } from "react";
 import { Admin } from "./features/admin/Admin";
 import { ChatPanel } from "./features/chat/ChatPanel";
-import { RecordingPanel } from "./features/recording/RecordingPanel";
+import {
+  PeerRecording,
+  RecordButton,
+  RecordingResult,
+} from "./features/recording/RecordingControl";
 import { Classroom } from "./features/classroom/Classroom";
 import { LanguagePicker } from "./features/classroom/LanguagePicker";
 import {
@@ -141,11 +145,7 @@ function Room({ classroom }: { classroom: Classroom }) {
               {notice}
             </p>
           )}
-          <RecordingPanel
-            recorder={classroom.recording}
-            text={text}
-            resultOnly
-          />
+          <RecordingResult recorder={classroom.recording} text={text} />
         </section>
       </main>
     );
@@ -341,12 +341,14 @@ function Room({ classroom }: { classroom: Classroom }) {
               {view.picking ? text.picking : text.share}
             </button>
           )}
+          <RecordButton recorder={classroom.recording} text={text} />
           <button
             className={styles.leave}
             onClick={() => void classroom.leave()}
           >
             {text.leave}
           </button>
+          <RecordingResult recorder={classroom.recording} text={text} />
         </nav>
       </div>
       <aside className={styles.participants} aria-label={text.participants}>
@@ -387,6 +389,11 @@ function Room({ classroom }: { classroom: Classroom }) {
             </div>
             <footer>
               <span title={other}>{other}</span>
+              <PeerRecording
+                recorder={classroom.recording}
+                text={text}
+                name={other}
+              />
               <AudioMeter
                 activity={classroom.audioActivity}
                 slot="remote"
@@ -395,7 +402,6 @@ function Room({ classroom }: { classroom: Classroom }) {
             </footer>
           </div>
         </div>
-        <RecordingPanel recorder={classroom.recording} text={text} />
         <ChatPanel
           thread={classroom.chat}
           role={room.role}

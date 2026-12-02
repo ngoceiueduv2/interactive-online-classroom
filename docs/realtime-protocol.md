@@ -25,9 +25,9 @@ Paired lesson IDs are separate from media sessions. A lesson starts on the first
 
 The browser prompts for a tab, window or screen from a user gesture. After capture selection, invoke `AcquireShare(mediaEpoch)`; the server atomically returns one opaque reservation ID (or null if occupied) and publishes `RoomChanged` with the share owner. A denied client stops its captured tracks. The winner attaches the screen to its existing video sender. The mic sender is independent. After stopping the track, the winner invokes `ReleaseShare(reservationId)`, which is idempotent and only applies to the current holder. A departing or disconnected seat clears the reservation. Ignore delayed releases that name a prior reservation.
 
-### Local recording consent
+### Local recording status
 
-`RequestRecording()` creates one ephemeral request per admitted role while both seats are online. Only the other seat can invoke `RespondRecording(id, allow)`. The requester invokes `StartRecording(id)` after opening the local destination and verifying the captured tab. `RoomChanged.recordings` carries the request ID, role and status so both seats can show pending consent and the active indicator. Either seat can invoke `EndRecording(id)` to withdraw consent for that ID. A seat departure clears every request, and the client stops capture and finalizes its local file. No file data or destination crosses the hub.
+`StartRecording(id)` publishes ephemeral status after the admitted seat opens a local destination and verifies the captured tab. `RoomChanged.recordings` carries one active ID per recording role. A repeated start with the same ID is harmless. The server derives the role from admission and accepts `EndRecording(id)` for the caller's current ID. A seat departure clears its own status. A remaining recorder can continue and a returning peer sees its icon on join. Signaling loss on the recording client stops its capture and finalizes its local file. File data and the destination stay on that device.
 
 ### First classroom chat
 

@@ -1,0 +1,55 @@
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.15rem;
+  color: #a52937;
+}
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 0.94rem;
+  height: 0.94rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.glyph::after {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+.button[data-recording="true"] {
+  background: #ffe5e8;
+  border-color: #d2929a;
+}
+.button[data-recording="true"] .glyph::after {
+  border-radius: 0.08rem;
+}
+.peerStatus:empty {
+  display: none;
+}
+.peerStatus {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+.peerGlyph {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #db293e;
+  border: 1px solid #ffafb7;
+}
+.result {
+  margin: 0;
+  padding: 0.22rem 0.4rem;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #172942;
+  font-size: 0.75rem;
+}
+.result[role="alert"] {
+  background: #fff0ee;
+  color: #8b2632;
+}

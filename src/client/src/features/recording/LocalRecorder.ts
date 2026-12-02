@@ -1,11 +1,9 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 
 type Role = "teacher" | "student";
-type PermissionStatus = "requested" | "approved" | "declined" | "recording";
-export type RecordingPermission = {
+export type RecordingActivity = {
   id: string;
   role: Role;
-  status: PermissionStatus;
 };
 type AudioInputs = [MediaStreamTrack | null, MediaStreamTrack | null];
 type Phase =
@@ -20,11 +18,9 @@ type Phase =
 type ErrorCode = "request" | "file" | "tab" | "capture" | "write" | "encoding";
 type Status = {
   phase: Phase;
-  own?: RecordingPermission;
-  peer?: RecordingPermission;
+  peerRecording?: boolean;
   available: boolean;
   error?: ErrorCode;
-  fileName?: string;
 };
 
 type BrowserPicker = (options: {
@@ -115,7 +111,6 @@ export class LocalRecorder {
   private file?: FileSystemFileHandle;
   private run?: Run;
   private revision = 0;
-  private requesting = false;
 
   constructor(
     private readonly hub: HubConnection,
@@ -147,67 +142,31 @@ export class LocalRecorder {
 
   snapshot = () => this.view;
 
-  observe(role: Role, bothOnline: boolean, entries: RecordingPermission[]) {
-    const own = entries.find((item) => item.role === role);
-    const peer = entries.find((item) => item.role !== role);
-    this.update({ own, peer, available: bothOnline && this.canCapture });
-    if (this.run && (own?.id !== this.run.id || own.status !== "recording"))
-      this.stop(false);
-    if (
-      (this.view.phase === "choosing" ||
-        this.view.phase === "ready" ||
-        this.view.phase === "starting") &&
-      (!own || own.status === "declined")
-    )
-      this.cancelOpening();
+  observe(role: Role, entries: RecordingActivity[]) {
+    this.update({
+      peerRecording: entries.some((item) => item.role !== role),
+      available: this.canCapture,
+    });
   }
 
   disconnect() {
-    this.update({ own: undefined, peer: undefined, available: false });
+    this.update({ peerRecording: false, available: false });
     if (this.run) this.stop(false);
     else this.cancelOpening();
   }
 
-  async request() {
+  async record() {
     if (
       !this.view.available ||
-      this.requesting ||
       this.run ||
-      (this.view.own && this.view.own.status !== "declined")
+      this.view.phase === "choosing" ||
+      this.view.phase === "starting"
     )
       return;
-    this.requesting = true;
-    this.update({ phase: "idle", error: undefined, fileName: undefined });
-    try {
-      await this.hub.invoke("RequestRecording");
-    } catch {
-      this.update({ phase: "failed", error: "request" });
-    } finally {
-      this.requesting = false;
-    }
-  }
-
-  async respond(id: string, allowed: boolean) {
-    try {
-      await this.hub.invoke("RespondRecording", id, allowed);
-    } catch {
-      this.update({ error: "request" });
-    }
-  }
-
-  async endConsent(id: string) {
-    if (this.run?.id === id) this.stop();
-    else await this.release(id);
-  }
-
-  async chooseFile() {
-    const own = this.view.own;
-    if (
-      !this.canCapture ||
-      own?.status !== "approved" ||
-      this.view.phase === "choosing"
-    )
+    if (this.file) {
+      await this.capture(this.file, this.revision);
       return;
+    }
     const format = this.format!;
     const revision = ++this.revision;
     this.update({ phase: "choosing", error: undefined });
@@ -226,7 +185,9 @@ export class LocalRecorder {
       if (!file.name.toLowerCase().endsWith(format.extension))
         throw new Error("Unexpected recording extension");
       this.file = file;
-      this.update({ phase: "ready", fileName: file.name });
+      if (navigator.userActivation?.isActive === false)
+        this.update({ phase: "ready" });
+      else await this.capture(file, revision);
     } catch (error) {
       if (revision !== this.revision) return;
       if (error instanceof DOMException && error.name === "AbortError")
@@ -235,13 +196,10 @@ export class LocalRecorder {
     }
   }
 
-  async start() {
-    const file = this.file;
-    const own = this.view.own;
-    if (this.view.phase !== "ready" || !file || own?.status !== "approved")
-      return;
-    const revision = ++this.revision;
+  private async capture(file: FileSystemFileHandle, revision: number) {
     this.update({ phase: "starting" });
+    const id = crypto.randomUUID();
+    let announced = false;
     let stream: MediaStream | undefined;
     let writer: FileSystemWritableFileStream | undefined;
     let context: AudioContext | undefined;
@@ -287,18 +245,19 @@ export class LocalRecorder {
         audioBitsPerSecond: 64_000,
       });
       failure = "request";
-      await this.hub.invoke("StartRecording", own.id);
+      announced = true;
+      await this.hub.invoke("StartRecording", id);
+      if (revision !== this.revision) return;
       if (
-        revision !== this.revision ||
-        this.view.own?.id !== own.id ||
-        this.view.own.status !== "recording" ||
         video.readyState !== "live" ||
         video.getCaptureHandle?.()?.handle !== this.handle
-      )
-        return;
+      ) {
+        failure = "capture";
+        throw new Error("Recording source ended");
+      }
       failure = "encoding";
       const run: Run = {
-        id: own.id,
+        id,
         video,
         mixer,
         writer,
@@ -326,27 +285,26 @@ export class LocalRecorder {
       if (
         failure === "capture" &&
         error instanceof DOMException &&
-        error.name === "AbortError"
+        error.name === "InvalidStateError"
       )
         this.update({ phase: "ready" });
-      else this.update({ phase: "failed", error: failure });
+      else {
+        this.file = undefined;
+        if (
+          failure === "capture" &&
+          error instanceof DOMException &&
+          (error.name === "AbortError" || error.name === "NotAllowedError")
+        )
+          this.update({ phase: "idle" });
+        else this.update({ phase: "failed", error: failure });
+      }
     } finally {
       if (!this.run || this.run.mixer !== mixer) {
         stream?.getTracks().forEach((track) => track.stop());
         if (mixer) mixer.dispose();
         else if (context) void context.close().catch(() => undefined);
         if (writer) await writer.abort().catch(() => undefined);
-        if (
-          this.view.own?.id === own.id &&
-          this.view.own.status === "recording"
-        ) {
-          if (
-            revision === this.revision &&
-            this.snapshot().phase === "starting"
-          )
-            this.update({ phase: "failed", error: "capture" });
-          await this.release(own.id);
-        }
+        if (announced) await this.release(id);
       }
     }
   }
@@ -430,7 +388,7 @@ export class LocalRecorder {
       if (this.hub.state === HubConnectionState.Connected)
         await this.hub.invoke("EndRecording", id);
     } catch {
-      // Admission cleanup removes the consent when signaling disconnects.
+      // Admission cleanup removes this seat's activity when signaling disconnects.
     }
   }
 
