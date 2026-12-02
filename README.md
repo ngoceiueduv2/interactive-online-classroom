@@ -2,7 +2,7 @@
 
 Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và học sinh cùng đọc tài liệu, viết tay, trả lời câu hỏi, trao đổi và tiếp tục bài học qua nhiều buổi; âm thanh và camera truyền P2P khi có thể. Bản ghi buổi học chỉ lưu trên thiết bị người dùng.
 
-**Tình trạng** — Bản G1 chạy local với chia sẻ màn hình, chat, ghi hình và báo cáo học theo tháng. G2 đã có gói PDF mẫu tách theo trang.
+**Tình trạng** — Bản thử nghiệm local có lớp 1–1, chia sẻ màn hình, ghi hình, báo cáo tháng và bộ công cụ cộng tác PDF. Các bước xác nhận trước khi phát hành được theo dõi trong báo cáo kiểm thử.
 
 ## Dành cho chủ dự án
 
@@ -13,6 +13,9 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Báo cáo chat và độ trễ chia sẻ](reports/003-chat-and-share-latency.md)
 - [Báo cáo ghi hình](reports/004-recording-and-room-polish.md)
 - [Báo cáo quản trị lớp và xuất dữ liệu](reports/006-admin-links-and-monthly-report.md)
+- [Báo cáo đồng bộ PDF và lưu lại bài đang sửa](reports/012-live-learning.md)
+- [Báo cáo chat gắn trang, ghi chú và nhận xét](reports/013-learning-conversation.md)
+- [Kết quả kiểm thử trước phát hành](reports/014-release-checks.md)
 - [Roadmap và các mốc bàn giao](docs/implementation-plan.md)
 - [Báo cáo tiến độ](reports/README.md)
 
@@ -50,6 +53,8 @@ dotnet run --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --url
 Trước lần khởi chạy đầu tiên trên database thử nghiệm, đặt `Seed:Enabled=true`, `Seed:AdminUsername` và `Seed:AdminPassword` trong .NET User Secrets của dự án API. Cấu hình cùng tên qua biến môi trường dùng dấu gạch dưới đôi, ví dụ `Seed__AdminUsername`. Mặc định tạo hai hồ sơ giáo viên và hai hồ sơ học sinh. `Seed:TeacherCount` và `Seed:StudentCount` điều chỉnh số lượng. Khởi động lại giữ nguyên hồ sơ và mật khẩu đã có.
 
 Mở `http://localhost:5078/admin` bằng Chrome và đăng nhập. Chọn **Tạo lớp**, sau đó mở **Quản lý link** để sao chép hai link đúng vai trò hoặc tạm khóa lớp. Mục **Lịch sử** hiển thị buổi học và chat. Mục **Báo cáo** xuất CSV theo tháng. Trong phòng, mỗi bên có thể chia sẻ lần lượt và yêu cầu ghi hình cục bộ. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
+
+Để thử PDF, vào **Quản lý link → Gắn tài liệu PDF**, nhập mã `lesson-001` và phiên bản `1` cho một lớp mẫu, rồi mở hai link. Học sinh có thể đi theo trang và câu hỏi giáo viên đang trình bày, hoặc mở lại trang từ chat và xem độc lập. **Ghi chú và nhận xét** nằm trên thanh công cụ PDF.
 
 ## Kiểm thử bản đầu
 
