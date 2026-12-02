@@ -38,6 +38,7 @@ type FixtureWindow = Window & {
   testLiveInputs?: () => string[];
   testSetSignalGain?: (gain: number) => void;
   testReplayChat?: () => boolean;
+  testDropLearning?: () => void;
   testMediaSample?: () => Promise<MediaSample | null>;
   testIceDiagnostics?: () => Promise<unknown>;
 };
@@ -304,12 +305,22 @@ async function seat(
       const NativePeer = window.RTCPeerConnection;
       const iceErrors = new Set<number>();
       let sentChat: { socket: WebSocket; payload: string } | undefined;
+      let dropLearning = false;
+      fixture.testDropLearning = () => {
+        dropLearning = true;
+      };
       window.WebSocket = class extends NativeSocket {
         constructor(url: string | URL, protocols?: string | string[]) {
           super(url, protocols);
           sockets.add(this);
         }
         send(data: string | Blob | BufferSource) {
+          if (
+            dropLearning &&
+            typeof data === "string" &&
+            data.includes('"target":"ApplyLearningOperation"')
+          )
+            return;
           if (typeof data === "string" && data.includes('"target":"SendChat"'))
             sentChat = { socket: this, payload: data };
           super.send(data);
@@ -1119,6 +1130,8 @@ test("answers each typed field, draws owned annotations and reopens saved work",
     await expect(saved(student)).toBeVisible();
     await student.page.reload();
     await join(student);
+    await expect(student.page.locator("[data-pdf-page=p003]")).toBeVisible();
+    await selectPage(student, 0);
     await expect(
       student.page.getByRole("radio", { name: "Câu q1 · B" }),
     ).toBeChecked();
@@ -1132,6 +1145,154 @@ test("answers each typed field, draws owned annotations and reopens saved work",
     await expect(
       student.page.getByRole("checkbox", { name: "Câu q3 · C" }),
     ).toBeChecked();
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("follows teacher focus without interrupting IME and recovers an unacknowledged edit", async ({
+  browser,
+  baseURL,
+  admin,
+  request: anonymous,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#e82030");
+  const student = await seat(browser, baseURL!, links.studentPath, "#18df25");
+  const selectPage = (side: Seat, index: number) =>
+    side.page
+      .getByRole("combobox", { name: "Trang PDF" })
+      .selectOption(String(index));
+  const paper = (side: Seat, index: number) =>
+    side.page.locator(`[data-pdf-page=p00${index}]`);
+  const answer = (side: Seat) =>
+    side.page.getByRole("textbox", { name: "Câu q1 · q1-solution" });
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await expect(answer(student)).toBeEditable({ timeout: 12_000 });
+    await answer(teacher).focus();
+    await expect(
+      student.page.locator("[data-study-question=q1]"),
+    ).toBeVisible();
+    const bounds = (await paper(teacher, 1).boundingBox())!;
+    const startCursor = performance.now();
+    await teacher.page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + 80);
+    await expect(student.page.locator("[data-remote-cursor]")).toBeVisible();
+    console.log(
+      "Remote cursor visible (ms)",
+      Math.round(performance.now() - startCursor),
+    );
+
+    await answer(student).focus();
+    await answer(student).dispatchEvent("compositionstart");
+    await answer(student).fill("Bản nháp tiếng Việt");
+    await selectPage(teacher, 1);
+    await expect(
+      teacher.page.getByText("Đã lưu", { exact: true }),
+    ).toBeVisible();
+    await expect(paper(student, 1)).toBeVisible();
+    await answer(student).dispatchEvent("compositionend");
+    await expect(paper(student, 2)).toBeVisible();
+    await selectPage(student, 2);
+    const follow = student.page.getByRole("button", { name: "Theo giáo viên" });
+    await expect(follow).toHaveAttribute("aria-pressed", "false");
+    await selectPage(teacher, 0);
+    await expect(paper(teacher, 1)).toBeVisible();
+    await expect(paper(student, 3)).toBeVisible();
+    await follow.click();
+    await expect(paper(student, 1)).toBeVisible();
+    await expect(answer(teacher)).toHaveValue("Bản nháp tiếng Việt");
+
+    await student.page.evaluate(() =>
+      (window as FixtureWindow).testDropLearning!(),
+    );
+    const edit = "Khôi phục sau khi tải lại";
+    await answer(student).fill(edit);
+    await expect(
+      student.page.getByText("Đang lưu…", { exact: true }),
+    ).toBeVisible();
+    await expect(teacher.page.locator("[data-study-draft]")).toContainText(
+      edit,
+    );
+    await expect(answer(teacher)).toHaveValue("Bản nháp tiếng Việt");
+    await student.page.reload();
+    await join(student);
+    await expect(answer(teacher)).toHaveValue(edit);
+    await expect(answer(student)).toHaveValue(edit);
+    await expect(
+      student.page.getByText("Đã lưu", { exact: true }),
+    ).toBeVisible();
+    const invite = new URL(links.studentPath, baseURL).hash.slice(1);
+    const reply = await anonymous.get(
+      `/api/v1/workspaces/${links.workspaceId}/snapshot?page=p001`,
+      {
+        headers: { Authorization: "Bearer " + invite },
+      },
+    );
+    expect(reply.status()).toBe(200);
+    expect(await reply.json()).toMatchObject({
+      workspaceRevision: 3,
+      objects: [
+        { kind: "responses", payload: { fieldId: "q1-solution", value: edit } },
+      ],
+    });
+    await student.context.setOffline(true);
+    await student.page.evaluate(() =>
+      (window as FixtureWindow).testCloseSocket!(),
+    );
+    await expect(
+      student.page.getByText("Đang ngoại tuyến", { exact: true }),
+    ).toBeVisible();
+    await answer(student).fill("Sửa khi đường mạng đang ngắt");
+    await expect(
+      student.page.getByText("Chờ gửi", { exact: true }),
+    ).toBeVisible();
+    await student.context.setOffline(false);
+    await expect(answer(teacher)).toHaveValue("Sửa khi đường mạng đang ngắt", {
+      timeout: 12_000,
+    });
+
+    const sides = [student, teacher];
+    await Promise.all(
+      sides.map((side) =>
+        side.page.getByRole("button", { name: "Bút", exact: true }).click(),
+      ),
+    );
+    await Promise.all(
+      sides.map(async (side, i) => {
+        const box = (await paper(side, 1).boundingBox())!;
+        const x = box.x + box.width * 0.35;
+        const y = box.y + box.height * (0.25 + i * 0.05);
+        await side.page.mouse.move(x, y);
+        await side.page.mouse.down();
+        await side.page.mouse.move(x + 65, y + 15, { steps: 8 });
+      }),
+    );
+    await Promise.all(
+      sides.map((side) =>
+        expect(side.page.locator('[data-peer-preview="true"]')).toBeVisible(),
+      ),
+    );
+    await Promise.all(sides.map((side) => side.page.mouse.up()));
+    const final = async () =>
+      (
+        await (
+          await anonymous.get(
+            `/api/v1/workspaces/${links.workspaceId}/snapshot?page=p001`,
+            {
+              headers: { Authorization: "Bearer " + invite },
+            },
+          )
+        ).json()
+      ).objects.filter((row: { kind: string }) => row.kind === "annotations");
+    await expect.poll(final).toHaveLength(2);
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }

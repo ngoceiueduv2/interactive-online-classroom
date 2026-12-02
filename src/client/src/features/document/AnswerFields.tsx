@@ -17,6 +17,7 @@ export function AnswerField({
   language,
   submit,
   focus,
+  draftPreview,
 }: {
   field: Field;
   value: AnswerValue;
@@ -24,6 +25,7 @@ export function AnswerField({
   language: "vi" | "en";
   submit: (value: AnswerValue, debounce?: boolean) => void;
   focus: () => void;
+  draftPreview?: (value: string) => void;
 }) {
   const label = (language === "vi" ? "Câu " : "Question ") + field.questionId;
   const composing = useRef(false);
@@ -37,6 +39,7 @@ export function AnswerField({
       setDraft(typeof value === "string" ? value : "");
   }, [value]);
   function send(text: string, delayed: boolean) {
+    draftPreview?.(text);
     const number = field.type === "number";
     const converted = number ? text.trim().replace(",", ".") : text;
     if (

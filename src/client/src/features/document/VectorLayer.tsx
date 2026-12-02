@@ -22,6 +22,7 @@ export function VectorLayer({
   height,
   tool,
   strokes,
+  remoteStroke,
   commit,
   erase,
   openText,
@@ -31,6 +32,7 @@ export function VectorLayer({
   height: number;
   tool: Tool;
   strokes: DisplayStroke[];
+  remoteStroke?: { tool: "pen" | "highlight"; points: Point[] };
   commit: (points: Point[], kind: "pen" | "highlight") => void;
   erase: (stroke: Stroke) => void;
   openText: (point: Point) => void;
@@ -45,6 +47,7 @@ export function VectorLayer({
     kind: "pen" | "highlight";
     lastPreview: number;
   }>(undefined);
+  const remote = useRef<Line>(undefined);
 
   useLayoutEffect(() => {
     if (!surface.current) return;
@@ -63,6 +66,7 @@ export function VectorLayer({
     scene.current = { layer, preview: transient, width, height };
     return () => {
       gesture.current = undefined;
+      remote.current = undefined;
       scene.current = undefined;
       stage.destroy();
     };
@@ -75,6 +79,24 @@ export function VectorLayer({
     for (const entry of strokes) renderStroke(scene.current, entry.stroke);
     layer.batchDraw();
   }, [strokes, width, height]);
+
+  useLayoutEffect(() => {
+    const layer = scene.current?.preview;
+    if (!layer) return;
+    remote.current?.destroy();
+    remote.current = undefined;
+    if (remoteStroke?.points.length) {
+      remote.current = new Line({
+        ...lineOptions(remoteStroke.tool, width),
+        points: remoteStroke.points.flatMap(({ x, y }) => [
+          x * width,
+          y * height,
+        ]),
+      });
+      layer.add(remote.current);
+    }
+    layer.batchDraw();
+  }, [remoteStroke, width, height]);
 
   function coordinate(event: PointerEvent<HTMLDivElement>): Point {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -148,6 +170,7 @@ export function VectorLayer({
     gesture.current = undefined;
     active.line.destroy();
     active.line.getLayer()?.batchDraw();
+    preview?.([], active.kind);
     if (!canceled) commit(active.points, active.kind);
   }
 
@@ -156,6 +179,7 @@ export function VectorLayer({
       ref={surface}
       className={styles.vectors}
       data-tool={tool}
+      data-peer-preview={!!remoteStroke?.points.length}
       aria-label="Nét vẽ trên trang"
       onPointerDown={start}
       onPointerMove={move}

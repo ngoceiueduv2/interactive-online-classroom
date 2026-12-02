@@ -37,6 +37,8 @@ The browser prompts for a tab, window or screen from a user gesture. After captu
 
 `ApplyLearningOperation(operation)` takes the durable envelope for answers, reviews, annotations and notes. The server verifies the room, session and role and checks anchors against the pinned version. `committed` is returned after the transaction commits and published as `LearningChanged(workspaceId, result)`. `duplicate` returns the original receipt for the same actor and payload even after rejoining with a new session ID. `conflict` returns the current object and revision. Resolve a reordering or gap by fetching the snapshot. The admitted connection can also call `ReadLearningPage(pageId, after)` to recover the page if the admin has disabled new access while that connection is active.
 
+`SetStudyPlace(page, question)` checks the pinned page and publishes the teacher's focus or the student's page presence via `RoomChanged`. Student signals only specify a page. `PreviewStudy(page, preview)` sends the current cursor, bounded stroke segment or response draft to the other connected seat. Preview payloads expire on the receiver, are rate-limited per seat and are omitted from the durable workspace. Committed operations remain in IndexedDB pending ACK. If the page is reopened after the command was sent, the client resends the same operation ID and receives the canonical result.
+
 ## Messages
 | Kind | Direction | Durable? | Behavior |
 |---|---|---|---|

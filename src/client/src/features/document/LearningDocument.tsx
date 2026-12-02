@@ -1,4 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import LessonReader from "./LessonReader";
 import type { Frame } from "./PdfPages";
 import type { LessonReference, Manifest } from "./contracts";
@@ -10,6 +16,7 @@ import {
   type Stroke,
 } from "./learningTypes";
 import type { LearningWorkspace } from "./LearningWorkspace";
+import type { LiveStudy } from "./LiveStudy";
 import { AnswerField, placement } from "./AnswerFields";
 import {
   VectorLayer,
@@ -69,6 +76,7 @@ type Language = keyof typeof words;
 type History = { stroke: Stroke; removed: boolean };
 type Props = {
   workspace: LearningWorkspace;
+  live: LiveStudy;
   lesson: LessonReference;
   role: Role;
   language: Language;
@@ -77,18 +85,16 @@ type Props = {
   pageId?: string;
   onPage?: (page: string) => void;
   onFocus?: (page: string, question: string | null) => void;
-  onPreview?: (
-    page: string,
-    kind: "pen" | "highlight",
-    points: Point[],
-  ) => void;
-  remoteStroke?: Stroke;
+  question?: string | null;
+  onShown: (page: string) => void;
+  onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
 
 export default function LearningDocument(props: Props) {
   const {
     workspace,
+    live,
     lesson,
     role,
     language,
@@ -97,8 +103,9 @@ export default function LearningDocument(props: Props) {
     pageId,
     onPage,
     onFocus,
-    onPreview,
-    remoteStroke,
+    question,
+    onShown,
+    onComposition,
     extra,
   } = props;
   const labels = words[language];
@@ -162,6 +169,8 @@ export default function LearningDocument(props: Props) {
       canPrefetch={canPrefetch}
       pageId={pageId}
       onPage={onPage}
+      onComposition={onComposition}
+      onCursor={(pageId, point) => live.cursor(pageId, point)}
       tools={(manifest) => (
         <>
           <div
@@ -214,7 +223,7 @@ export default function LearningDocument(props: Props) {
                       : page.ready
                         ? labels.saved
                         : ""}
-            {retry && (
+            {(retry || page.storageError) && (
               <button type="button" onClick={() => workspace.retry()}>
                 {labels.retry}
               </button>
@@ -249,14 +258,15 @@ export default function LearningDocument(props: Props) {
           key={frame.metadata.pageId}
           frame={frame}
           workspace={workspace}
+          live={live}
           state={page}
           role={role}
           language={language}
           tool={tool}
           record={record}
           focus={onFocus}
-          onPreview={onPreview}
-          remoteStroke={remoteStroke}
+          question={question}
+          onShown={onShown}
         />
       )}
     />
@@ -266,54 +276,85 @@ export default function LearningDocument(props: Props) {
 function PageWorkbench({
   frame,
   workspace,
+  live,
   state,
   role,
   language,
   tool,
   record,
   focus,
-  onPreview,
-  remoteStroke,
+  question,
+  onShown,
 }: {
   frame: Frame;
   workspace: LearningWorkspace;
+  live: LiveStudy;
   state: ReturnType<LearningWorkspace["snapshot"]>;
   role: Role;
   language: Language;
   tool: Tool;
   record: (stroke: Stroke, removed: boolean) => void;
   focus?: Props["onFocus"];
-  onPreview?: Props["onPreview"];
-  remoteStroke?: Stroke;
+  question?: string | null;
+  onShown: Props["onShown"];
 }) {
   const labels = words[language];
   const { pageId, fields } = frame.metadata;
+  const activity = useSyncExternalStore(live.subscribe, live.snapshot);
   const [writing, setWriting] = useState<Point>();
+  const focusBox = useRef<HTMLDivElement>(null);
+  const shown = useRef(onShown);
+  shown.current = onShown;
   const valid = state.page === pageId && state.ready;
-  useEffect(() => workspace.showPage(pageId), [pageId, workspace]);
+  useEffect(() => {
+    workspace.showPage(pageId);
+    shown.current(pageId);
+  }, [pageId, workspace]);
+  useEffect(() => {
+    focusBox.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [question]);
   const objects = state.page === pageId ? state.objects : [];
-  const drafts = state.drafts.filter((draft) => draft.page === pageId);
-  const strokeMap = new Map<string, DisplayStroke>();
-  for (const value of objects)
-    if (value.kind === "annotations") {
-      strokeMap.set(value.id, {
-        stroke: value.payload,
-        mine: value.authorRole === role,
-      });
+  const drafts = useMemo(
+    () => state.drafts.filter((draft) => draft.page === pageId),
+    [state.drafts, pageId],
+  );
+  const strokes = useMemo(() => {
+    const strokeMap = new Map<string, DisplayStroke>();
+    for (const value of state.page === pageId ? state.objects : [])
+      if (value.kind === "annotations") {
+        strokeMap.set(value.id, {
+          stroke: value.payload,
+          mine: value.authorRole === role,
+        });
+      }
+    for (const draft of drafts) {
+      if (latestDraft(drafts, draft.target) !== draft) continue;
+      if (draft.change.kind === "annotation.upsert")
+        strokeMap.set(draft.change.payload.annotationId, {
+          stroke: draft.change.payload,
+          mine: true,
+        });
+      if (draft.change.kind === "annotation.delete")
+        strokeMap.delete(draft.change.payload.annotationId);
     }
-  for (const draft of drafts) {
-    if (latestDraft(drafts, draft.target) !== draft) continue;
-    if (draft.change.kind === "annotation.upsert")
-      strokeMap.set(draft.change.payload.annotationId, {
-        stroke: draft.change.payload,
-        mine: true,
-      });
-    if (draft.change.kind === "annotation.delete")
-      strokeMap.delete(draft.change.payload.annotationId);
-  }
-  const strokes = [...strokeMap.values()];
-  if (remoteStroke?.pageId === pageId)
-    strokes.push({ stroke: remoteStroke, mine: false });
+    return [...strokeMap.values()];
+  }, [state.page, state.objects, drafts, role, pageId]);
+  const marker =
+    activity.cursor?.kind === "cursor" && activity.cursor.pageId === pageId
+      ? activity.cursor.payload
+      : undefined;
+  const remoteStroke =
+    activity.stroke?.kind === "stroke" && activity.stroke.pageId === pageId
+      ? activity.stroke.payload
+      : undefined;
+  const remoteDraft =
+    activity.draft?.kind === "draft" && activity.draft.pageId === pageId
+      ? activity.draft.payload
+      : undefined;
+  const focused = fields.find((field) => field.questionId === question);
+  const box =
+    focused &&
+    ("region" in focused ? focused.region : focused.options[0]?.region);
   const ink = fields.filter((field) => field.type === "ink");
   const hitInk = (point: Point) =>
     ink.find(
@@ -325,6 +366,27 @@ function PageWorkbench({
     );
   return (
     <div className={styles.sheet} data-editable={valid && tool === "select"}>
+      {box && (
+        <div
+          ref={focusBox}
+          style={placement(box)}
+          className={styles.question}
+          data-study-question={question}
+        />
+      )}
+      {marker && (
+        <span
+          style={{ left: marker.x * 100 + "%", top: marker.y * 100 + "%" }}
+          className={styles.cursor}
+          data-remote-cursor
+          aria-hidden="true"
+        />
+      )}
+      {remoteDraft && role === "teacher" && (
+        <output className={styles.draft} data-study-draft aria-live="off">
+          {language === "vi" ? "Đang nhập" : "Live draft"} · {remoteDraft.text}
+        </output>
+      )}
       {fields.map((field) => {
         const target = "responses/" + field.id;
         const optimistic = latestDraft(drafts, target)?.change;
@@ -345,6 +407,7 @@ function PageWorkbench({
             language={language}
             writable={valid && role === "student" && !state.storageError}
             focus={() => focus?.(pageId, field.questionId)}
+            draftPreview={(text) => live.draft(pageId, field.id, text)}
             submit={(value, debounce) => {
               if (
                 stored?.kind === "responses" &&
@@ -372,6 +435,7 @@ function PageWorkbench({
         height={frame.height}
         tool={valid ? tool : "select"}
         strokes={strokes}
+        remoteStroke={remoteStroke}
         commit={(points, kind) =>
           record(
             {
@@ -387,7 +451,7 @@ function PageWorkbench({
         }
         erase={(stroke) => record(stroke, true)}
         openText={setWriting}
-        preview={(points, kind) => onPreview?.(pageId, kind, points)}
+        preview={(points, kind) => live.stroke(pageId, kind, points)}
       />
       {writing && (
         <form

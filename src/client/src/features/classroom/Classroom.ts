@@ -9,6 +9,7 @@ import { AudioActivity } from "../media/AudioActivity";
 import { ChatThread } from "../chat/ChatThread";
 import type { LessonReference } from "../document/contracts";
 import { LearningWorkspace } from "../document/LearningWorkspace";
+import { LiveStudy, type Place } from "../document/LiveStudy";
 import {
   LocalRecorder,
   type RecordingPermission,
@@ -32,6 +33,8 @@ type RoomState = {
   studentOnline: boolean;
   shareOwner: Role | null;
   recordings?: RecordingPermission[];
+  focus?: Place | null;
+  studentPage?: string | null;
 };
 type JoinResult = {
   workspaceId: string;
@@ -52,6 +55,7 @@ export type View = {
   muted: boolean;
   videoPaused: boolean;
   constrained: boolean;
+  linkOffline?: boolean;
   picking: boolean;
   notice: RoomNotice;
   inputs: Record<InputKind, InputChoice>;
@@ -81,6 +85,7 @@ export class Classroom {
     .build();
   readonly chat = new ChatThread(this.hub);
   readonly learning = new LearningWorkspace(this.hub);
+  readonly live = new LiveStudy(this.hub);
   readonly recording = new LocalRecorder(this.hub, () => [
     this.mic,
     this.view.remoteAudio?.getAudioTracks()[0] ?? null,
@@ -111,6 +116,7 @@ export class Classroom {
       if (this.view.phase === "idle" || this.view.phase === "leaving") return;
       this.chat.disconnect();
       this.learning.disconnect();
+      this.live.reset(false);
       this.recording.disconnect();
       if (this.peer && this.view.media === "connected")
         this.stopSendingScreen();
@@ -123,7 +129,7 @@ export class Classroom {
     this.hub.onreconnected(() => void this.rejoin());
     this.hub.onclose(() => {
       if (this.view.phase !== "idle" && this.view.phase !== "leaving")
-        this.reset("offline");
+        this.offline();
     });
   }
 
@@ -175,6 +181,31 @@ export class Classroom {
       await this.hub.stop();
       this.update({ phase: "idle" });
     }
+  }
+
+  async reconnect() {
+    if (
+      !this.view.linkOffline ||
+      this.hub.state !== HubConnectionState.Disconnected
+    )
+      return;
+    this.update({ linkOffline: false, notice: "reconnecting" });
+    try {
+      await this.hub.start();
+      await this.rejoin();
+    } catch {
+      this.offline();
+    }
+  }
+
+  private offline(reason: RoomNotice = "offline") {
+    if (!this.view.room?.document) {
+      this.reset(reason);
+      return;
+    }
+    this.learning.disconnect();
+    this.live.reset(false);
+    this.update({ phase: "reconnecting", linkOffline: true, notice: reason });
   }
 
   async toggleMic() {
@@ -434,7 +465,7 @@ export class Classroom {
       this.resetPeer();
     const pending = this.pendingState;
     this.pendingState = undefined;
-    this.update({ phase: "joined", room, notice: "" });
+    this.update({ phase: "joined", room, notice: "", linkOffline: false });
     navigator.mediaDevices?.addEventListener(
       "devicechange",
       this.refreshInputs,
@@ -447,8 +478,10 @@ export class Classroom {
         : room.state,
     );
     void this.chat.connect(room.workspaceId, room.role);
-    if (room.document)
+    if (room.document) {
       this.learning.attach(room.workspaceId, room.state.sessionId, room.role);
+      this.live.attach(room.workspaceId);
+    }
   }
 
   private async rejoin() {
@@ -468,7 +501,7 @@ export class Classroom {
       }
     }
     if (this.view.phase === "reconnecting") {
-      this.reset(reason);
+      this.offline(reason);
       await this.hub.stop();
     }
   }
@@ -633,6 +666,7 @@ export class Classroom {
     this.generation++;
     this.chat.reset();
     this.learning.reset();
+    this.live.reset();
     this.recording.disconnect();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(

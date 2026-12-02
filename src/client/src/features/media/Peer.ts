@@ -17,6 +17,8 @@ type PeerEvents = {
   error: () => void;
 };
 
+type AudioReport = { revision: string; time: number; lost: boolean };
+
 export class Peer {
   private readonly connection: RTCPeerConnection;
   private audio?: RTCRtpSender;
@@ -30,6 +32,7 @@ export class Peer {
   private badSamples = 0;
   private goodSamples = 0;
   private quality = 0;
+  private audioReports = new Map<string, AudioReport>();
   private closed = false;
 
   constructor(
@@ -186,23 +189,36 @@ export class Peer {
   private async sampleQuality() {
     const stats = await this.connection.getStats();
     let congested = false;
+    const activeAudioReports = new Map<string, AudioReport>();
     stats.forEach((report) => {
-      if (
-        report.type === "remote-inbound-rtp" &&
-        report.kind === "audio" &&
-        report.fractionLost > 0.08
-      )
-        congested = true;
+      if (report.type === "remote-inbound-rtp" && report.kind === "audio") {
+        const revision = `${report.packetsReceived}/${report.packetsLost}/${report.roundTripTimeMeasurements}`;
+        const previous = this.audioReports.get(report.id);
+        const sample =
+          previous?.revision === revision
+            ? previous
+            : {
+                revision,
+                time: performance.now(),
+                lost: report.fractionLost > 0.08,
+              };
+        activeAudioReports.set(report.id, sample);
+        if (sample.lost && performance.now() - sample.time < 6_000)
+          congested = true;
+      }
       if (
         report.type === "candidate-pair" &&
         report.nominated &&
         report.state === "succeeded" &&
         (report.currentRoundTripTime > 0.65 ||
-          (typeof report.availableOutgoingBitrate === "number" &&
+          // A paused sender cannot refresh the video bandwidth estimate.
+          (this.quality < 2 &&
+            typeof report.availableOutgoingBitrate === "number" &&
             report.availableOutgoingBitrate < 120_000))
       )
         congested = true;
     });
+    this.audioReports = activeAudioReports;
     this.badSamples = congested ? this.badSamples + 1 : 0;
     this.goodSamples = congested ? 0 : this.goodSamples + 1;
     if (this.badSamples >= 3 && this.quality < 2) {

@@ -194,10 +194,18 @@ export class LearningWorkspace {
   }
 
   retry() {
+    if (this.attached && !this.initialized) {
+      const { workspaceId, sessionId, role } = this.attached;
+      if (this.view.online) this.attach(workspaceId, sessionId, role);
+      return;
+    }
+    const scope = this.attached?.scope;
     const previous = this.view.drafts.filter((item) => item.issue === "retry");
     void this.serialize(async () => {
+      if (scope !== this.attached?.scope) return;
       const ready = previous.map((item) => ({ ...item, issue: undefined }));
       await writeDrafts(ready);
+      if (scope !== this.attached?.scope) return;
       this.update({
         drafts: this.view.drafts.map(
           (item) => ready.find((draft) => draft.id === item.id) ?? item,

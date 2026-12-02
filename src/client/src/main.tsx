@@ -21,6 +21,7 @@ import {
 } from "./features/classroom/roomLanguage";
 import { AudioMeter } from "./features/media/AudioMeter";
 import { DeviceControl } from "./features/media/DeviceControl";
+import type { Place } from "./features/document/LiveStudy";
 import styles from "./classroom.module.css";
 const LearningDocument = lazy(
   () => import("./features/document/LearningDocument"),
@@ -84,6 +85,9 @@ function Room({ classroom }: { classroom: Classroom }) {
   const view = useSyncExternalStore(classroom.subscribe, classroom.snapshot);
   const [language, setLanguage] = useState(readRoomLanguage);
   const [showDocument, setShowDocument] = useState(true);
+  const [following, setFollowing] = useState(true);
+  const [locationInBook, setLocation] = useState<Place>();
+  const [composing, setComposing] = useState(false);
   const text = roomText[language];
   const notice = describeRoomNotice(view.notice, text);
   const room = view.room;
@@ -147,6 +151,8 @@ function Room({ classroom }: { classroom: Classroom }) {
   const peerSharing = !!owner && !mineSharing;
   const sharing = view.phase === "joined" && !!owner;
   const reading = !!room.document && showDocument && !sharing;
+  const follow = room.role === "student" && following && !composing;
+  const readTarget = (follow ? room.state.focus : undefined) ?? locationInBook;
   const documentLabel = language === "vi" ? "Tài liệu" : "Document";
   const stage = mineSharing ? view.screen : view.remoteVideo;
   const connected =
@@ -177,10 +183,55 @@ function Room({ classroom }: { classroom: Classroom }) {
                 key={room.workspaceId}
                 lesson={room.document}
                 workspace={classroom.learning}
+                live={classroom.live}
                 role={room.role}
                 language={language}
                 active={reading}
                 canPrefetch={view.phase === "joined" && !view.constrained}
+                pageId={readTarget?.pageId}
+                question={readTarget?.questionId}
+                onComposition={setComposing}
+                onPage={(pageId) => {
+                  if (room.role === "student") setFollowing(false);
+                  setLocation({ pageId, questionId: null });
+                }}
+                onShown={(pageId) => {
+                  setLocation((current) =>
+                    current?.pageId === pageId
+                      ? current
+                      : { pageId, questionId: null },
+                  );
+                  classroom.live.visit(pageId);
+                }}
+                onFocus={(pageId, questionId) => {
+                  setLocation({ pageId, questionId });
+                  classroom.live.visit(
+                    pageId,
+                    room.role === "teacher" ? questionId : null,
+                  );
+                }}
+                extra={(manifest) =>
+                  room.role === "student" ? (
+                    <button
+                      type="button"
+                      aria-pressed={following}
+                      onClick={() => setFollowing((value) => !value)}
+                    >
+                      {language === "vi" ? "Theo giáo viên" : "Follow teacher"}
+                    </button>
+                  ) : (
+                    room.state.studentPage && (
+                      <span>
+                        {language === "vi"
+                          ? "Học sinh ở trang "
+                          : "Student is on page "}
+                        {manifest.pages.findIndex(
+                          (page) => page.id === room.state.studentPage,
+                        ) + 1}
+                      </span>
+                    )
+                  )
+                }
               />
             </Suspense>
           )}
@@ -208,6 +259,11 @@ function Room({ classroom }: { classroom: Classroom }) {
           </p>
         )}
         <nav className={styles.toolbar} aria-label={text.controls}>
+          {view.linkOffline && (
+            <button type="button" onClick={() => void classroom.reconnect()}>
+              {language === "vi" ? "Kết nối lại" : "Reconnect"}
+            </button>
+          )}
           {room.document && (
             <button
               type="button"

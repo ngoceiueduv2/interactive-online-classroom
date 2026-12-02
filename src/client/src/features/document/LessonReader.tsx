@@ -7,6 +7,7 @@ import {
 } from "react";
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { PdfPages, type Frame } from "./PdfPages";
+import type { Point } from "./learningTypes";
 import styles from "./reader.module.css";
 
 const words = {
@@ -41,6 +42,8 @@ type Props = {
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (id: string) => void;
+  onComposition?: (active: boolean) => void;
+  onCursor?: (page: string, point: Point) => void;
   overlay?: (frame: Frame) => ReactNode;
   tools?: (manifest: Manifest) => ReactNode;
 };
@@ -52,6 +55,8 @@ export default function LessonReader({
   canPrefetch,
   pageId,
   onPage,
+  onComposition,
+  onCursor,
   overlay,
   tools,
 }: Props) {
@@ -206,6 +211,19 @@ export default function LessonReader({
             className={styles.paper}
             style={{ width: frame.width, height: frame.height }}
             data-pdf-page={frame.metadata.pageId}
+            onCompositionStartCapture={() => onComposition?.(true)}
+            onCompositionEndCapture={() => onComposition?.(false)}
+            onBlurCapture={() => onComposition?.(false)}
+            onPointerMove={(event) => {
+              if (!onCursor) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const unit = (value: number) =>
+                Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+              onCursor(frame.metadata.pageId, {
+                x: unit((event.clientX - bounds.left) / bounds.width),
+                y: unit((event.clientY - bounds.top) / bounds.height),
+              });
+            }}
           >
             <div className={styles.canvas} ref={slot} />
             {overlay?.(frame)}

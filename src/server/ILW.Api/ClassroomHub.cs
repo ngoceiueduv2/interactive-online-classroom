@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, IConfiguration configuration) : Hub
+internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog, IConfiguration configuration) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -76,6 +76,58 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
         try { return await learning.SnapshotAsync(member.WorkspaceId, page, after ?? 0, Context.ConnectionAborted); }
         catch (Exception error) when (error is MySqlException or IOException) { throw new HubException("Learning state is unavailable."); }
     }
+
+    public async Task SetStudyPlace(string page, string? question)
+    {
+        var (member, document) = await StudyPageAsync(page);
+        if (question is not null && (member.Role != "teacher" || !document.Fields.Values.Any(field => field.PageId == page && field.QuestionId == question)))
+            throw new HubException("Invalid question focus.");
+        await rooms.SetStudyPlaceAsync(Context.ConnectionId, page, question, Context.ConnectionAborted);
+    }
+
+    public async Task PreviewStudy(string page, string kind, JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object || Encoding.UTF8.GetByteCount(payload.GetRawText()) > 6144)
+            throw new HubException("Invalid study preview.");
+        var (member, index) = await StudyPageAsync(page);
+        var valid = kind switch
+        {
+            "cursor" => ValidPoint(payload),
+            "stroke" => payload.TryGetProperty("tool", out var tool) && tool.ValueKind == JsonValueKind.String &&
+                tool.GetString() is ("pen" or "highlight") && payload.TryGetProperty("points", out var points) &&
+                points.ValueKind == JsonValueKind.Array && points.GetArrayLength() is >= 0 and <= 80 &&
+                points.EnumerateArray().All(ValidPoint),
+            "draft" when member.Role == "student" => payload.TryGetProperty("fieldId", out var fieldId) &&
+                fieldId.ValueKind == JsonValueKind.String && index.Fields.TryGetValue(fieldId.GetString()!, out var field) &&
+                field.PageId == page && field.Type is ("text" or "number") &&
+                payload.TryGetProperty("text", out var value) && value.ValueKind == JsonValueKind.String &&
+                value.GetString()!.Length <= Math.Min(field.MaxLength ?? 0, 384),
+            _ => false
+        };
+        if (!valid) throw new HubException("Invalid study preview.");
+        await rooms.SendStudyAsync(Context.ConnectionId, new(page, kind, payload), Context.ConnectionAborted);
+    }
+
+    private async Task<(RoomMember Member, LessonIndex Document)> StudyPageAsync(string page)
+    {
+        if (!LessonContent.ValidId(page)) throw new HubException("Invalid lesson page.");
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
+        if (member.Document is null) throw new HubException("No lesson is assigned to this class.");
+        try
+        {
+            var document = await catalog.ReadAsync(member.Document.Id, member.Document.Version, Context.ConnectionAborted);
+            if (document is null || !document.Pages.Contains(page, StringComparer.Ordinal))
+                throw new HubException("Invalid lesson page.");
+            return (member, document);
+        }
+        catch (IOException) { throw new HubException("Lesson content is unavailable."); }
+    }
+
+    private static bool ValidPoint(JsonElement point) => point.ValueKind == JsonValueKind.Object &&
+        Unit(point, "x") && Unit(point, "y");
+
+    private static bool Unit(JsonElement point, string axis) => point.TryGetProperty(axis, out var value) &&
+        value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number) && number is >= 0 and <= 1;
 
     public Task SendSignal(long epoch, string kind, JsonElement payload)
     {

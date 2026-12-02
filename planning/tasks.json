@@ -498,7 +498,7 @@
       "title": "Realtime lessons, autosave outbox and focus",
       "gate": "G3",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": [
         "ILW-005",
         "ILW-006"
