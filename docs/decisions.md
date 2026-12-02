@@ -12,7 +12,7 @@ These records consolidate the owner conversation. Changes need explicit rational
 | ADR-006 | PDF.js + HTML interactive fields + Konva vectors | Preserve fidelity, real editable inputs, reuse maintained modules. No generic whiteboard framework/CRDT by default. |
 | ADR-007 | Persistent workspace, per-field IDs, durable DB state + idempotent commands | Next-day learning continuity, separate teacher feedback, no full event sourcing. |
 | ADR-008 | SignalR for signaling and collaboration; REST for snapshot/history | Very small interaction payloads; room authority independent of WebRTC; avoid DataChannel lifecycle complexity initially. |
-| ADR-009 | Local video recording with a single dock control, tab capture, audio mixer and MediaRecorder | The recording participant chooses the file and grants Chrome tab permission. The peer sees a status icon. The recording participant controls the recording. |
+| ADR-009 | Local video recording with a single dock control, tab capture, audio mixer and MediaRecorder | The recording participant chooses a local folder, which is reused while Chrome grants access. The local mix includes the book player. Chrome confirms tab capture, and the peer sees a status icon. |
 | ADR-010 | Chat + anchored shared notes, teacher support and student ownership | Learning workflow, not general chat service. |
 | ADR-011 | Minimal scoped invite capability + HTTPS + TURN auth | Personal app; prevent accidental cross-student data access/open relay without account/role platform. |
 | ADR-012 | Native audio enhancement baseline; RNNoise optional evidence-driven | Avoid degrading intelligibility by stacking filters; measure A/B. |

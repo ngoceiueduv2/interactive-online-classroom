@@ -93,6 +93,7 @@ type Props = {
   question?: string | null;
   onShown: (page: string) => void;
   onManifest?: (manifest: Manifest) => void;
+  onLessonAudio?: (track: MediaStreamTrack | null) => void;
   onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
@@ -112,6 +113,7 @@ export default function LearningDocument(props: Props) {
     question,
     onShown,
     onManifest,
+    onLessonAudio,
     onComposition,
     extra,
   } = props;
@@ -178,6 +180,7 @@ export default function LearningDocument(props: Props) {
       pageId={pageId}
       onPage={onPage}
       onManifest={onManifest}
+      onLessonAudio={onLessonAudio}
       onComposition={onComposition}
       onCursor={(pageId, point) => live.cursor(pageId, point)}
       tools={(manifest) => (

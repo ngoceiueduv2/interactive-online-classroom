@@ -44,6 +44,7 @@ type Props = {
   pageId?: string;
   onPage?: (id: string) => void;
   onManifest?: (manifest: Manifest) => void;
+  onLessonAudio?: (track: MediaStreamTrack | null) => void;
   onComposition?: (active: boolean) => void;
   onCursor?: (page: string, point: Point) => void;
   overlay?: (frame: Frame) => ReactNode;
@@ -59,6 +60,7 @@ export default function LessonReader({
   pageId,
   onPage,
   onManifest,
+  onLessonAudio,
   onComposition,
   onCursor,
   overlay,
@@ -226,6 +228,7 @@ export default function LessonReader({
             clips={shownPage.audio}
             manifestPath={manifestPath}
             language={language}
+            onTrack={onLessonAudio}
           />
         ) : null}
         {manifest && tools?.(manifest)}

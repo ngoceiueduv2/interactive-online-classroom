@@ -12,6 +12,7 @@ import { ChatPanel } from "./features/chat/ChatPanel";
 import {
   PeerRecording,
   RecordButton,
+  RecordingFolderButton,
   RecordingResult,
 } from "./features/recording/RecordingControl";
 import { Classroom } from "./features/classroom/Classroom";
@@ -200,6 +201,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                   view.phase === "joined" && !view.constrained && !sharing
                 }
                 onManifest={setManifest}
+                onLessonAudio={classroom.onLessonAudio}
                 pageId={readTarget?.pageId}
                 question={readTarget?.questionId}
                 onComposition={setComposing}
@@ -340,6 +342,7 @@ function Room({ classroom }: { classroom: Classroom }) {
             </button>
           )}
           <RecordButton recorder={classroom.recording} text={text} />
+          <RecordingFolderButton recorder={classroom.recording} text={text} />
           <button
             className={styles.leave}
             onClick={() => void classroom.leave()}

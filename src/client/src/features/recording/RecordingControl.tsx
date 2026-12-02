@@ -30,14 +30,34 @@ export function RecordButton({ recorder, text }: Props) {
           ? words.legacyServer
           : active
             ? words.live + " · " + label
-            : label
+            : words.details
       }
-      aria-description={legacyServer ? words.legacyServer : undefined}
+      aria-description={
+        legacyServer ? words.legacyServer : active ? undefined : words.details
+      }
       aria-label={label}
       disabled={!active && (!available || busy)}
       onClick={() => (active ? recorder.stop() : void recorder.record())}
     >
       <span className={styles.glyph} aria-hidden="true" />
+      <span>{active ? words.stopShort : label}</span>
+    </button>
+  );
+}
+
+export function RecordingFolderButton({ recorder, text }: Props) {
+  const { phase, folderName, available } = useRecording(recorder);
+  if (!folderName || !available || !["idle", "saved", "failed"].includes(phase))
+    return null;
+  return (
+    <button
+      type="button"
+      className={styles.folder}
+      title={text.recording.changeFolder + " · " + folderName}
+      aria-label={text.recording.changeFolder}
+      onClick={() => void recorder.changeFolder()}
+    >
+      <span aria-hidden="true" />
     </button>
   );
 }
@@ -72,7 +92,11 @@ export function RecordingResult({ recorder, text }: Props) {
       ? words.saving
       : phase === "saved"
         ? words.saved
-        : "";
+        : phase === "ready"
+          ? words.continueTab
+          : phase === "starting"
+            ? words.allowTab
+            : "";
   return message ? (
     <p className={styles.result} role={error ? "alert" : "status"}>
       {message}

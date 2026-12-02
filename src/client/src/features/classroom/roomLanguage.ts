@@ -33,8 +33,15 @@ export const roomText = {
     recording: {
       title: "Ghi hình",
       stop: "Dừng ghi hình",
+      stopShort: "Dừng ghi",
       live: "Đang ghi hình",
-      pickTab: "Tiếp tục chọn tab lớp để ghi",
+      pickTab: "Tiếp tục cho phép ghi tab",
+      details:
+        "Ghi tab lớp, tiếng hai bên và audio phát trong sách. Video lưu trên máy bạn.",
+      allowTab:
+        "Trong hộp thoại Chrome, bấm Allow (Cho phép) để ghi nội dung của tab lớp này.",
+      continueTab: "Bấm Tiếp tục để Chrome mở quyền ghi tab.",
+      changeFolder: "Đổi thư mục lưu bản ghi",
       saving: "Đang lưu bản ghi…",
       saved: "Đã lưu bản ghi trên máy.",
       legacyServer:
@@ -130,8 +137,15 @@ export const roomText = {
     recording: {
       title: "Record",
       stop: "Stop recording",
+      stopShort: "Stop",
       live: "Recording",
-      pickTab: "Continue to select the classroom tab",
+      pickTab: "Continue to allow tab recording",
+      details:
+        "Records the classroom tab, both voices and audio played in the book. The video stays on your device.",
+      allowTab:
+        "Choose Allow in Chrome to record the contents of this classroom tab.",
+      continueTab: "Choose Continue to open Chrome's tab permission.",
+      changeFolder: "Change recording folder",
       saving: "Saving recording…",
       saved: "Recording saved on this device.",
       legacyServer: "This classroom server needs an update before recording.",
