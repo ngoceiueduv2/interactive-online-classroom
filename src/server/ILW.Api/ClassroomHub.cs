@@ -23,10 +23,6 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
 
     public Task RestartMedia(long epoch) => rooms.RestartMediaAsync(Context.ConnectionId, epoch, Context.ConnectionAborted);
 
-    public Task<Guid> RequestRecording() => rooms.RequestRecordingAsync(Context.ConnectionId, Context.ConnectionAborted);
-
-    public Task RespondRecording(Guid id, bool approved) => rooms.RespondRecordingAsync(Context.ConnectionId, id, approved, Context.ConnectionAborted);
-
     public Task StartRecording(Guid id) => rooms.StartRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);
 
     public Task EndRecording(Guid id) => rooms.EndRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);

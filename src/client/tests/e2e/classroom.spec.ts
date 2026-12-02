@@ -2380,16 +2380,71 @@ type RecordingFixture = Window & {
   failRecordingWrite?: boolean;
   recordingChunks?: number;
   cancelRecordingFile?: boolean;
+  recordingFilePicks?: number;
+  recordingTabPicks?: number;
+  expireRecordingActivation?: boolean;
 };
 
-test("records a playable classroom tab with peer consent and both voices", async ({
+test("keeps recording notifications scoped to the seat that started them", async ({
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const createHub = () =>
+    new HubConnectionBuilder()
+      .withUrl(new URL("/hubs/classroom", baseURL).href, {
+        skipNegotiation: true,
+        transport: HttpTransportType.WebSockets,
+      })
+      .configureLogging(LogLevel.None)
+      .build();
+  const teacher = createHub();
+  const student = createHub();
+  const first = crypto.randomUUID();
+  const second = crypto.randomUUID();
+  const joinSeat = (hub: typeof teacher, path: string) =>
+    hub.invoke<{ state: { recordings: { id: string; role: string }[] } }>(
+      "Join",
+      new URL(path, baseURL).hash.slice(1),
+      crypto.randomUUID(),
+      null,
+    );
+  let active: string[] = [];
+  teacher.on("RoomChanged", (state: { recordings: { id: string }[] }) => {
+    active = state.recordings.map(({ id }) => id);
+  });
+  try {
+    await Promise.all([teacher.start(), student.start()]);
+    await expect(teacher.invoke("StartRecording", first)).rejects.toThrow(
+      /Join a room first/,
+    );
+    await joinSeat(teacher, links.teacherPath);
+    await teacher.invoke("StartRecording", first);
+    const admission = await joinSeat(student, links.studentPath);
+    expect(admission.state.recordings).toEqual([
+      { id: first, role: "teacher" },
+    ]);
+    await student.invoke("StartRecording", second);
+    await expect.poll(() => active).toEqual([first, second]);
+    await student.invoke("EndRecording", first);
+    await student.invoke("Leave");
+    await expect.poll(() => active).toEqual([first]);
+    await teacher.invoke("StartRecording", first);
+    await teacher.invoke("EndRecording", first);
+    await expect.poll(() => active).toEqual([]);
+  } finally {
+    await Promise.all([teacher.stop(), student.stop()]);
+  }
+});
+
+test("records a playable classroom tab from one control with both voices", async ({
   browser,
   baseURL,
   admin: request,
 }) => {
   const nativeCapture = process.env.ILW_NATIVE_CAPTURE === "1";
   const longSample = process.env.ILW_RECORDING_SAMPLE === "1";
-  if (longSample) test.setTimeout(125_000);
+  test.setTimeout(longSample ? 150_000 : 60_000);
   const native = nativeCapture
     ? await chromium.launch({
         channel: "chrome",
@@ -2466,8 +2521,22 @@ test("records a playable classroom tab with peer consent and both voices", async
               return stream;
             };
           }
+          const captureTab = media.getDisplayMedia.bind(media);
+          media.getDisplayMedia = async (options) => {
+            fixture.recordingTabPicks = (fixture.recordingTabPicks ?? 0) + 1;
+            if (fixture.expireRecordingActivation) {
+              fixture.expireRecordingActivation = false;
+              throw new DOMException(
+                "No transient activation",
+                "InvalidStateError",
+              );
+            }
+            return captureTab(options);
+          };
           Object.assign(window, {
             showSaveFilePicker: async () => {
+              fixture.recordingFilePicks =
+                (fixture.recordingFilePicks ?? 0) + 1;
               if (fixture.cancelRecordingFile)
                 throw new DOMException("Picker cancelled", "AbortError");
               const directory = await navigator.storage.getDirectory();
@@ -2525,47 +2594,45 @@ test("records a playable classroom tab with peer consent and both voices", async
     await from.evaluate(() => {
       document.title = "ILW Record Test Source";
     });
-    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
-    await expect(
-      from.getByRole("button", { name: "Chọn file lưu" }),
-    ).toHaveCount(0);
-    await to.getByRole("button", { name: "Từ chối ghi hình" }).click();
-    await expect(from.getByText("Bên kia đã từ chối ghi hình.")).toBeVisible();
-
-    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
-    await to.getByRole("button", { name: "Đồng ý ghi hình" }).click();
+    const record = from.getByRole("button", { name: "Ghi hình", exact: true });
+    const stop = from.getByRole("button", {
+      name: "Dừng ghi hình",
+      exact: true,
+    });
+    const peerIcon = to.getByRole("img", { name: "teacher1 đang ghi hình" });
     await from.evaluate(() => {
       (window as RecordingFixture).cancelRecordingFile = true;
     });
-    await from.getByRole("button", { name: "Chọn file lưu" }).click();
-    await expect(
-      from.getByRole("button", { name: "Chọn file lưu" }),
-    ).toBeEnabled();
-    await expect(
-      from.getByRole("button", { name: "Bắt đầu ghi tab lớp" }),
-    ).toHaveCount(0);
+    await record.click();
+    await expect(record).toBeEnabled();
+    expect(
+      await from.evaluate(() => {
+        const fixture = window as RecordingFixture;
+        return [fixture.recordingFilePicks, fixture.recordingTabPicks ?? 0];
+      }),
+    ).toEqual([1, 0]);
+    await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
       (window as RecordingFixture).cancelRecordingFile = false;
     });
 
     async function startRecording() {
-      const requestRecording = from.getByRole("button", {
-        name: "Ghi hình",
-        exact: true,
-      });
-      if (await requestRecording.isVisible()) {
-        await requestRecording.click();
-        await to.getByRole("button", { name: "Đồng ý ghi hình" }).click();
-      }
-      await from.getByRole("button", { name: "Chọn file lưu" }).click();
       await from.bringToFront();
-      await from.getByRole("button", { name: "Bắt đầu ghi tab lớp" }).click();
-      await expect(
-        to.getByText("Đang ghi hình", { exact: true }),
-      ).toBeVisible();
+      await record.click();
+      await expect(stop).toHaveAttribute("data-recording", "true");
+      await expect(peerIcon).toHaveAttribute("title", "teacher1 đang ghi hình");
     }
 
     await startRecording();
+    expect(
+      await from.evaluate(() => {
+        const fixture = window as RecordingFixture;
+        return [fixture.recordingFilePicks, fixture.recordingTabPicks];
+      }),
+    ).toEqual([2, 1]);
+    await expect(
+      to.getByRole("button", { name: "Đồng ý ghi hình" }),
+    ).toHaveCount(0);
     const sampleStarted = Date.now();
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
@@ -2577,7 +2644,8 @@ test("records a playable classroom tab with peer consent and both voices", async
         { timeout: 110_000 },
       );
     }
-    await to.getByRole("button", { name: "Thu hồi đồng ý ghi" }).click();
+    await stop.click();
+    await expect(peerIcon).toHaveCount(0);
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
     const sample = await from.evaluate(async () => {
       const clip = (window as RecordingFixture).recordingFile!;
@@ -2638,15 +2706,48 @@ test("records a playable classroom tab with peer consent and both voices", async
       timeout: 8000,
     });
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toHaveCount(0);
+    await expect(peerIcon).toHaveCount(0);
     await connected(...seats);
     await from.evaluate(() => {
       (window as RecordingFixture).failRecordingWrite = false;
+      (window as RecordingFixture).expireRecordingActivation = true;
     });
-    await startRecording();
+    await record.click();
+    const continueRecording = from.getByRole("button", {
+      name: "Tiếp tục chọn tab lớp để ghi",
+    });
+    await expect(continueRecording).toBeEnabled();
+    await expect(peerIcon).toHaveCount(0);
+    const picks = await from.evaluate(
+      () => (window as RecordingFixture).recordingFilePicks,
+    );
+    await continueRecording.click();
+    await expect(peerIcon).toBeVisible();
+    expect(
+      await from.evaluate(
+        () => (window as RecordingFixture).recordingFilePicks,
+      ),
+    ).toBe(picks);
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
     );
-    await student.close();
+    await to.getByRole("button", { name: "Rời phòng", exact: true }).click();
+    await expect(
+      to.getByRole("button", { name: "Vào phòng", exact: true }),
+    ).toBeVisible();
+    await expect(stop).toBeEnabled();
+    const before = await from.evaluate(
+      () => (window as RecordingFixture).recordingChunks!,
+    );
+    await expect
+      .poll(() =>
+        from.evaluate(() => (window as RecordingFixture).recordingChunks!),
+      )
+      .toBeGreaterThan(before);
+    await join(seats[1]);
+    await expect(peerIcon).toBeVisible();
+    await from.getByRole("button", { name: "Rời phòng", exact: true }).click();
+    await expect(peerIcon).toHaveCount(0);
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
   } finally {
     await Promise.all([teacher.close(), student.close()]);

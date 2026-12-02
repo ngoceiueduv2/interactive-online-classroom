@@ -12,7 +12,7 @@ import { LearningWorkspace } from "../document/LearningWorkspace";
 import { LiveStudy, type Place } from "../document/LiveStudy";
 import {
   LocalRecorder,
-  type RecordingPermission,
+  type RecordingActivity,
 } from "../recording/LocalRecorder";
 import type { RoomNotice } from "./roomLanguage";
 import {
@@ -32,7 +32,7 @@ type RoomState = {
   teacherOnline: boolean;
   studentOnline: boolean;
   shareOwner: Role | null;
-  recordings?: RecordingPermission[];
+  recordings?: RecordingActivity[];
   focus?: Place | null;
   studentPage?: string | null;
 };
@@ -518,13 +518,7 @@ export class Classroom {
     )
       return;
     this.update({ room: { ...current, state } });
-    this.recording.observe(
-      current.role,
-      state.recordings !== undefined &&
-        state.teacherOnline &&
-        state.studentOnline,
-      state.recordings ?? [],
-    );
+    this.recording.observe(current.role, state.recordings ?? []);
     if (!state.teacherOnline || !state.studentOnline) {
       if (
         this.peer?.epoch === state.mediaEpoch &&

@@ -11,7 +11,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Báo cáo bản phòng học đầu tiên](reports/001-first-classroom.md)
 - [Báo cáo trang quản trị và seed local](reports/002-admin-local.md)
 - [Báo cáo chat và độ trễ chia sẻ](reports/003-chat-and-share-latency.md)
-- [Báo cáo ghi hình](reports/004-recording-and-room-polish.md)
+- [Báo cáo nút ghi hình cá nhân](reports/016-recording-control.md)
 - [Báo cáo quản trị lớp và xuất dữ liệu](reports/006-admin-links-and-monthly-report.md)
 - [Báo cáo đồng bộ PDF và lưu lại bài đang sửa](reports/012-live-learning.md)
 - [Báo cáo chat gắn trang, ghi chú và nhận xét](reports/013-learning-conversation.md)
