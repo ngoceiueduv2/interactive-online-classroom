@@ -18,6 +18,8 @@ export type Field =
   | (FieldBase & { type: "ink"; region: Rect })
   | (FieldBase & {
       type: "single-choice" | "multiple-choice";
+      presentation?: "underline" | "circle";
+      label?: string;
       options: { id: string; region: Rect }[];
     });
 export type PageMetadata = {
@@ -26,6 +28,13 @@ export type PageMetadata = {
   version: number;
   pageId: string;
   fields: Field[];
+  exercises?: Exercise[];
+};
+export type Exercise = {
+  id: string;
+  label: string;
+  region: Rect;
+  fieldIds: string[];
 };
 
 export type LessonAudio = {
@@ -33,7 +42,9 @@ export type LessonAudio = {
   label: string;
   file: string;
   region?: Rect;
+  markers?: AudioMarker[];
 };
+export type AudioMarker = { region: Rect; label?: string };
 export type PageFiles = {
   id: string;
   metadata: string;
@@ -46,6 +57,7 @@ export type Manifest = {
   version: number;
   title: string;
   pages: PageFiles[];
+  sections?: { id: string; label: string; pageId: string }[];
 };
 
 export function pageLabel(manifest: Manifest | undefined, pageId: string) {
@@ -83,7 +95,18 @@ function validAudio(clips: LessonAudio[] | undefined) {
           clip.label.length <= 80 &&
           typeof clip.file === "string" &&
           /^[a-z0-9][a-z0-9_-]{0,96}\.mp3$/i.test(clip.file) &&
-          (clip.region === undefined || validRect(clip.region)),
+          (clip.region === undefined || validRect(clip.region)) &&
+          (clip.markers === undefined ||
+            (clip.region === undefined &&
+              Array.isArray(clip.markers) &&
+              clip.markers.length >= 1 &&
+              clip.markers.length <= 6 &&
+              clip.markers.every(
+                (marker) =>
+                  marker &&
+                  validRect(marker.region) &&
+                  validLabel(marker.label),
+              ))),
       ) &&
       new Set(clips.map((clip) => clip.id)).size === clips.length)
   );
@@ -126,7 +149,32 @@ export async function getManifest(
       manifest.pages.length
   )
     throw new Error("Invalid lesson manifest");
+  if (!validSections(manifest)) throw new Error("Invalid table of contents");
   return manifest;
+}
+
+function validSections({ sections, pages }: Manifest) {
+  if (sections === undefined) return true;
+  if (!Array.isArray(sections) || sections.length < 1 || sections.length > 200)
+    return false;
+  const positions = new Map(pages.map(({ id }, index) => [id, index]));
+  const ids = new Set<string>();
+  let previous = -1;
+  return sections.every((section) => {
+    if (
+      !section ||
+      !safeId(section.id) ||
+      typeof section.label !== "string" ||
+      !validLabel(section.label) ||
+      ids.has(section.id)
+    )
+      return false;
+    const index = positions.get(section.pageId) ?? -1;
+    if (index <= previous) return false;
+    ids.add(section.id);
+    previous = index;
+    return true;
+  });
 }
 
 export function readMetadata(
@@ -151,7 +199,34 @@ export function readMetadata(
     )
   )
     throw new Error("Invalid page metadata");
+  if (!validExercises(metadata.exercises, metadata.fields))
+    throw new Error("Invalid exercise layout");
   return metadata as PageMetadata;
+}
+
+function validExercises(exercises: Exercise[] | undefined, fields: Field[]) {
+  if (exercises === undefined) return true;
+  if (!Array.isArray(exercises) || exercises.length > 24) return false;
+  const ids = new Set<string>();
+  const available = new Set(
+    fields.filter((field) => field.type !== "ink").map((field) => field.id),
+  );
+  return exercises.every((exercise) => {
+    if (
+      !exercise ||
+      !safeId(exercise.id) ||
+      ids.has(exercise.id) ||
+      typeof exercise.label !== "string" ||
+      !validLabel(exercise.label) ||
+      !validRect(exercise.region) ||
+      !Array.isArray(exercise.fieldIds) ||
+      exercise.fieldIds.length < 1 ||
+      exercise.fieldIds.length > 60
+    )
+      return false;
+    ids.add(exercise.id);
+    return exercise.fieldIds.every((id) => available.delete(id));
+  });
 }
 
 function validField(field: Field) {
@@ -169,6 +244,12 @@ function validField(field: Field) {
     case "single-choice":
     case "multiple-choice":
       return (
+        (field.label === undefined ||
+          (field.type === "single-choice" && validLabel(field.label))) &&
+        (field.presentation === undefined ||
+          (field.type === "single-choice" &&
+            (field.presentation === "underline" ||
+              field.presentation === "circle"))) &&
         Array.isArray(field.options) &&
         field.options.length >= 2 &&
         field.options.every(
@@ -178,6 +259,15 @@ function validField(field: Field) {
     default:
       return false;
   }
+}
+
+function validLabel(label: unknown) {
+  return (
+    label === undefined ||
+    (typeof label === "string" &&
+      label.trim().length > 0 &&
+      label.length <= 100)
+  );
 }
 
 function validRect(value: Rect) {

@@ -1,23 +1,23 @@
 # Bản thử KET Student Book
 
-Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET Student Book – trọn sách** rồi mở hai link của lớp. Lớp mở ba trang in **8–10** dưới dạng PDF. Chọn **KET Student Book · Trọn sách** trong **Tài liệu của lớp** để mở 154 trang ảnh gốc. Hai bản dùng lại 24 ô bài tập và phiếu chấm của ba trang thử. Các bản cũ vẫn mở được trong lớp **KET Unit 1 – trang 8–10**. Tài liệu KET chỉ nằm ở máy local.
+Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET – kiểm tra cả sách** rồi mở hai link của lớp. Lớp mở ba trang in **8–10** dưới dạng PDF. Chọn **KET Student Book · Trọn sách · v3** trong **Tài liệu của lớp** rồi dùng **Mục lục** để tới một trong 14 Unit, phần ôn tập hoặc phần tham chiếu. Tài liệu KET và phiếu chấm thật nằm trên máy local.
 
-Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Bấm Play cạnh bài nghe trên trang để phát cho cả hai. Trang in **9** có Track 003–007. Tin nhắn đính kèm tài liệu, trang và câu hiện tại. Mở **Ghi chú** trong cùng khung trao đổi để lưu ghi chú hoặc xem nhận xét.
+Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Bấm nút có số track ngay tại ký hiệu tai nghe. Trang in **9** có hai nút **03** của Bài 1 và Bài 2 điều khiển chung một đoạn nghe. Học sinh có thể bấm dưới phần từ ở Bài 1 để gạch chân, khoanh số ở Bài 3, nhập số ở Bài 4 hoặc chọn hình ở Bài 5 và 7. Bấm **Kiểm tra** cạnh bài sau khi nhập. Dấu ✓ hoặc × hiện ngay trên trường đã trả lời. Bài 2 là bài nghe và nói.
 
 ## Dữ liệu KET có thể dùng
 
 | Nguồn | Cách dùng |
 |---|---|
 | `pages/` và `audio/` | 154 ảnh trang gốc và 105 MP3. Mỗi lần mở chỉ tải trang hiện tại, tải trước tối đa hai trang kế, và mở MP3 khi bấm Play. |
-| `meta/config.js` | 105 tọa độ audio được chuyển thành vùng tương đối trong manifest. Có thể dùng 645 điểm mở ảnh lời giải để tổ chức tài liệu đối chiếu theo bài cho giáo viên. |
+| `meta/config.js` | Dùng để nhận diện 105 MP3 và 645 điểm mở ảnh lời giải. Vị trí player cũ lệch khỏi ký hiệu in. Tệp layout đã đối chiếu lại 128 ký hiệu tai nghe và ghi rõ khi một clip được dùng nhiều lần. |
 | `thumbs/` | 154 ảnh nhỏ phù hợp cho mục lục và xem trước khi nhảy trang. Có thể tải ảnh nhỏ cho các trang đang hiện trong danh sách. |
 | `meta/full_analysis.json` và các danh sách tệp | Đối chiếu số trang, track và tài sản liên quan. Sáu liên kết và một ảnh kèm cần được phân loại trước khi đưa vào bài. |
 | `meta/search_config.js` | Mảng có 154 phần tử và toàn bộ rỗng. Tìm theo nội dung cần OCR hoặc lớp văn bản đã được kiểm tra. |
 
-Ảnh lời giải phù hợp cho khâu đối chiếu. Bài chấm tự động cần ghép câu, trường trả lời và các đáp án được chấp nhận. Dùng phiếu chấm đã có cho 24 ô của trang thử. Các trang còn lại trong gói trọn sách dùng để đọc, nghe, vẽ và trao đổi.
+Đã dùng ảnh lời giải để xác nhận đáp án gạch chân, khoanh số, điền số và chọn hình ở trang 9. Cả gói có 46 trường và 7 bài có thể kiểm tra trên trang 8–10. Các trang còn lại đã dùng được để đọc, nghe, vẽ và trao đổi. Task ILW-034 theo dõi từng đợt mở rộng ô tương tác và chấm bài. [Chuẩn hóa gói sách](book-package-workflow.md)
 
 ```powershell
-.venv/Scripts/python.exe scripts/prepare_ket.py --source D:/EIU/KETPET_Extensions/KET_SB_2020 --output .local/classroom-ket-content --lesson-id ket-student-book --title 'KET Student Book · Trọn sách' --exercise-package .local/classroom-ket-content/ket-unit1-jpeg/v1
+.venv/Scripts/python.exe scripts/prepare_ket.py --source D:/EIU/KETPET_Extensions/KET_SB_2020 --output .local/classroom-ket-content --lesson-id ket-student-book --version 3 --title 'KET Student Book · Trọn sách' --exercise-package .local/classroom-ket-content/ket-student-book/v1 --layout .local/ket-layout-verified.json
 ```
 
 Dùng `--first 9 --last 11` nếu cần gói ba trang. Dùng `--pdf` cùng `--exercise-package` trỏ đến gói PDF có sẵn để giữ nguyên từng trang PDF. Khi đóng gói lại một tài liệu đã xuất bản, chọn `--version` mới.
@@ -34,7 +34,7 @@ Lệnh dùng PDF nhiều trang hoặc thư mục ảnh JPEG đánh số `1.jpg`,
 
 ## Chấm bài sau khi học sinh hoàn tất
 
-Mỗi bản KET dùng phiếu chấm ở `<Content__RubricRoot>/<lessonId>/v<version>.json`. Bản thử local dùng `ket-unit1-pdf/v2` và `ket-student-book/v1`, với các mục chấm đã có cho trang 8–10. Giáo viên bấm **Chấm bài** hoặc **Mở câu để nhận xét**. Ví dụ chạy script bên dưới dùng gói thử gốc `ket-a2-pilot` khi cần kiểm tra ngoài lớp.
+Mỗi bản KET dùng phiếu chấm ở `<Content__RubricRoot>/<lessonId>/v<version>.json`. Bản thử local dùng `ket-unit1-pdf/v4` và `ket-student-book/v3`. Hai bên có thể bấm **Kiểm tra** cạnh bài. Giáo viên có thêm **Chấm bài** để xem tổng hợp và nhận xét bài mở. Ví dụ chạy script bên dưới dùng gói thử gốc `ket-a2-pilot` khi cần kiểm tra ngoài lớp.
 
 Giáo viên kiểm tra trạng thái **Đã lưu** trước khi lấy bài. Phiếu chấm riêng gắn đúng phiên bản sách và mã từng field. Mỗi mục khai báo điểm tối đa và một trong hai dạng.
 

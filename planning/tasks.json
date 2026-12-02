@@ -732,6 +732,52 @@
       "evidence": ["reports/024-compact-classroom-and-ket.md"]
     },
     {
+      "id": "ILW-032",
+      "title": "Align audio with printed markers and check saved answers per exercise",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-031"],
+      "requirements": ["FR-02", "FR-03", "FR-06", "FR-18"],
+      "outputs": ["contracts/schemas", "src/client/src/features/document", "src/server/ILW.Api", "scripts/prepare_ket.py"],
+      "acceptance": [
+        "Match audio to printed markers including repeated occurrences. Make input lines, underline selections and circles visible at different zoom levels.",
+        "Validate each exercise against saved responses and the private rubric. Put correct/incorrect feedback on the original fields and clear it when an answer changes."
+      ],
+      "verification": ["Synthetic two-context check and playback tests, plus visual and data checks on KET pages 8–10."],
+      "evidence": ["reports/025-ket-exercise-and-book-pilot.md"]
+    },
+    {
+      "id": "ILW-033",
+      "title": "Standardize book packages and publish a complete local KET pilot",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-032"],
+      "requirements": ["FR-02", "FR-03", "FR-04", "FR-18"],
+      "outputs": ["contracts/schemas", "scripts/pack_lesson.py", "scripts/audit_lesson_pack.py", "docs/ket-pilot.md"],
+      "acceptance": [
+        "Package whole KET from original images, audio, and a verified table of contents. Expose unit navigation for both seats using existing page sync.",
+        "Reuse the same layout, versioned contract and rubric checks for PDF, JPEG, PNG, WebP and SVG books. Report exercise coverage and validate private keys before publishing."
+      ],
+      "verification": ["Package both book variants, audit all 154 pages and 105 tracks, and smoke-test early, middle, and late units in Chrome."],
+      "evidence": ["reports/025-ket-exercise-and-book-pilot.md"]
+    },
+    {
+      "id": "ILW-034",
+      "title": "Review and transcribe KET exercises by unit",
+      "gate": "G4",
+      "priority": "Optional",
+      "status": "planned",
+      "dependsOn": ["ILW-033"],
+      "requirements": ["FR-02", "FR-03", "FR-18"],
+      "outputs": ["docs/ket-pilot.md"],
+      "acceptance": [
+        "Use the contents and answer hotspots to prioritize exercise batches by unit. Verify field coordinates against the original page; verify each fixed answer against the source key. Keep spoken and open tasks available for teacher review."
+      ],
+      "verification": ["Audit coverage per unit and browser-check each published batch before replacing a local pilot package."]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",
@@ -739,6 +785,7 @@
       "status": "planned",
       "dependsOn": [
         "ILW-031",
+        "ILW-033",
         "ILW-008",
         "ILW-022",
         "ILW-011",

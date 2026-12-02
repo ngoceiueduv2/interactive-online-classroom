@@ -1089,6 +1089,9 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await zoom(teacher).selectOption("1");
     await pageChooser(teacher).selectOption("1");
     await expect(paper(student, "image").locator("img")).toBeVisible();
+    await expect(
+      student.page.locator('textarea[data-field-id="q1-solution"]'),
+    ).toHaveCount(0);
     await student.page
       .getByRole("textbox", { name: "Câu q2 · raster-answer" })
       .fill("Ba hình tròn");
@@ -2068,6 +2071,77 @@ test("plays a lesson track on both devices and grades saved answers as the teach
         audio(student).evaluate((element: HTMLAudioElement) => !element.paused),
       )
       .toBe(true);
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
+  }
+});
+
+test("shares repeated audio markers and checks only saved answers for the selected exercise", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const attached = await admin.post(
+    `/api/v1/workspaces/${links.workspaceId}/documents`,
+    {
+      data: { lessonId: "lesson-002", version: 2 },
+    },
+  );
+  expect(attached.status()).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const { page } = student;
+  const choice = (id: string) =>
+    page.getByRole("radio", { name: `Lựa chọn mẫu · ${id}`, exact: true });
+  const check = page.getByRole("button", {
+    name: "Kiểm tra · Bài 2",
+    exact: true,
+  });
+  const correct = page.getByRole("img", { name: "Đúng", exact: true });
+  const incorrect = page.getByRole("img", { name: "Sai", exact: true });
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    const first = teacher.page.getByRole("button", {
+      name: "Phát Track 003 · Bài 1",
+      exact: true,
+    });
+    await expect(first).toHaveText("03");
+    await first.click();
+    const second = teacher.page.getByRole("button", {
+      name: "Tạm dừng Track 003 · Bài 2",
+      exact: true,
+    });
+    await expect(
+      page.getByRole("button", {
+        name: "Tạm dừng Track 003 · Bài 2",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await second.click();
+    await expect(
+      page.getByRole("button", { name: "Phát Track 003 · Bài 1", exact: true }),
+    ).toHaveAttribute("aria-pressed", "false");
+
+    await choice("A").check();
+    await check.click();
+    await expect(incorrect).toBeVisible();
+    await expect(correct).toHaveCount(0);
+    await choice("B").check();
+    await expect(incorrect).toHaveCount(0);
+    await check.click();
+    await expect(correct).toBeVisible();
+    const response = page.getByRole("textbox", {
+      name: "Câu q1 · q1-solution",
+    });
+    await expect(response).toHaveCSS("border-bottom-style", "solid");
+    await response.fill("A sample response");
+    await page
+      .getByRole("button", { name: "Kiểm tra · Bài 1", exact: true })
+      .click();
+    await expect(page.getByText(/cần chấm tay/)).toBeVisible();
+    await expect(page.getByText("Explain the reasoning")).toHaveCount(0);
+    await expect(correct).toHaveCount(1);
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }

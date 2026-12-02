@@ -15,7 +15,7 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
     private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
 
     public async Task<LessonAssessment?> AssessAsync(LessonIndex lesson, long revision,
-        IReadOnlyDictionary<string, JsonElement> responses, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, JsonElement> responses, CancellationToken cancellationToken, IReadOnlySet<string>? fieldIds = null)
     {
         var reference = lesson.Reference;
         var path = Path.Combine(root, reference.Id, FormattableString.Invariant($"v{reference.Version}.json"));
@@ -32,6 +32,7 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
         {
             if (item?.FieldId is not { } id || !seen.Add(id) || !lesson.Fields.TryGetValue(id, out var field) || item.Points is < 1 or > 1000)
                 throw InvalidRubric();
+            if (fieldIds is not null && !fieldIds.Contains(id)) continue;
             var value = responses.GetValueOrDefault(id);
             var blank = value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ||
                 value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString()) ||
@@ -41,7 +42,8 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
                 if (criteria.Length == 0 || criteria.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Label) || entry.Points is < 1 or > 1000) ||
                     criteria.Sum(entry => (long)entry.Points) != item.Points || item.Accepted is not null)
                     throw InvalidRubric();
-                results.Add(new(id, field.PageId, field.QuestionId, blank ? "blank" : "manual", 0, item.Points, criteria));
+                results.Add(new(id, field.PageId, field.QuestionId, blank ? "blank" : "manual", 0, item.Points,
+                    fieldIds is null ? criteria : null));
                 continue;
             }
             var expected = item.Accepted;
@@ -50,7 +52,7 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
             results.Add(new(id, field.PageId, field.QuestionId, blank ? "blank" : correct ? "correct" : "incorrect",
                 correct ? item.Points : 0, item.Points, null));
         }
-        return new(revision, results);
+        return fieldIds is not null && results.Count == 0 ? null : new(revision, results);
     }
 
     private static bool ValidKey(CatalogField field, JsonElement answer) => field.Type switch

@@ -72,7 +72,7 @@ def grade(manifest_path: Path, rubric: dict, snapshots: list[dict]) -> dict:
     for item in rubric["items"]:
         field_id, points = item["fieldId"], item["points"]
         require(field_id in fields and field_id not in seen, "missing or duplicate rubric field ID")
-        require(type(points) is int and points > 0, "rubric points must be positive integers")
+        require(type(points) is int and 1 <= points <= 1000, "rubric points must be between 1 and 1000")
         page, field = fields[field_id]
         require(page in loaded_pages, f"missing snapshot for {page}")
         seen.add(field_id)
@@ -80,8 +80,8 @@ def grade(manifest_path: Path, rubric: dict, snapshots: list[dict]) -> dict:
         result = {"fieldId": field_id, "questionId": field["questionId"], "maximum": points}
         if "criteria" in item:
             criteria = item["criteria"]
-            require(isinstance(criteria, list) and bool(criteria) and
-                    all(type(c["points"]) is int and c["points"] > 0 and
+            require("accepted" not in item and isinstance(criteria, list) and bool(criteria) and
+                    all(type(c["points"]) is int and 1 <= c["points"] <= 1000 and
                         isinstance(c["label"], str) and c["label"].strip() for c in criteria) and
                     sum(c["points"] for c in criteria) == points, "manual criteria must account for all points")
             totals["manualMaximum"] += points

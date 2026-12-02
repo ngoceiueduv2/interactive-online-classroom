@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from check_project import EXAMPLES, load
+from audit_lesson_pack import audit
 from grade_lesson import accepted, grade
 from pack_lesson import pack, write_json
 
@@ -48,3 +49,28 @@ class LessonPilotTest(TestCase):
         self.assertFalse(accepted("number", "NaN", ["3.5"]))
         self.assertTrue(accepted("multiple-choice", ["B", "A"], [["A", "B"]]))
         self.assertFalse(accepted("multiple-choice", ["B", "B", "A"], [["A", "B"]]))
+
+    def test_pack_keeps_image_pages_and_maps_contents_to_ordered_pages(self):
+        source = EXAMPLES / "lesson-surfaces/v1"
+        with TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            layout = work / "layout.json"
+            write_json(layout, {
+                "lessonId": "mixed", "version": 1, "title": "Mixed example",
+                "sections": [{"id": "one", "label": "First", "sourcePage": 2},
+                             {"id": "two", "label": "Second", "sourcePage": 3}],
+                "pages": [{"sourcePage": 2, "sourceFile": "page-002.png"},
+                          {"sourcePage": 3, "sourceFile": "page-003.svg"}],
+            })
+            target, pages, fields = pack(source, layout, work / "content", keep_images=True)
+            self.assertEqual((pages, fields), (2, 0))
+            self.assertEqual((target / "p003.svg").read_bytes(), (source / "page-003.svg").read_bytes())
+            self.assertEqual([item["pageId"] for item in load(target / "manifest.json")["sections"]], ["p002", "p003"])
+
+    def test_book_audit_requires_the_private_key_for_every_check(self):
+        manifest = EXAMPLES / "lesson-002/v2/manifest.json"
+        rubric = EXAMPLES / "rubrics/lesson-002/v2.json"
+        self.assertEqual(audit(manifest, rubric)["exerciseChecks"], 2)
+        self.assertEqual(audit(manifest, rubric)["printedMarkers"], 2)
+        with self.assertRaisesRegex(ValueError, "private rubric does not cover"):
+            audit(manifest)

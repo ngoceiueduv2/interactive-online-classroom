@@ -126,6 +126,18 @@ export class LearningWorkspace {
     );
   }
 
+  checkExercise(pageId: string, exerciseId: string) {
+    const documentId = this.attached?.documentId;
+    if (!documentId || !this.view.online)
+      return Promise.reject(new Error("No document open"));
+    return this.hub.invoke<LessonAssessment | null>(
+      "CheckExercise",
+      documentId,
+      pageId,
+      exerciseId,
+    );
+  }
+
   async refresh() {
     if (!this.attached || !this.view.page || !this.view.online) return;
     const page = this.view.page;

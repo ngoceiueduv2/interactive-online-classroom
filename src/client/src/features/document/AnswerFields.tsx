@@ -19,6 +19,7 @@ export function AnswerField({
   submit,
   focus,
   draftPreview,
+  grade,
 }: {
   field: Field;
   value: AnswerValue;
@@ -28,8 +29,11 @@ export function AnswerField({
   submit: (value: AnswerValue, debounce?: boolean) => void;
   focus: () => void;
   draftPreview?: (value: string) => void;
+  grade?: "correct" | "incorrect";
 }) {
-  const label = (language === "vi" ? "Câu " : "Question ") + field.questionId;
+  const label =
+    ("label" in field && field.label) ||
+    (language === "vi" ? "Câu " : "Question ") + field.questionId;
   const composing = useRef(false);
   const focused = useRef(false);
   const [draft, setDraft] = useState(typeof value === "string" ? value : "");
@@ -60,12 +64,26 @@ export function AnswerField({
     focus();
   }
   if (field.type === "text" || field.type === "number") {
+    const entered =
+      field.type === "number" ? draft.trim().replace(",", ".") : draft;
+    const checked =
+      error || (writable && entered !== (value ?? "")) ? undefined : grade;
     const props = {
       className: styles.input,
+      title: writable
+        ? language === "vi"
+          ? error
+            ? "Nhập số hợp lệ"
+            : "Nhập đáp án"
+          : error
+            ? "Enter a valid number"
+            : "Enter answer"
+        : undefined,
       style: placement(field.region),
       "aria-label": label + " · " + field.id,
       "aria-invalid": error,
       "data-field-id": field.id,
+      "data-grade": checked,
       value:
         role === "teacher" ? (typeof value === "string" ? value : "") : draft,
       maxLength: field.maxLength,
@@ -96,13 +114,27 @@ export function AnswerField({
         }
       },
     };
-    return field.type === "text" && field.multiline ? (
-      <textarea {...props} />
-    ) : (
-      <input
-        {...props}
-        inputMode={field.type === "number" ? "decimal" : "text"}
-      />
+    return (
+      <>
+        {field.type === "text" && field.multiline ? (
+          <textarea {...props} />
+        ) : (
+          <input
+            {...props}
+            inputMode={field.type === "number" ? "decimal" : "text"}
+          />
+        )}
+        {checked && (
+          <AnswerGrade
+            grade={checked}
+            language={language}
+            style={{
+              left: `${Math.min(0.99, field.region.x + field.region.width) * 100}%`,
+              top: `${field.region.y * 100}%`,
+            }}
+          />
+        )}
+      </>
     );
   }
   if (field.type === "ink") {
@@ -127,6 +159,9 @@ export function AnswerField({
           <label
             key={option.id}
             className={styles.option}
+            data-presentation={field.presentation}
+            data-grade={checked ? grade : undefined}
+            title={field.presentation && `${label} · ${option.id}`}
             style={placement(option.region)}
           >
             <input
@@ -147,9 +182,43 @@ export function AnswerField({
                 submit(next);
               }}
             />
+            {checked && grade && (
+              <AnswerGrade grade={grade} language={language} />
+            )}
           </label>
         );
       })}
     </div>
+  );
+}
+
+function AnswerGrade({
+  grade,
+  language,
+  style,
+}: {
+  grade: "correct" | "incorrect";
+  language: "vi" | "en";
+  style?: CSSProperties;
+}) {
+  const label =
+    grade === "correct"
+      ? language === "vi"
+        ? "Đúng"
+        : "Correct"
+      : language === "vi"
+        ? "Sai"
+        : "Incorrect";
+  return (
+    <span
+      className={styles.answerGrade}
+      data-grade={grade}
+      role="img"
+      aria-label={label}
+      title={label}
+      style={style}
+    >
+      {grade === "correct" ? "✓" : "×"}
+    </span>
   );
 }

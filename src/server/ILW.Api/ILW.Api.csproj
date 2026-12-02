@@ -24,12 +24,20 @@
              Link="lesson-content/lesson-002/v1/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/lesson-002/v2/*.*"
+             Link="lesson-content/lesson-002/v2/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../../contracts/examples/lesson-surfaces/v1/*.*"
              Link="lesson-content/lesson-surfaces/v1/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../../contracts/examples/rubrics/lesson-001/v1.json"
              Link="private-rubrics/lesson-001/v1.json"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-002/v2.json"
+             Link="private-rubrics/lesson-002/v2.json"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

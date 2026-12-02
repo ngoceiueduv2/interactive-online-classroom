@@ -1,4 +1,4 @@
-"""Build an immutable lesson package from a PDF or numbered JPEG pages."""
+"""Build an immutable lesson package from a PDF or a directory of page images."""
 from __future__ import annotations
 
 import argparse
@@ -66,7 +66,20 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | None = None) -> tuple[Path, int, int]:
+def book_sections(layout: dict, page_ids: set[str], *, allow_partial: bool = False) -> list[dict]:
+    sections = []
+    for section in layout.get("sections", []):
+        number = section["sourcePage"]
+        require(type(number) is int and number > 0, "section sourcePage must be positive")
+        page_id = f"p{number:03d}"
+        if allow_partial and page_id not in page_ids:
+            continue
+        sections.append({"id": section["id"], "label": section["label"], "pageId": page_id})
+    return sections
+
+
+def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | None = None,
+         *, keep_images: bool = False) -> tuple[Path, int, int]:
     layout = load(layout_path)
     lesson_id = layout["lessonId"]
     version = layout["version"]
@@ -74,7 +87,8 @@ def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | Non
             "invalid lesson ID")
     require(type(version) is int and 1 <= version <= 2_147_483_647, "expected a positive lesson version")
     require(source.is_dir() or source.is_file() and source.suffix.lower() == ".pdf",
-            "source must be a PDF or directory of numbered JPEGs")
+            "source must be a PDF or a directory of page images")
+    require(not keep_images or source.is_dir(), "provide a directory to preserve original image pages")
     target = output / lesson_id / f"v{version}"
     require(not target.exists(), "version already exists; select a new version")
     require(isinstance(layout["pages"], list) and bool(layout["pages"]), "select at least one source page")
@@ -93,7 +107,7 @@ def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | Non
             seen.add(number)
             page_id = f"p{number:03d}"
             pdf_name, metadata_name = f"{page_id}.pdf", f"{page_id}.json"
-            reference = {"id": page_id, "pdf": pdf_name, "metadata": metadata_name}
+            reference = {"id": page_id, "metadata": metadata_name}
             if "label" in entry:
                 reference["label"] = entry["label"]
             if "audio" in entry:
@@ -106,19 +120,34 @@ def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | Non
                         copyfile(audio_source / name, folder / name)
                 reference["audio"] = entry["audio"]
             manifest["pages"].append(reference)
-            writer = PdfWriter()
-            if reader is None:
-                add_jpeg_page(writer, source / f"{number}.jpg")
+            if keep_images:
+                filename = entry.get("sourceFile", f"{number}.jpg")
+                require(isinstance(filename, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,180}\.(png|jpe?g|webp|svg)", filename, re.IGNORECASE),
+                        "expected an original image filename")
+                image = source / filename
+                reference["image"] = page_id + image.suffix.lower()
+                copyfile(image, folder / reference["image"])
             else:
-                require(number <= len(reader.pages), f"source PDF has no page {number}")
-                page = writer.add_page(reader.pages[number - 1], excluded_keys=("/Annots", "/AA"))
-                if page.rotation:
-                    page.transfer_rotation_to_content()
-            writer.write(folder / pdf_name)
-            write_json(folder / metadata_name, {
+                reference["pdf"] = pdf_name
+                writer = PdfWriter()
+                if reader is None:
+                    add_jpeg_page(writer, source / f"{number}.jpg")
+                else:
+                    require(number <= len(reader.pages), f"source PDF has no page {number}")
+                    page = writer.add_page(reader.pages[number - 1], excluded_keys=("/Annots", "/AA"))
+                    if page.rotation:
+                        page.transfer_rotation_to_content()
+                writer.write(folder / pdf_name)
+            metadata = {
                 "schemaVersion": 1, "lessonId": lesson_id, "version": version,
                 "pageId": page_id, "fields": entry.get("fields", []),
-            })
+            }
+            if "exercises" in entry:
+                metadata["exercises"] = entry["exercises"]
+            write_json(folder / metadata_name, metadata)
+        sections = book_sections(layout, {page["id"] for page in manifest["pages"]})
+        if sections:
+            manifest["sections"] = sections
         write_json(folder / "manifest.json", manifest)
         pages, fields = validate_package(folder / "manifest.json")
         folder.rename(target)
@@ -131,9 +160,10 @@ def main() -> None:
     parser.add_argument("--layout", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--audio-source", type=Path)
+    parser.add_argument("--keep-images", action="store_true", help="preserve original JPEG, PNG, WebP or SVG page files")
     args = parser.parse_args()
-    target, pages, fields = pack(args.source, args.layout, args.output, args.audio_source)
-    print(f"Packed {pages} validated PDF pages and {fields} fields into {target}")
+    target, pages, fields = pack(args.source, args.layout, args.output, args.audio_source, keep_images=args.keep_images)
+    print(f"Packed {pages} validated pages and {fields} fields into {target}")
 
 
 if __name__ == "__main__":

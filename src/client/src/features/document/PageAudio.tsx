@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ControlIcon } from "../classroom/ControlIcon";
-import type { LessonAudio } from "./contracts";
+import type { AudioMarker, LessonAudio } from "./contracts";
 import type { ListeningCue } from "./LiveStudy";
 import styles from "./reader.module.css";
 
@@ -148,15 +148,24 @@ export function PageAudio({
     }
   }
 
-  const buttons = clips.map((track) => {
+  function button(
+    track: LessonAudio,
+    marker?: AudioMarker,
+    markerIndex?: number,
+  ) {
     const active = playing === track.id;
-    const label = `${active ? (language === "vi" ? "Tạm dừng" : "Pause") : language === "vi" ? "Phát" : "Play"} ${track.label}`;
+    const label = `${active ? (language === "vi" ? "Tạm dừng" : "Pause") : language === "vi" ? "Phát" : "Play"} ${track.label}${marker?.label ? ` · ${marker.label}` : ""}`;
+    const region = marker?.region ?? track.region;
+    const number = track.label.match(/^Track 0?(\d{2,3})$/i)?.[1];
     return (
       <button
-        key={track.id}
+        key={
+          markerIndex === undefined ? track.id : `${track.id}-${markerIndex}`
+        }
         type="button"
         className={styles.audioButton}
-        data-audio-region={!!track.region}
+        data-audio-region={!!region}
+        data-audio-marker={!!marker}
         data-track={track.id}
         aria-label={label}
         title={label}
@@ -167,18 +176,24 @@ export function PageAudio({
           (!blocked || cue.clipId !== track.id)
         }
         style={
-          track.region && {
-            left: `${track.region.x * 100}%`,
-            top: `${track.region.y * 100}%`,
-          }
+          marker
+            ? {
+                left: `clamp(clamp(0.85rem, 2.1cqi, 1.3rem), ${(marker.region.x + marker.region.width / 2) * 100}%, calc(100% - clamp(0.85rem, 2.1cqi, 1.3rem)))`,
+                top: `${(marker.region.y + marker.region.height / 2) * 100}%`,
+              }
+            : region && {
+                left: `${region.x * 100}%`,
+                top: `${region.y * 100}%`,
+              }
         }
         onClick={() => void toggle(track)}
       >
         <ControlIcon name={active ? "pause" : "play"} />
-        {!track.region && track.label}
+        {marker ? number && <span>{number}</span> : !region && track.label}
       </button>
     );
-  });
+  }
+  const unpositioned = clips.filter((track) => !track.region && !track.markers);
 
   return (
     <>
@@ -197,14 +212,21 @@ export function PageAudio({
             );
         }}
       />
-      {buttons.filter((_, index) => clips[index].region)}
-      {(buttons.some((_, index) => !clips[index].region) ||
-        failed ||
-        blocked) && (
+      {clips.flatMap((track) =>
+        track.markers
+          ? track.markers.map((marker, index) => button(track, marker, index))
+          : track.region
+            ? [button(track)]
+            : [],
+      )}
+      {(unpositioned.length > 0 || failed || blocked) && (
         <div className={styles.audioStrip}>
-          {buttons.filter((_, index) => !clips[index].region)}
+          {unpositioned.map((track) => button(track))}
           {blocked &&
-            clips.some((track) => track.id === cue?.clipId && track.region) && (
+            clips.some(
+              (track) =>
+                track.id === cue?.clipId && (track.region || track.markers),
+            ) && (
               <button
                 type="button"
                 className={styles.audioButton}

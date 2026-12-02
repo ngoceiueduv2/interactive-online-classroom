@@ -19,6 +19,7 @@ const words = {
     previous: "Trang trước",
     next: "Trang sau",
     page: "Trang tài liệu",
+    contents: "Mục lục",
     fit: "Vừa trang",
     fitWidth: "Vừa chiều ngang",
     zoomOut: "Thu nhỏ",
@@ -33,6 +34,7 @@ const words = {
     previous: "Previous page",
     next: "Next page",
     page: "Document page",
+    contents: "Contents",
     fit: "Fit page",
     fitWidth: "Fit width",
     zoomOut: "Zoom out",
@@ -259,6 +261,28 @@ export default function LessonReader({
     >
       <div className={styles.controls}>
         <div className={styles.navigation}>
+          {manifest?.sections && (
+            <select
+              aria-label={text.contents}
+              value=""
+              onChange={(event) =>
+                jump(
+                  manifest.pages.findIndex(
+                    (page) => page.id === event.currentTarget.value,
+                  ),
+                )
+              }
+            >
+              <option value="" disabled>
+                {text.contents}
+              </option>
+              {manifest.sections.map((section) => (
+                <option key={section.id} value={section.pageId}>
+                  {section.label}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             aria-label={text.previous}
@@ -333,6 +357,7 @@ export default function LessonReader({
         >
           {frame && (
             <div
+              key={frame.metadata.pageId}
               className={styles.paper}
               style={{ width: frame.width, height: frame.height }}
               data-pdf-page={frame.metadata.pageId}

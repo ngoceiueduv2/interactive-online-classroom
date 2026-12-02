@@ -13,6 +13,7 @@ import type { LessonReference, Manifest } from "./contracts";
 import {
   latestDraft,
   type AnswerValue,
+  type LessonAssessment,
   type Point,
   type Role,
   type Stroke,
@@ -334,6 +335,7 @@ export default function LearningDocument(props: Props) {
           focus={onFocus}
           question={question}
           onShown={onShown}
+          canCheck={!!lesson.documentId}
         />
       )}
       panel={(frame, manifest) => (
@@ -384,6 +386,7 @@ function PageWorkbench({
   focus,
   question,
   onShown,
+  canCheck,
 }: {
   frame: Frame;
   workspace: LearningWorkspace;
@@ -396,9 +399,14 @@ function PageWorkbench({
   focus?: Props["onFocus"];
   question?: string | null;
   onShown: Props["onShown"];
+  canCheck: boolean;
 }) {
   const labels = words[language];
   const { pageId, fields } = frame.metadata;
+  const exercises = canCheck ? (frame.metadata.exercises ?? []) : [];
+  const [checks, setChecks] = useState<
+    Record<string, LessonAssessment | "pending" | "missing" | "failed">
+  >({});
   const activity = useSyncExternalStore(live.subscribe, live.snapshot);
   const [writing, setWriting] = useState<Point>();
   const focusBox = useRef<HTMLDivElement>(null);
@@ -417,6 +425,124 @@ function PageWorkbench({
     () => state.drafts.filter((draft) => draft.page === pageId),
     [state.drafts, pageId],
   );
+  const responses = new Map(
+    objects
+      .filter((object) => object.kind === "responses")
+      .map((object) => [object.id, object]),
+  );
+  const pendingResponses = new Set(
+    drafts.flatMap((draft) =>
+      draft.change.kind === "response.upsert"
+        ? [draft.change.payload.fieldId]
+        : [],
+    ),
+  );
+  const gradeByField = new Map<string, "correct" | "incorrect">();
+  const exerciseActions = exercises.map((exercise) => {
+    const result = checks[exercise.id];
+    const pending = exercise.fieldIds.some((id) => pendingResponses.has(id));
+    const current =
+      result &&
+      typeof result !== "string" &&
+      !pending &&
+      exercise.fieldIds.every(
+        (id) => (responses.get(id)?.revision ?? 0) <= result.revision,
+      )
+        ? result
+        : undefined;
+    if (current)
+      for (const answer of current.answers)
+        if (answer.status === "correct" || answer.status === "incorrect")
+          gradeByField.set(answer.fieldId, answer.status);
+    const count = current?.answers.filter(
+      (answer) => answer.status === "correct",
+    ).length;
+    const checkable = current?.answers.length ?? 0;
+    const manual = current?.answers.some(
+      (answer) => answer.status === "manual",
+    );
+    const action = language === "vi" ? "Kiểm tra" : "Check";
+    return (
+      <div
+        key={exercise.id}
+        className={styles.exerciseCheck}
+        style={{
+          left: `${exercise.region.x * 100}%`,
+          top: `${exercise.region.y * 100}%`,
+        }}
+      >
+        <button
+          type="button"
+          aria-label={`${action} · ${exercise.label}`}
+          title={pending ? labels.saving : `${action} · ${exercise.label}`}
+          disabled={!valid || !state.online || pending || result === "pending"}
+          onClick={(event) => {
+            const invalid = Array.from(
+              event.currentTarget
+                .closest("[data-pdf-page]")
+                ?.querySelectorAll<HTMLInputElement>(
+                  "input[data-field-id][aria-invalid=true]",
+                ) ?? [],
+            ).find((input) =>
+              exercise.fieldIds.includes(input.dataset.fieldId ?? ""),
+            );
+            if (invalid) {
+              invalid.focus();
+              return;
+            }
+            setChecks((previous) => ({
+              ...previous,
+              [exercise.id]: "pending",
+            }));
+            void workspace
+              .checkExercise(pageId, exercise.id)
+              .then((result) => {
+                setChecks((previous) => ({
+                  ...previous,
+                  [exercise.id]: result ?? "missing",
+                }));
+              })
+              .catch(() =>
+                setChecks((previous) => ({
+                  ...previous,
+                  [exercise.id]: "failed",
+                })),
+              );
+          }}
+        >
+          <ControlIcon name="check" />
+          {result === "pending"
+            ? language === "vi"
+              ? "Đang chấm…"
+              : "Checking…"
+            : current
+              ? `${count}/${checkable} ${language === "vi" ? "đúng" : "correct"}`
+              : action}
+        </button>
+        {current && (
+          <output
+            className={manual ? undefined : styles.checkAnnouncement}
+            aria-label={exercise.label}
+          >
+            {count}/{checkable} {language === "vi" ? "đúng" : "correct"}
+            {manual &&
+              (language === "vi" ? " · cần chấm tay" : " · teacher review")}
+          </output>
+        )}
+        {(result === "missing" || result === "failed") && (
+          <span role="status">
+            {result === "missing"
+              ? language === "vi"
+                ? "Chưa có đáp án"
+                : "No answer key"
+              : language === "vi"
+                ? "Chưa chấm được"
+                : "Check unavailable"}
+          </span>
+        )}
+      </div>
+    );
+  });
   const strokes = useMemo(() => {
     const strokeMap = new Map<string, DisplayStroke>();
     for (const value of state.page === pageId ? state.objects : [])
@@ -465,6 +591,7 @@ function PageWorkbench({
     );
   return (
     <div className={styles.sheet} data-editable={valid && tool === "select"}>
+      {exerciseActions}
       {box && (
         <div
           ref={focusBox}
@@ -489,9 +616,7 @@ function PageWorkbench({
       {fields.map((field) => {
         const target = "responses/" + field.id;
         const optimistic = latestDraft(drafts, target)?.change;
-        const stored = objects.find(
-          (value) => value.kind === "responses" && value.id === field.id,
-        );
+        const stored = responses.get(field.id);
         const value: AnswerValue =
           optimistic?.kind === "response.upsert"
             ? optimistic.payload.value
@@ -503,6 +628,7 @@ function PageWorkbench({
             key={field.id}
             field={field}
             value={value}
+            grade={gradeByField.get(field.id)}
             role={role}
             language={language}
             writable={valid && role === "student" && !state.storageError}

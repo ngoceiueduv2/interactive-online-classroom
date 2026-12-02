@@ -47,6 +47,14 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
     mv.validate(manifest)
     require(manifest_path.parent.name == f"v{manifest['version']}", "version directory mismatch")
     require(manifest_path.parent.parent.name == manifest["lessonId"], "lesson directory mismatch")
+    page_order = {page["id"]: index for index, page in enumerate(manifest["pages"])}
+    section_ids: set[str] = set()
+    previous = -1
+    for section in manifest.get("sections", []):
+        index = page_order.get(section["pageId"], -1)
+        require(section["id"] not in section_ids and index > previous, "sections must reference distinct pages in book order")
+        section_ids.add(section["id"])
+        previous = index
     page_ids: set[str] = set()
     field_ids: set[str] = set()
     asset_paths: set[str] = set()
@@ -63,6 +71,8 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         for clip in page.get("audio", []):
             require(clip["id"] not in audio_ids, "duplicate audio ID")
             require("region" not in clip or rect_fits(clip["region"]), f"audio out of page: {clip['id']}")
+            require(all(rect_fits(marker["region"]) for marker in clip.get("markers", [])),
+                    f"audio marker out of page: {clip['id']}")
             audio_file = manifest_path.parent / clip["file"]
             require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
             audio_ids.add(clip["id"])
@@ -89,6 +99,16 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         for key in ("lessonId", "version", "schemaVersion"):
             require(md[key] == manifest[key], f"mismatched {key}")
         require(md["pageId"] == page["id"], "mismatched pageId")
+        local_fields = {field["id"] for field in md["fields"] if field["type"] != "ink"}
+        exercise_ids: set[str] = set()
+        used_fields: set[str] = set()
+        for exercise in md.get("exercises", []):
+            members = set(exercise["fieldIds"])
+            require(exercise["id"] not in exercise_ids and rect_fits(exercise["region"]) and
+                    members.issubset(local_fields) and not used_fields.intersection(members),
+                    f"invalid exercise layout: {exercise['id']}")
+            exercise_ids.add(exercise["id"])
+            used_fields.update(members)
         for field in md["fields"]:
             require(field["id"] not in field_ids, f"duplicate field: {field['id']}")
             field_ids.add(field["id"])

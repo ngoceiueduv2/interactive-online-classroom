@@ -177,27 +177,34 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         return new("committed", next, operation.OperationId, value);
     }
 
-    public async Task<LessonAssessment?> GradeAsync(RoomMember member, Guid documentId, CancellationToken cancellationToken)
+    public async Task<LessonAssessment?> GradeAsync(RoomMember member, Guid documentId, CancellationToken cancellationToken,
+        string? pageId = null, string? exerciseId = null)
     {
-        if (member.Role != "teacher") throw new HubException("Only the teacher checks saved work.");
+        if (exerciseId is null && member.Role != "teacher") throw new HubException("Only the teacher checks saved work.");
         var scope = documentId.ToString("D");
         await using var connection = await database.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var workspace = await ReadDocumentAsync(connection, transaction, member.WorkspaceId, scope, false, cancellationToken)
             ?? throw new HubException("Invalid classroom document.");
         var package = await RequirePackageAsync(workspace, cancellationToken);
+        IReadOnlySet<string>? fieldIds = null;
+        if (exerciseId is not null && !package.Exercises.TryGetValue((pageId!, exerciseId), out fieldIds))
+            throw new HubException("Invalid exercise in this document.");
         var responses = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        using (var command = ObjectQuery(connection, transaction, "responses", scope, "AND NOT deleted AND author_role = 'student'"))
+        var filter = "AND NOT deleted AND author_role = 'student'" + (pageId is null ? "" : " AND page_id = @page");
+        using (var command = ObjectQuery(connection, transaction, "responses", scope, filter))
         {
+            if (pageId is not null) command.Parameters.AddWithValue("@page", pageId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
                 var response = ReadObject("responses", reader);
-                responses.Add(response.Id, response.Payload.GetProperty("value"));
+                if (fieldIds is null || fieldIds.Contains(response.Id))
+                    responses.Add(response.Id, response.Payload.GetProperty("value"));
             }
         }
         await transaction.CommitAsync(cancellationToken);
-        return await rubrics.AssessAsync(package, workspace.Revision, responses, cancellationToken);
+        return await rubrics.AssessAsync(package, workspace.Revision, responses, cancellationToken, fieldIds);
     }
 
     private static async Task VerifyInkAsync(MySqlConnection connection, MySqlTransaction transaction, string workspace,

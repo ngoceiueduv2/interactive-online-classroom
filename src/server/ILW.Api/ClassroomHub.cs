@@ -93,10 +93,18 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
 
     public Task<LearningSnapshot> ReadDocumentPage(Guid documentId, string? page, long? after) => ReadPage(documentId, page, after);
 
-    public async Task<LessonAssessment?> GradeDocument(Guid documentId)
+    public Task<LessonAssessment?> GradeDocument(Guid documentId) => Grade(documentId, null, null);
+
+    public Task<LessonAssessment?> CheckExercise(Guid documentId, string pageId, string exerciseId)
+    {
+        if (!LessonContent.ValidId(pageId) || !LessonContent.ValidId(exerciseId)) throw new HubException("Invalid exercise location.");
+        return Grade(documentId, pageId, exerciseId);
+    }
+
+    private async Task<LessonAssessment?> Grade(Guid documentId, string? pageId, string? exerciseId)
     {
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
-        try { return await learning.GradeAsync(member, documentId, Context.ConnectionAborted); }
+        try { return await learning.GradeAsync(member, documentId, Context.ConnectionAborted, pageId, exerciseId); }
         catch (Exception error) when (error is MySqlException or IOException or JsonException)
         {
             throw new HubException("The grading rubric is unavailable.");

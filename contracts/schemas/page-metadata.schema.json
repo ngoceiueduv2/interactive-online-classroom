@@ -53,6 +53,24 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
     },
+    "exercises": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "region", "fieldIds"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" },
+          "region": { "$ref": "#/$defs/rect" },
+          "fieldIds": {
+            "type": "array", "minItems": 1, "maxItems": 60, "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" }
+          }
+        }
+      }
+    },
     "fields": {
       "type": "array",
       "maxItems": 200,
@@ -140,6 +158,15 @@
               },
               "type": {
                 "const": "single-choice"
+              },
+              "presentation": {
+                "enum": ["underline", "circle"]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "\\S"
               },
               "options": {
                 "type": "array",

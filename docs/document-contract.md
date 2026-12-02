@@ -7,7 +7,9 @@ Serve each immutable lesson version at `/lessons/{lessonId}/v{version}/manifest.
 
 Point `Content__Root` to a dedicated directory of prepared lesson/version folders. The endpoint serves JSON, PDF, image and MP3 assets, rejects linked descendants and sets the correct MIME type. GET and HEAD support ETags. PDF and MP3 support byte ranges. The reader treats SVG as an image and keeps it vector at zoom. Direct SVG responses are sandboxed. [SVG image processing modes](https://www.w3.org/TR/svg-integration/#secure-animated-mode)
 
-An optional page `label` supplies the printed page number or a short title. The selector, pair presence and anchored chat use it when the manifest is loaded. Saved operations use the immutable page ID. An optional page `audio` array lists MP3 clips with IDs, labels and safe filenames. A `region` with normalized `x`, `y`, `width` and `height` places its Play button on the page. Clips without a region use the controls at the top of the page. A learner can listen locally when studying independently. The teacher's Play and Pause actions also control the followers. Each browser loads the original clip on demand. Page prefetch keeps audio out of its file pairs. Changing the document page stops the previous clip.
+An optional page `label` supplies the printed page number or a short title. The selector, pair presence and anchored chat use it when the manifest is loaded. Optional `sections` entries identify chapter starts using `id`, `label` and `pageId`, in book order. Selecting a section uses the same page sync as direct navigation. Saved operations use the immutable page ID.
+
+An optional page `audio` array lists MP3 clips with IDs, labels and safe filenames. Use `markers` for one or more verified positions on the printed page. Each entry includes a normalized `region` and an optional label for the exercise. Repeated positions for one clip share the playback state. Older packages may use the original single `region`. Tracks without positions appear at the top of the page. Each browser loads clips on demand, and a page change stops the previous clip.
 
 Use [pack_lesson.py](../scripts/pack_lesson.py) to prepare a local pilot from a PDF or numbered JPEGs. It validates the versioned output using the same schemas and prevents overwriting an existing version. [Pilot and grading workflow](ket-pilot.md)
 
@@ -18,11 +20,11 @@ In **Quản lý link**, select prepared documents by title. The classroom can op
 |---|---|---|
 | text | region, multiline, maxLength | string or null (unanswered) |
 | number | region, maxLength optional | canonical decimal string or null; preserve unfinished draft separately |
-| single-choice | options [{id,region}] | one option ID or null |
+| single-choice | options [{id,region}], optional label and underline/circle presentation | one option ID or null |
 | multiple-choice | options [{id,region}] | array of unique option IDs |
 | ink | region | references to vector annotation IDs anchored to field, no image bytes |
 
-Free-form text/highlights/pen/geometry markers are annotation objects, not metadata fields. Do not execute arbitrary metadata JS. Unknown kinds trigger explicit unsupported field indicator and safe read-only rendering; no silent deletion. To support matching/ordering, define new schema kind and value validation + view component + tests; no arbitrary dynamic script. An optional private rubric provides fixed-answer checks and criteria for teacher review. Only the teacher receives results. Keep the rubric outside the content root and web root. [Configure a rubric](ket-pilot.md)
+Free-form text/highlights/pen/geometry markers are annotation objects, not metadata fields. Do not execute arbitrary metadata JS. To support matching/ordering, define a typed field and value validator when its structure requires one. An optional page `exercises` array associates each in-page Check button with its `id`, `label`, `region` and `fieldIds`. Field IDs belong to that page and to at most one check. Keep the private rubric outside the content root and web root. Students receive per-field statuses only for an opted-in exercise, and teachers can still grade the full document and inspect manual criteria. [Prepare and validate a book](book-package-workflow.md)
 
 ## Rendering and cache
 - Fetch manifest then current PDF/metadata immediately; fetch next 1–2 file pairs in priority order only while bandwidth healthy. Do not request all pages. Cancel stale prefetch with AbortController after navigation jump; deduplicate fetch, respect network budget and low device memory; prefetch never delays urgent page.

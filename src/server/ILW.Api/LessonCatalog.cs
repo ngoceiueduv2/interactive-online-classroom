@@ -12,7 +12,8 @@ internal sealed record LessonReference(string Id, int Version, string Title)
 internal sealed record CatalogField(string Id, string QuestionId, string PageId, string Type, int? MaxLength,
     bool Multiline, IReadOnlySet<string> Options);
 internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IReadOnlyList<string> Pages,
-    IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio);
+    IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio,
+    IReadOnlyDictionary<(string Page, string Exercise), IReadOnlySet<string>> Exercises);
 
 internal sealed class LessonCatalog(LessonContent content) : IDisposable
 {
@@ -58,6 +59,7 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
             var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "manifest.json" };
             var fields = new Dictionary<string, CatalogField>(StringComparer.Ordinal);
             var tracks = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+            var exercises = new Dictionary<(string Page, string Exercise), IReadOnlySet<string>>();
             foreach (var page in manifest.Pages)
             {
                 if (page is null || !LessonContent.ValidId(page.Id) || !pageIds.Add(page.Id) ||
@@ -74,6 +76,8 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                     audio.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
                         clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
                         clip.Region is { } region && !region.Fits() ||
+                        clip.Markers is { } markers && (clip.Region is not null || markers.Length is < 1 or > 6 ||
+                            markers.Any(marker => marker?.Region is not { } box || !box.Fits() || !ValidLabel(marker.Label))) ||
                         clip.File is null || !clip.File.EndsWith(".mp3", StringComparison.Ordinal) ||
                         content.Find(id, folder, clip.File) is not { Length: > 0 }) ||
                     audio.Select(clip => clip.Id).Distinct(StringComparer.Ordinal).Count() != audio.Length))
@@ -89,6 +93,9 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                 {
                     if (field is null || !LessonContent.ValidId(field.Id) || !LessonContent.ValidId(field.QuestionId))
                         throw InvalidPackage();
+                    if ((field.Presentation is not null || field.Label is not null) && (field.Type != "single-choice" ||
+                        field.Presentation is not (null or "underline" or "circle") || !ValidLabel(field.Label)))
+                        throw InvalidPackage();
                     var options = field.Options?.Select(option => option?.Id).ToArray() ?? [];
                     var isValid = field.Type switch
                     {
@@ -103,8 +110,35 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                         field.MaxLength, field.Multiline ?? false, options.OfType<string>().ToHashSet(StringComparer.Ordinal))))
                         throw InvalidPackage();
                 }
+                if (definition.Exercises is { } checks)
+                {
+                    if (checks.Length > 24) throw InvalidPackage();
+                    var available = definition.Fields.Where(field => field.Type != "ink")
+                        .Select(field => field.Id).ToHashSet(StringComparer.Ordinal);
+                    foreach (var check in checks)
+                    {
+                        if (check is null || !LessonContent.ValidId(check.Id) || string.IsNullOrWhiteSpace(check.Label) ||
+                            !ValidLabel(check.Label) || check.Region?.Fits() != true || check.FieldIds is not { Length: >= 1 and <= 60 } ||
+                            !check.FieldIds.All(available.Remove) || !exercises.TryAdd((page.Id, check.Id), check.FieldIds.ToHashSet(StringComparer.Ordinal)))
+                            throw InvalidPackage();
+                    }
+                }
             }
-            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks);
+            if (manifest.Sections is { } sections)
+            {
+                if (sections.Length is < 1 or > 200) throw InvalidPackage();
+                var ids = new HashSet<string>(StringComparer.Ordinal);
+                var previous = -1;
+                foreach (var section in sections)
+                {
+                    if (section is null || !LessonContent.ValidId(section.Id) || !ids.Add(section.Id) ||
+                        string.IsNullOrWhiteSpace(section.Label) || !ValidLabel(section.Label)) throw InvalidPackage();
+                    var index = pages.IndexOf(section.PageId);
+                    if (index <= previous) throw InvalidPackage();
+                    previous = index;
+                }
+            }
+            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks, exercises);
             cache.Set(key, package, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) });
             return package;
         }
@@ -126,15 +160,20 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
 
     private static InvalidDataException InvalidPackage() => new("Invalid lesson package metadata.");
 
-    private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages);
+    private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages, Section?[]? Sections);
+    private sealed record Section(string Id, string Label, string PageId);
     private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio);
-    private sealed record AudioClip(string Id, string Label, string File, Region? Region);
+    private static bool ValidLabel(string? label) => label is null || label.Length <= 100 && !string.IsNullOrWhiteSpace(label);
+    private sealed record AudioClip(string Id, string Label, string File, Region? Region, AudioMarker?[]? Markers);
+    private sealed record AudioMarker(Region? Region, string? Label);
     private sealed record Region(double X, double Y, double Width, double Height)
     {
         public bool Fits() => X >= 0 && Y >= 0 && Width > 0 && Height > 0 &&
             X + Width <= 1.000000001 && Y + Height <= 1.000000001;
     }
-    private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields);
-    private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options);
+    private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields, Exercise?[]? Exercises);
+    private sealed record Exercise(string Id, string Label, Region? Region, string[] FieldIds);
+    private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options,
+        string? Presentation, string? Label);
     private sealed record Option(string Id);
 }

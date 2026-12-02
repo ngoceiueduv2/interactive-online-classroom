@@ -66,10 +66,35 @@
   z-index: 5;
   padding: 0.1rem 0.28rem;
 }
+.audioButton[data-audio-marker="true"] {
+  transform: translate(-50%, -50%);
+  justify-content: center;
+  gap: 0.12rem;
+  min-width: clamp(1.55rem, 4cqi, 2.4rem);
+  min-height: clamp(1.05rem, 2.5cqi, 1.42rem);
+  padding: 0.1rem clamp(0.12rem, 0.5cqi, 0.26rem);
+  border-color: #2156a5;
+  color: #143f85;
+  font-size: clamp(0.52rem, 1.45cqi, 0.67rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.audioButton[data-audio-marker="true"] svg {
+  width: clamp(0.56rem, 1.6cqi, 0.75rem);
+  height: clamp(0.56rem, 1.6cqi, 0.75rem);
+}
+.audioButton[data-audio-marker="true"]:hover:not(:disabled) {
+  background: #eaf3ff;
+}
 .audioButton[aria-pressed="true"] {
   color: #fff;
   background: #18499c;
   opacity: 1;
+}
+.audioButton[data-audio-marker="true"][aria-pressed="true"]:hover:not(
+    :disabled
+  ) {
+  background: #123c86;
 }
 .controls button:has(svg) {
   display: inline-grid;
@@ -107,6 +132,7 @@
 }
 .paper {
   position: relative;
+  container-type: inline-size;
   margin-inline: auto;
   background: white;
   box-shadow: 0 1px 4px #25365a45;

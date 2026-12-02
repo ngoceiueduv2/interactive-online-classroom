@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-002",
+  "version": 2,
+  "title": "Synthetic exercise check",
+  "sections": [{ "id": "practice", "label": "Practice", "pageId": "p001" }],
+  "pages": [{
+    "id": "p001", "pdf": "page-001.pdf", "metadata": "page-001.json",
+    "audio": [{
+      "id": "listen", "label": "Track 003", "file": "listen.mp3",
+      "markers": [
+        { "region": { "x": 0.15, "y": 0.13, "width": 0.06, "height": 0.04 }, "label": "Bài 1" },
+        { "region": { "x": 0.6, "y": 0.13, "width": 0.06, "height": 0.04 }, "label": "Bài 2" }
+      ]
+    }]
+  }]
+}
