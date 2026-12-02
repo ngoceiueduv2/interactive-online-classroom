@@ -583,6 +583,99 @@
       "evidence": ["reports/017-ket-pilot.md"]
     },
     {
+      "id": "ILW-023",
+      "title": "Join in one step and resume the active classroom tab",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-006"],
+      "requirements": ["FR-01", "FR-07", "FR-08"],
+      "outputs": ["src/client/src/features/classroom", "src/client/src/features/media", "src/client/tests/e2e", "docs/learning-ux.md"],
+      "acceptance": [
+        "One explicit Join starts device setup. A missing or denied device never blocks the room or the other device. Both roles still use their own long-lived link.",
+        "Reloading an active tab attempts to resume without another Join click, retains mute and camera-off choices, and never opens a new device prompt. Explicit Leave clears that tab's auto-resume state.",
+        "A brief retry waits for old connections to clear. If another tab still holds the same seat, explain the next action without interrupting that seat."
+      ],
+      "verification": ["Two Chrome contexts with first-use grants, denial, no device, refresh, changed links, explicit leave and an occupied seat."]
+    },
+    {
+      "id": "ILW-024",
+      "title": "Keep independent local recording running through reconnects",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-011"],
+      "requirements": ["FR-08", "FR-09"],
+      "outputs": ["src/client/src/features/recording", "src/client/tests/e2e", "docs/media-recording.md", "docs/realtime-protocol.md"],
+      "acceptance": [
+        "An active recording keeps its selected monitor, mic and available audio when signaling disconnects. Restore the peer icon after rejoining.",
+        "Record and Stop stay local to the caller. Show clear writing or save results, and finalize when the caller stops, leaves or Chrome ends capture."
+      ],
+      "verification": ["Two Chrome contexts with a signaling interruption during recording, recovery of the peer indicator, playback verification and a writable failure."]
+    },
+    {
+      "id": "ILW-025",
+      "title": "Choose named books and reopen the right page on a lasting class link",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-003", "ILW-007", "ILW-021"],
+      "requirements": ["FR-01", "FR-02", "FR-04", "FR-05", "FR-13", "FR-17"],
+      "outputs": ["src/client/src/features/admin", "src/client/src/features/document", "src/server/ILW.Api", "src/client/tests/e2e", "docs/document-contract.md"],
+      "acceptance": [
+        "Choose prepared documents by title. The same pair of links can reopen multiple documents. Each document retains its pinned version, answers, feedback and notes.",
+        "Restore the last viewed page when returning. Preserve the working page when sharing starts and provide one-click access to the shared screen or teacher focus.",
+        "Old work and chat anchors reopen their original document and page. Unassigned rooms still support calls and screen sharing."
+      ],
+      "verification": ["Use two synthetic documents on the same links, switch away during editing, return after reload and server restart, and open a historical chat anchor."]
+    },
+    {
+      "id": "ILW-026",
+      "title": "Listen together and check saved exercises inside the classroom",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-022", "ILW-025"],
+      "requirements": ["FR-03", "FR-05", "FR-06", "FR-18"],
+      "outputs": ["src/client/src/features/document", "src/server/ILW.Api", "src/client/tests/e2e", "docs/ket-pilot.md"],
+      "acceptance": [
+        "The teacher starts or pauses a prepared listening track from the page. Both devices play their own copy and the student gets a simple Play action if Chrome requires a gesture.",
+        "Check committed answers using the matching rubric. Show correct, incorrect, blank and manual-review items, and let the teacher save feedback separately from answers."
+      ],
+      "verification": ["Synthetic tracks and rubric in two Chrome contexts, playback resync, draft exclusion, fixed-answer scoring and manual review."]
+    },
+    {
+      "id": "ILW-027",
+      "title": "Keep chat context when reading history or reconnecting",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-008"],
+      "requirements": ["FR-04", "FR-05"],
+      "outputs": ["src/client/src/features/chat", "src/client/tests/e2e", "docs/learning-ux.md"],
+      "acceptance": [
+        "Keep the reader's scroll position when a new message arrives away from the bottom. Offer one New messages action.",
+        "Preserve unsent messages and their page or question context through a short outage and reload. Replay once in order and distinguish queued, failed and sent messages.",
+        "Show a compact printed page and question chip and respect Vietnamese IME composition."
+      ],
+      "verification": ["Two-context scroll, send burst, interrupted acknowledgements, replay without duplicates, reload and anchor recovery."]
+    },
+    {
+      "id": "ILW-028",
+      "title": "Copy seat links directly and group monthly attendance by person",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-020", "ILW-021"],
+      "requirements": ["FR-14", "FR-15", "FR-16", "FR-17"],
+      "outputs": ["src/client/src/features/admin", "src/server/ILW.Api", "src/client/tests/e2e", "docs/learning-ux.md"],
+      "acceptance": [
+        "Copy the teacher or student link straight from a class row and keep the details and link toggle available. A new participant needs a name and role. Generate a unique profile code automatically.",
+        "Switch reports between class, teacher and student. Match people by stable IDs and use recorded paired time in the selected month. Export the displayed grouping to CSV."
+      ],
+      "verification": ["Create same-name participants, create several links for one pair, copy each seat link and verify per-person report and CSV totals across a month boundary."]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

@@ -23,7 +23,7 @@ In case of contradiction: explicit latest owner instructions > accepted decision
 - Minimal security is non-negotiable: HTTPS/WSS, unpredictable room/capability tokens, capacity and workspace isolation, input validation, no public TURN relay, never commit credentials. No elaborate identity/RBAC system.
 
 ## Work discipline
-- Start only an unblocked task. Scope a branch like feat/ILW-004-pdf-prefetch; small coherent commits, no unrelated refactors.
+- Start only an unblocked task. Use small coherent commits and keep unrelated refactors separate. Use a task branch when work needs isolation.
 - Prefer native capabilities and stable libraries; inspect official docs, license and actual maintained versions. Pin SDK/tool versions and lockfiles once scaffolding exists. No unneeded runtime dependency, magic globals, duplicate state, copied full conferencing app, or speculative abstractions.
 - Modular monolith; one ASP.NET Core deployment + static client. Use feature-based frontend modules; keep WebRTC, PDF rendering, collaboration, persistence and recorder outside React component lifecycles where feasible. No per-frame React state updates.
 - C#: nullable enabled, async I/O + CancellationToken, parameterized SQL or compatible existing ORM, transaction and concurrency semantics, DI; public errors safe. TS strict, typed contracts, lint/format, use native HTML accessibility and IME-safe input. CSS modules/tokens, no inline styling except geometry computed from PDF.
@@ -31,10 +31,10 @@ In case of contradiction: explicit latest owner instructions > accepted decision
 - Use a synthetic PDF/sample data, never real learner data in tests or logs. Record only operational metrics; no auth tokens, SDP, answers, chat or recording payloads in logs.
 - Do not claim a test passed without execution. If impossible, explain infrastructure gap, exact command, expected result and risk. Never mask a failing test or delete tests to get green.
 - No destructive action, data migration on live DB, secret rotation, account changes, network policy changes or production deployment without explicit approval. Routine reversible design choices: make them, document them.
-- Prefer PRs over direct main writes; no force push, skip CI, bypass branch protection, or merge conflicting work. Do not wait for human routine choices; use docs/decisions.md and record decisions.
+- The owner allows committing and pushing directly to `main`. Keep CI and branch protection in place, avoid force pushes, and resolve conflicts before integrating. Use docs/decisions.md for routine choices and record decisions.
 
 ## Definition of done
 - Scope and acceptance checks in task met; contracts/tests updated together, no regressions.
 - Run relevant commands and bootstrap checks; CI green where available. Add evidence for real browser/media/network tests, not only mocks.
-- Send concise PR summary: what changed, test commands/results, performance deltas when applicable, risk, what remains, links. Update task status only when completion evidence is real.
+- Summarize the changes, test commands and results, measured performance changes, risks, remaining work and delivery links. Update task status only when completion evidence is real.
 - Human-facing owner report in Vietnamese in reports/ (one per milestone, optional task report). See reports/README.md. Avoid redundant analysis; focus on result and measured evidence.

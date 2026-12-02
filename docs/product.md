@@ -6,7 +6,9 @@ Baseline: 2026-11-30. First usable release updated 2026-12-01. The project is a 
 
 First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, chat with persistent history, and take turns sharing an entire screen chosen in Chrome. Inputs that already have browser permission start after Join. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
 
-A teacher selects a prepared, versioned lesson and creates/reopens a student workspace. The student opens the workspace link, joins the two-person classroom, permits camera/mic and collaborates on the same page. Students type/select answers and write solutions; teacher sees live changes, gives separate feedback and annotations. They may chat, add page/question notes and navigate independently or follow the teacher. After leaving, both reopen the same workspace with saved work. Either participant can explicitly record the visible tab and mixed audio locally; both see recording status.
+A prepared, versioned lesson opens in the stable classroom. The student opens their link and joins the teacher. Students type or select answers and write solutions. The teacher sees live changes, gives separate feedback and annotations, and can focus a page or question. Either participant can explicitly record a chosen entire screen and mixed audio locally. The other seat sees recording status.
+
+The usability pass in ILW-023–028 brings device setup into Join, restores an active tab after reload, and keeps local recording active across brief reconnects. A classroom can revisit named documents with separate saved work and restore its latest page. The teacher can start a shared listening exercise and assess saved answers in the classroom. Chat recovers queued messages, and admin can copy links and group monthly hours directly.
 
 ## Functional requirements
 
@@ -29,9 +31,10 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 | FR-15 | Admin reviews lesson history and chat per long-lived classroom. A lesson is counted when both seats were present together. A short interruption keeps the same lesson and contributes zero paired duration. | MVP |
 | FR-16 | Admin exports month-level classroom attendance in CSV, including paired duration by teacher and student. | MVP |
 | FR-17 | Admin searches and manages independent, optionally named classroom links, participant profiles and link availability. The same pair can have several classes. | MVP |
+| FR-18 | Prepared lesson audio can play locally in sync for both seats. A teacher can check saved answers against the pinned rubric and review manually graded items in the classroom. | G4 |
 
 ## Non-goals
-No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics or auto grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
+No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics, AI grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
 
 ## First release acceptance
 
