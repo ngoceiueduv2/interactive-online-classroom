@@ -92,7 +92,7 @@
         "Expose a VI/EN picker beside connection status that translates classroom controls and notices without rejoining and persists on reload",
         "Audio native AEC/NS/AGC, scoped TURN credentials, no open relay, no ASP.NET Core media processing",
         "Observe selected candidate types at both endpoints, direct and forced relay tested on available real networks; report gaps",
-        "Check microphone and camera independently at explicit Join and start only the inputs with existing Chrome permission. Reconnect preserves mute and camera-off choices."
+        "Check microphone and camera independently at explicit Join. Reconnect preserves mute and camera-off choices."
       ],
       "verification": [
         "Mock/unit negotiation tests; Chrome fake input selection, mute and failure tests; independent networks direct/force relay; inspect traffic and cleanup"
@@ -587,7 +587,7 @@
       "title": "Join in one step and resume the active classroom tab",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-006"],
       "requirements": ["FR-01", "FR-07", "FR-08"],
       "outputs": ["src/client/src/features/classroom", "src/client/src/features/media", "src/client/tests/e2e", "docs/learning-ux.md"],
@@ -596,14 +596,15 @@
         "Reloading an active tab attempts to resume without another Join click, retains mute and camera-off choices, and never opens a new device prompt. Explicit Leave clears that tab's auto-resume state.",
         "A brief retry waits for old connections to clear. If another tab still holds the same seat, explain the next action without interrupting that seat."
       ],
-      "verification": ["Two Chrome contexts with first-use grants, denial, no device, refresh, changed links, explicit leave and an occupied seat."]
+      "verification": ["Two Chrome contexts with first-use capture, denial, refresh, changed links, explicit leave and an occupied seat."],
+      "evidence": ["reports/021-join-and-recording.md"]
     },
     {
       "id": "ILW-024",
       "title": "Keep independent local recording running through reconnects",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-011"],
       "requirements": ["FR-08", "FR-09"],
       "outputs": ["src/client/src/features/recording", "src/client/tests/e2e", "docs/media-recording.md", "docs/realtime-protocol.md"],
@@ -611,7 +612,8 @@
         "An active recording keeps its selected monitor, mic and available audio when signaling disconnects. Restore the peer icon after rejoining.",
         "Record and Stop stay local to the caller. Show clear writing or save results, and finalize when the caller stops, leaves or Chrome ends capture."
       ],
-      "verification": ["Two Chrome contexts with a signaling interruption during recording, recovery of the peer indicator, playback verification and a writable failure."]
+      "verification": ["Two Chrome contexts with a signaling interruption during recording, recovery of the peer indicator, playback verification and a writable failure."],
+      "evidence": ["reports/021-join-and-recording.md"]
     },
     {
       "id": "ILW-025",

@@ -27,7 +27,7 @@ type Phase =
   | "saved"
   | "failed";
 type ErrorCode =
-  "request" | "file" | "fileBusy" | "screen" | "capture" | "write" | "encoding";
+  "file" | "fileBusy" | "screen" | "capture" | "write" | "encoding";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
@@ -126,6 +126,8 @@ export class LocalRecorder {
     .showDirectoryPicker;
   private role?: Role;
   private run?: Run;
+  private statusOnline = false;
+  private announced?: { run: Run };
   private revision = 0;
 
   constructor(
@@ -161,18 +163,26 @@ export class LocalRecorder {
     entries: RecordingActivity[],
   ) {
     this.role = role;
+    this.statusOnline = independentRecording;
     this.update({
       peerRecording:
         independentRecording && entries.some((item) => item.role !== role),
       available: independentRecording && this.canCapture,
       legacyServer: !independentRecording,
     });
+    this.announce();
   }
 
-  disconnect() {
+  connectionLost() {
+    this.statusOnline = false;
+    this.announced = undefined;
+    this.update({ peerRecording: false });
+  }
+
+  leave() {
+    this.connectionLost();
     this.role = undefined;
     this.update({
-      peerRecording: false,
       available: false,
       legacyServer: false,
     });
@@ -286,7 +296,6 @@ export class LocalRecorder {
   private async capture(destination: Destination, revision: number) {
     this.update({ phase: "starting" });
     const id = crypto.randomUUID();
-    let announced = false;
     let stream: MediaStream | undefined;
     let writer: FileSystemWritableFileStream | undefined;
     let context: AudioContext | undefined;
@@ -325,10 +334,6 @@ export class LocalRecorder {
         videoBitsPerSecond: 700_000,
         audioBitsPerSecond: 64_000,
       });
-      failure = "request";
-      announced = true;
-      await this.hub.invoke("StartRecording", id);
-      if (revision !== this.revision) return;
       if (video.readyState !== "live") {
         failure = "capture";
         throw new Error("Recording source ended");
@@ -362,6 +367,7 @@ export class LocalRecorder {
       this.run = run;
       window.addEventListener("beforeunload", this.confirmLeaving);
       this.update({ phase: "recording" });
+      this.announce();
     } catch (error) {
       if (revision !== this.revision) return;
       if (
@@ -397,7 +403,6 @@ export class LocalRecorder {
         if (mixer) mixer.dispose();
         else if (context) void context.close().catch(() => undefined);
         if (writer) await writer.abort().catch(() => undefined);
-        if (announced) await this.release(id);
       }
     }
   }
@@ -427,7 +432,26 @@ export class LocalRecorder {
     this.update({ phase: "saving" });
     if (run.recorder.state !== "inactive") run.recorder.stop();
     run.source.getTracks().forEach((track) => track.stop());
-    if (notifyPeer) void this.release(run.id);
+    if (this.announced?.run === run) {
+      this.announced = undefined;
+      if (notifyPeer) void this.release(run.id);
+    }
+  }
+
+  private announce() {
+    const run = this.run;
+    if (
+      !this.statusOnline ||
+      !run ||
+      this.view.phase !== "recording" ||
+      this.announced
+    )
+      return;
+    const pending = { run };
+    this.announced = pending;
+    void this.hub.invoke("StartRecording", run.id).catch(() => {
+      if (this.announced === pending) this.announced = undefined;
+    });
   }
 
   private cancelOpening() {

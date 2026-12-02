@@ -27,7 +27,7 @@ The browser opens its capture picker from a user gesture. The classroom accepts 
 
 ### Local recording status
 
-`Join.state` and `RoomChanged` declare `independentRecording: true` when supported. A client paired with an older server leaves Record unavailable and shows the version mismatch before opening browser dialogs. `StartRecording(id)` publishes ephemeral status after the admitted seat validates the captured monitor and opens a local destination. `RoomChanged.recordings` carries one active ID per recording role. A repeated start with the same ID is harmless. The server derives the role from admission and accepts `EndRecording(id)` for the caller's current ID. A seat departure clears its own status. A remaining recorder can continue and a returning peer sees its icon on join. Signaling loss on the recording client stops its capture and finalizes its local file. File data and the destination stay on that device.
+`Join.state` and `RoomChanged` declare `independentRecording: true` when supported. A client paired with an older server leaves Record unavailable and shows the version mismatch before opening browser dialogs. The client publishes `StartRecording(id)` after local recording starts. `RoomChanged.recordings` carries one active ID per recording role. A repeated start with the same ID is harmless. The server derives the role from admission and accepts `EndRecording(id)` for the caller's current ID. A departure clears that seat's status. A recorder keeps its local capture and file open when signaling drops and republishes the same recording ID after admission succeeds again. File data and the destination stay on that device.
 
 ### First classroom chat
 

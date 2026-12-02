@@ -109,11 +109,13 @@ export class Classroom {
   private restartTimer?: number;
   private generation = 0;
   private inventoryRevision = 0;
+  private readonly tabKey: string;
 
   constructor(
     private readonly token: string,
     private readonly resumeKey: string,
   ) {
+    this.tabKey = `ilw.room-tab.${resumeKey}`;
     this.hub.on("RoomChanged", (state: RoomState) => this.updateRoom(state));
     this.hub.on("Signal", (signal: Signal) => {
       if (this.peer?.epoch === signal.epoch) this.feed(this.peer, signal);
@@ -125,7 +127,7 @@ export class Classroom {
       this.chat.disconnect();
       this.learning.disconnect();
       this.live.reset(false);
-      this.recording.disconnect();
+      this.recording.connectionLost();
       if (this.peer && this.view.media === "connected")
         this.stopSendingScreen();
       else this.resetPeer();
@@ -150,25 +152,45 @@ export class Classroom {
 
   snapshot = () => this.view;
 
-  async join() {
+  resume() {
+    if (sessionStorage.getItem(this.tabKey) === "joined") void this.join(true);
+  }
+
+  async join(resuming = false) {
     if (this.view.phase !== "idle") return;
     const generation = this.generation;
     this.audioActivity.enable();
     this.update({ phase: "joining", notice: "" });
     try {
       await this.hub.start();
-      await this.joinRoom();
-      void this.enableGrantedInput("mic", generation);
-      void this.enableGrantedInput("camera", generation);
+      for (let attempt = 0; generation === this.generation; attempt++) {
+        try {
+          await this.joinRoom();
+          break;
+        } catch (error) {
+          if (attempt >= 6 || this.joinError(error) !== "busy") throw error;
+          await new Promise((resolve) => window.setTimeout(resolve, 500));
+        }
+      }
+      if (generation !== this.generation) return;
+      sessionStorage.setItem(this.tabKey, "joined");
+      void this.startJoinInput("mic", generation, resuming);
+      void this.startJoinInput("camera", generation, resuming);
     } catch (error) {
+      if (generation !== this.generation) return;
       this.reset(this.joinError(error));
       await this.hub.stop();
     }
   }
 
-  private async enableGrantedInput(kind: InputKind, generation: number) {
+  private async startJoinInput(
+    kind: InputKind,
+    generation: number,
+    resuming: boolean,
+  ) {
     if (
-      !(await hasInputPermission(kind)) ||
+      sessionStorage.getItem(`${this.tabKey}.${kind}`) === "off" ||
+      (resuming && !(await hasInputPermission(kind))) ||
       generation !== this.generation ||
       !this.canUseInput(kind) ||
       this.currentInput(kind)
@@ -179,6 +201,7 @@ export class Classroom {
   }
 
   async leave() {
+    sessionStorage.removeItem(this.tabKey);
     this.reset("", "leaving");
     try {
       if (this.hub.state === HubConnectionState.Connected)
@@ -207,12 +230,14 @@ export class Classroom {
   }
 
   private offline(reason: RoomNotice = "offline") {
-    if (!this.view.room?.document) {
+    if (!this.view.room || reason === "invalid" || reason === "linkDisabled") {
       this.reset(reason);
       return;
     }
+    this.chat.disconnect();
     this.learning.disconnect();
     this.live.reset(false);
+    this.recording.connectionLost();
     this.update({ phase: "reconnecting", linkOffline: true, notice: reason });
   }
 
@@ -221,6 +246,7 @@ export class Classroom {
     this.audioActivity.enable();
     if (this.mic?.readyState === "live") {
       this.mic.enabled = !this.mic.enabled;
+      this.rememberInput("mic", this.mic.enabled);
       this.update({ muted: !this.mic.enabled });
       return;
     }
@@ -230,6 +256,7 @@ export class Classroom {
   async toggleCamera() {
     if (!this.canUseInput("camera") || this.shareId) return;
     if (this.camera) {
+      this.rememberInput("camera", false);
       this.camera.stop();
       this.camera = null;
       this.update({ camera: undefined });
@@ -285,6 +312,12 @@ export class Classroom {
     return kind === "mic" ? this.mic : this.camera;
   }
 
+  private rememberInput(kind: InputKind, enabled: boolean) {
+    const key = `${this.tabKey}.${kind}`;
+    if (enabled) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, "off");
+  }
+
   private async openInput(kind: InputKind, id: string, listOnly = false) {
     const generation = this.generation;
     const previous = this.currentInput(kind);
@@ -316,6 +349,7 @@ export class Classroom {
         this.update({ camera: stream, notice: "" });
       }
       committed = true;
+      this.rememberInput(kind, track.enabled);
       previous?.stop();
       this.updateInput(kind, { selected: id, label: track.label });
       track.onended = () => this.inputEnded(kind, track);
@@ -670,7 +704,7 @@ export class Classroom {
     this.chat.reset();
     this.learning.reset();
     this.live.reset();
-    this.recording.disconnect();
+    this.recording.leave();
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(
       "devicechange",

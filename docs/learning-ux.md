@@ -22,7 +22,7 @@ In the first release, the admin signs in, selects a teacher and student, and pro
 - Open lesson and chat history from the class row. Show the start, end and shared duration of each merged lesson. Display the report with the chosen month, school time zone, totals and per-class details before the CSV action.
 - Check the workflows with a keyboard, several classes for the same pair, long Vietnamese names, an empty result, and a failed request. After pilot use, count the steps to find a class, copy the correct role link, audit a lesson and export a month. Use the resulting friction points to prioritize further changes.
 
-1. Teacher opens prepared lesson and creates/reopens workspace; gets separate high-entropy teacher/student capability links; both join respective seat; device preview with explicit Join. No account setup.
+1. Open the teacher or student link and select Join. The room opens and requests the mic and camera independently. Reload an active tab to resume with the same mute and camera choices. An explicit Leave returns to the Join screen.
 2. Page opens quickly; data hydrates for the correct content version. Show loading/error retry if fetch or cached asset fails. Never blank an existing usable page while prefetching.
 3. Teacher issues focus command to page/question. Student in follow mode navigates to target; independent view can decline/return to current teacher focus. Do not forcibly scroll input while IME composing or dragging. Teacher sees student's page presence (no monitoring beyond explicit classroom state).
 4. Student interacts with metadata-driven fields; local immediate feedback; teacher sees live draft, not a substitution for persisted value. Student edits own answer. Teacher comments/reviews separately.

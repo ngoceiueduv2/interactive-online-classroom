@@ -114,6 +114,7 @@ function Room({ classroom }: { classroom: Classroom }) {
     document.documentElement.lang = language;
     document.title = tabTitle;
   }, [language, tabTitle]);
+  useEffect(() => classroom.resume(), [classroom]);
   useEffect(() => {
     if (!sharing) setShowPdfDuringShare(false);
   }, [sharing]);

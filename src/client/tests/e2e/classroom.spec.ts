@@ -529,7 +529,7 @@ async function seesColor(page: Page, channel: "red" | "green") {
     .toBe(true);
 }
 
-test("streams only already-granted inputs after Join and remembers off state through reconnect", async ({
+test("starts available inputs at Join and keeps off choices across reconnect and reload", async ({
   browser,
   baseURL,
   admin: request,
@@ -551,6 +551,16 @@ test("streams only already-granted inputs after Join and remembers off state thr
   );
   try {
     await teacher.context.grantPermissions(["microphone", "camera"]);
+    await student.context.addInitScript(() => {
+      const media = navigator.mediaDevices;
+      const capture = media.getUserMedia.bind(media);
+      media.getUserMedia = async (constraints) => {
+        if (constraints?.video)
+          throw new DOMException("Denied test camera", "NotAllowedError");
+        return capture(constraints);
+      };
+    });
+    await student.page.reload();
     await student.context.grantPermissions(["microphone"]);
     const teacherMic = teacher.page.getByRole("button", {
       name: "Tắt mic",
@@ -583,6 +593,23 @@ test("streams only already-granted inputs after Join and remembers off state thr
     ).toBeEnabled();
     await expect(
       teacher.page.getByRole("button", { name: "Bật camera", exact: true }),
+    ).toBeEnabled();
+    await teacher.page.reload();
+    await connected(teacher, student);
+    const micOff = teacher.page.getByRole("button", {
+      name: "Bật mic",
+      exact: true,
+    });
+    await expect(micOff).toBeEnabled();
+    await expect(
+      teacher.page.getByRole("button", { name: "Bật camera", exact: true }),
+    ).toBeEnabled();
+    await micOff.click();
+    await expect(teacherMic).toBeEnabled();
+    await teacher.page.getByRole("button", { name: "Rời phòng" }).click();
+    await teacher.page.reload();
+    await expect(
+      teacher.page.getByRole("button", { name: "Vào phòng" }),
     ).toBeEnabled();
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
@@ -710,9 +737,11 @@ test("keeps one paired lesson through refresh and shows scoped history to admins
       .click();
     await expect(teacher.page.getByText(note, { exact: true })).toBeVisible();
 
+    await student.page.routeWebSocket("**/hubs/classroom", async (socket) => {
+      await new Promise((resolve) => setTimeout(resolve, 2400));
+      socket.connectToServer();
+    });
     await student.page.reload();
-    await new Promise((resolve) => setTimeout(resolve, 2400));
-    await join(student);
     await connected(teacher, student);
     expect((await history()).map((row) => row.id)).toEqual([opened.id]);
     await leave(teacher);
@@ -1143,7 +1172,6 @@ test("answers each typed field, draws owned annotations and reopens saved work",
     ).toBeChecked();
     await expect(saved(student)).toBeVisible();
     await student.page.reload();
-    await join(student);
     await expect(student.page.locator("[data-pdf-page=p003]")).toBeVisible();
     await selectPage(student, 0);
     await expect(
@@ -1237,7 +1265,6 @@ test("follows teacher focus without interrupting IME and recovers an unacknowled
     );
     await expect(answer(teacher)).toHaveValue("Bản nháp tiếng Việt");
     await student.page.reload();
-    await join(student);
     await expect(answer(teacher)).toHaveValue(edit);
     await expect(answer(student)).toHaveValue(edit);
     await expect(
@@ -1835,7 +1862,9 @@ test("keeps the stage tall and shows the actual local and remote audio levels", 
     const remote = student.page.getByRole("meter", {
       name: "Mức âm thanh của teacher1",
     });
-    await page.getByRole("button", { name: "Bật mic", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Tắt mic", exact: true }),
+    ).toBeEnabled();
     await expect(local).toHaveAttribute("aria-valuenow", "0");
     await expect(remote).toHaveAttribute("aria-valuenow", "0");
     const gain = (level: number) =>
@@ -1884,9 +1913,8 @@ test("keeps the stage tall and shows the actual local and remote audio levels", 
       page.getByText("You canceled or declined screen sharing."),
     ).toBeVisible();
     await page.reload();
-    await expect(
-      page.getByRole("heading", { name: "Join the classroom" }),
-    ).toBeVisible();
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }
@@ -1920,6 +1948,7 @@ test("switches inputs in a live call and preserves mute and screen sharing", asy
         { deviceId: "camera-usb", kind: "videoinput", label: "Camera USB" },
       ] as const;
       const permitted = new Set<MediaDeviceKind>();
+      const initialRequests = new Set<MediaDeviceKind>();
       const opened: MediaStreamTrack[] = [];
       const media = navigator.mediaDevices;
       const nativeCapture = media.getUserMedia.bind(media);
@@ -1933,6 +1962,10 @@ test("switches inputs in a live call and preserves mute and screen sharing", asy
           }));
       media.getUserMedia = async (constraints) => {
         const kind = constraints?.audio ? "audioinput" : "videoinput";
+        if (!initialRequests.has(kind)) {
+          initialRequests.add(kind);
+          throw new DOMException("Input not yet granted", "NotAllowedError");
+        }
         const wanted =
           kind === "audioinput" ? constraints?.audio : constraints?.video;
         const selector =
@@ -2080,8 +2113,6 @@ test("both roles transmit real WebRTC video in turn while audio keeps flowing", 
     ).toBeVisible();
     await join(student);
     await connected(teacher, student);
-    await teacher.page.getByRole("button", { name: "Bật mic" }).click();
-    await student.page.getByRole("button", { name: "Bật mic" }).click();
     const count = (p: Page) =>
       p.evaluate(() => (window as FixtureWindow).testAudioPackets!());
     await expect.poll(() => count(student.page)).toBeGreaterThan(0);
@@ -2160,10 +2191,6 @@ test("uses authenticated relay for both room directions when forced", async ({
         }),
       ),
     );
-    for (const side of peers)
-      await side.page
-        .getByRole("button", { name: "Bật mic", exact: true })
-        .click();
     await teacher.page
       .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
       .click();
@@ -2381,7 +2408,6 @@ test("cancel and reconnect return the screen slot to both roles", async ({
     );
     await share.click();
     await seesColor(student.page, "red");
-    await teacher.page.getByRole("button", { name: "Bật mic" }).click();
     const incoming = () =>
       student.page.evaluate(() =>
         (window as FixtureWindow).testAudioPackets!(),
@@ -2714,6 +2740,17 @@ test("records a playable screen with microphone, system audio or classroom audio
     }
     const from = await teacher.newPage();
     const to = await student.newPage();
+    let interruptSignal: (() => Promise<void>) | undefined;
+    let restoreSignal: (() => void) | undefined;
+    let pausedSignal = false;
+    await from.routeWebSocket("**/hubs/classroom", async (route) => {
+      if (pausedSignal)
+        await new Promise<void>((resolve) => {
+          restoreSignal = resolve;
+        });
+      route.connectToServer();
+      interruptSignal = () => route.close({ code: 1012 });
+    });
     await Promise.all([
       from.goto(links.teacherPath),
       to.goto(links.studentPath),
@@ -2726,7 +2763,9 @@ test("records a playable screen with microphone, system audio or classroom audio
     await connected(...seats);
     await Promise.all(
       [from, to].map((page) =>
-        page.getByRole("button", { name: "Bật mic", exact: true }).click(),
+        expect(
+          page.getByRole("button", { name: "Tắt mic", exact: true }),
+        ).toBeEnabled(),
       ),
     );
     const record = from.getByRole("button", { name: "Ghi hình", exact: true });
@@ -3032,6 +3071,26 @@ test("records a playable screen with microphone, system audio or classroom audio
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
     );
+    const chunksBeforeNetworkLoss = await from.evaluate(
+      () => (window as RecordingFixture).recordingChunks!,
+    );
+    pausedSignal = true;
+    await interruptSignal!();
+    try {
+      await expect(peerIcon).toHaveCount(0);
+      await expect(stop).toBeEnabled();
+      await expect
+        .poll(() =>
+          from.evaluate(() => (window as RecordingFixture).recordingChunks!),
+        )
+        .toBeGreaterThan(chunksBeforeNetworkLoss);
+      await expect.poll(() => !!restoreSignal).toBe(true);
+    } finally {
+      pausedSignal = false;
+      restoreSignal?.();
+    }
+    await connected(...seats);
+    await expect(peerIcon).toBeVisible();
     await to.getByRole("button", { name: "Rời phòng", exact: true }).click();
     await expect(
       to.getByRole("button", { name: "Vào phòng", exact: true }),
