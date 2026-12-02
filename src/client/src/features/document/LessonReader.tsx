@@ -9,6 +9,7 @@ import {
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { LessonPages, type Frame } from "./LessonPages";
 import { PageAudio } from "./PageAudio";
+import { ControlIcon } from "../classroom/ControlIcon";
 import type { Point } from "./learningTypes";
 import type { ListeningCue, LiveStudy, StudyViewport } from "./LiveStudy";
 import styles from "./reader.module.css";
@@ -19,6 +20,9 @@ const words = {
     next: "Trang sau",
     page: "Trang tài liệu",
     fit: "Vừa trang",
+    fitWidth: "Vừa chiều ngang",
+    zoomOut: "Thu nhỏ",
+    zoomIn: "Phóng to",
     zoom: "Thu phóng",
     loading: "Đang mở trang tài liệu…",
     failed: "Chưa mở được trang tài liệu.",
@@ -30,6 +34,9 @@ const words = {
     next: "Next page",
     page: "Document page",
     fit: "Fit page",
+    fitWidth: "Fit width",
+    zoomOut: "Zoom out",
+    zoomIn: "Zoom in",
     zoom: "Zoom",
     loading: "Opening document page…",
     failed: "The document page could not be opened.",
@@ -42,6 +49,7 @@ type Props = {
   lesson: LessonReference;
   language: keyof typeof words;
   active: boolean;
+  showTitle: boolean;
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (id: string) => void;
@@ -63,6 +71,7 @@ export default function LessonReader({
   lesson,
   language,
   active,
+  showTitle,
   canPrefetch,
   pageId,
   onPage,
@@ -85,7 +94,7 @@ export default function LessonReader({
   const [manager, setManager] = useState<LessonPages>();
   const [frame, setFrame] = useState<Frame>();
   const [local, setLocal] = useState(0);
-  const [localZoom, setZoom] = useState(1);
+  const [localZoom, setZoom] = useState(0);
   const zoom = viewport?.zoom ?? localZoom;
   const [bounds, setBounds] = useState({ width: 0, height: 0, density: 1 });
   const [failed, setFailed] = useState<"manifest" | "page">();
@@ -232,6 +241,13 @@ export default function LessonReader({
     scroller.current?.scrollTo(0, 0);
   }
 
+  const zoomSteps = [0.5, 1, 0, 1.5, 2];
+  const zoomStep = zoomSteps.indexOf(zoom);
+  function changeZoom(value: number) {
+    setZoom(value);
+    onZoom?.();
+  }
+
   return (
     <div
       className={styles.reader}
@@ -242,15 +258,15 @@ export default function LessonReader({
       onBlurCapture={() => onComposition?.(false)}
     >
       <div className={styles.controls}>
-        <strong title={lesson.title}>{lesson.title}</strong>
         <div className={styles.navigation}>
           <button
             type="button"
             aria-label={text.previous}
+            title={text.previous}
             disabled={index <= 0}
             onClick={() => jump(index - 1)}
           >
-            ‹
+            <ControlIcon name="back" />
           </button>
           <select
             aria-label={text.page}
@@ -267,40 +283,45 @@ export default function LessonReader({
           <button
             type="button"
             aria-label={text.next}
+            title={text.next}
             disabled={!manifest || index + 1 >= manifest.pages.length}
             onClick={() => jump(index + 1)}
           >
-            ›
+            <ControlIcon name="next" />
+          </button>
+        </div>
+        <div className={styles.navigation}>
+          <button
+            type="button"
+            aria-label={text.zoomOut}
+            title={text.zoomOut}
+            disabled={zoomStep < 1}
+            onClick={() => changeZoom(zoomSteps[zoomStep - 1])}
+          >
+            <ControlIcon name="minus" />
           </button>
           <select
             aria-label={text.zoom}
             value={zoom}
-            onChange={(event) => {
-              setZoom(Number(event.target.value));
-              onZoom?.();
-            }}
+            onChange={(event) => changeZoom(Number(event.target.value))}
           >
             <option value={0.5}>50%</option>
             <option value={1}>{text.fit}</option>
+            <option value={0}>{text.fitWidth}</option>
             <option value={1.5}>150%</option>
             <option value={2}>200%</option>
           </select>
+          <button
+            type="button"
+            aria-label={text.zoomIn}
+            title={text.zoomIn}
+            disabled={zoomStep === zoomSteps.length - 1}
+            onClick={() => changeZoom(zoomSteps[zoomStep + 1])}
+          >
+            <ControlIcon name="plus" />
+          </button>
         </div>
-        {active && shownPage?.audio?.length ? (
-          <PageAudio
-            key={shownPage.id}
-            clips={shownPage.audio}
-            manifestPath={manifestPath}
-            language={language}
-            onTrack={onLessonAudio}
-            cue={listening?.pageId === shownPage.id ? listening : undefined}
-            onListen={
-              onListen &&
-              ((clip, playing, position) =>
-                onListen(shownPage.id, clip, playing, position))
-            }
-          />
-        ) : null}
+        {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
         {manifest && tools?.(manifest)}
       </div>
       <div className={styles.content}>
@@ -329,6 +350,23 @@ export default function LessonReader({
             >
               <div className={styles.canvas} ref={slot} />
               {overlay?.(frame)}
+              {shownPage?.audio?.length ? (
+                <PageAudio
+                  key={shownPage.id}
+                  clips={shownPage.audio}
+                  manifestPath={manifestPath}
+                  language={language}
+                  onTrack={onLessonAudio}
+                  cue={
+                    listening?.pageId === shownPage.id ? listening : undefined
+                  }
+                  onListen={
+                    onListen &&
+                    ((clip, playing, position) =>
+                      onListen(shownPage.id, clip, playing, position))
+                  }
+                />
+              ) : null}
             </div>
           )}
           {failed ? (

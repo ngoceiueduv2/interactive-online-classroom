@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
+import { ControlIcon } from "../classroom/ControlIcon";
 import type { InputChoice, InputKind } from "./inputs";
 import styles from "./deviceControl.module.css";
 
@@ -45,12 +46,11 @@ export function DeviceControl({
       <button
         className={styles.toggle}
         aria-label={title}
-        title={caption}
+        title={`${title} · ${caption}`}
         disabled={disabled || input.busy || toggleDisabled}
         onClick={toggle}
       >
-        <span>{title}</span>
-        <small>{caption}</small>
+        <ControlIcon name={kind} off={!active} />
       </button>
       <button
         type="button"

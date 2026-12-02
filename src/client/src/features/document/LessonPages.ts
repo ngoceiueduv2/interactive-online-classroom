@@ -107,11 +107,11 @@ export class LessonPages {
             pixels > maxPixels
           )
             throw new Error("Invalid image dimensions");
+          const fitWidth = width / element.naturalWidth;
           const scale =
-            Math.min(
-              width / element.naturalWidth,
-              height / element.naturalHeight,
-            ) * zoom;
+            zoom > 0 && zoom <= 1
+              ? Math.min(fitWidth, height / element.naturalHeight) * zoom
+              : fitWidth * (zoom || 1);
           const frame: Frame = {
             index,
             key,
@@ -154,8 +154,11 @@ export class LessonPages {
         const page = await document.getPage(1);
         if (generation !== this.generation || this.closed) return;
         const natural = page.getViewport({ scale: 1 });
+        const fitWidth = width / natural.width;
         const scale =
-          Math.min(width / natural.width, height / natural.height) * zoom;
+          zoom > 0 && zoom <= 1
+            ? Math.min(fitWidth, height / natural.height) * zoom
+            : fitWidth * (zoom || 1);
         const viewport = page.getViewport({ scale });
         // Leave half the pixel budget available for the visible page during a switch.
         const dpr = Math.min(

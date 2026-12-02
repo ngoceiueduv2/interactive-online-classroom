@@ -20,7 +20,9 @@
   background: #e0e7f6;
 }
 .toggle {
-  min-width: 0;
+  display: grid;
+  place-items: center;
+  min-width: 2.15rem;
   min-height: 2.1rem;
   text-align: left;
   line-height: 1.15;
@@ -28,21 +30,11 @@
   font-size: 0.8rem;
   border-radius: 0.6rem 0 0 0.6rem;
 }
-.toggle small {
-  display: block;
-  color: #4b5e7d;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 0.15rem;
-  font-weight: 400;
-  font-size: 0.66rem;
-}
 .group > .trigger {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.15rem;
+  width: 1.45rem;
   border-left: 1px solid #ccd8e8;
   border-radius: 0 0.6rem 0.6rem 0;
   padding: 0;

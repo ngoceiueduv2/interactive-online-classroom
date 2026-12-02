@@ -1039,6 +1039,24 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await expect(
       paper(student, "pdf").locator("canvas[data-pdf-canvas]"),
     ).toBeVisible();
+    await connected(teacher, student);
+    await expect(zoom(student)).toHaveValue("0");
+    await student.page
+      .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
+      .click();
+    await expect(paper(teacher, "pdf")).toBeHidden();
+    await seesColor(teacher.page, "green");
+    await teacher.page
+      .getByRole("button", { name: "Về sách", exact: true })
+      .click();
+    await expect(paper(teacher, "pdf")).toBeVisible();
+    await teacher.page
+      .getByRole("button", { name: "Xem màn hình", exact: true })
+      .click();
+    await student.page
+      .getByRole("button", { name: "Dừng chia sẻ", exact: true })
+      .click();
+    await expect(paper(teacher, "pdf")).toBeVisible();
     await zoom(teacher).selectOption("2");
     await expect(zoom(student)).toHaveValue("2");
     await expect
@@ -1063,7 +1081,7 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
       .getByRole("button", { name: "Đang theo giáo viên" })
       .click();
     await zoom(teacher).selectOption("1.5");
-    await expect(zoom(student)).toHaveValue("1");
+    await expect(zoom(student)).toHaveValue("0");
     await student.page
       .getByRole("button", { name: "Về trang giáo viên" })
       .click();
@@ -1263,9 +1281,10 @@ test("prefetches only two pages and cancels them when the reader is hidden", asy
   page.on("requestfailed", (request) =>
     canceled.push(new URL(request.url()).pathname),
   );
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
   try {
     await page.goto(links.studentPath);
-    await join({ context, page });
+    await Promise.all([join({ context, page }), join(teacher)]);
     await expect(page.locator("[data-pdf-page=p001]")).toBeVisible({
       timeout: 15_000,
     });
@@ -1273,7 +1292,11 @@ test("prefetches only two pages and cancels them when the reader is hidden", asy
       .poll(() => requests)
       .toEqual(expect.arrayContaining(["page-002.pdf", "page-003.pdf"]));
     expect(requests.filter((file) => /page-00[45]/.test(file))).toEqual([]);
-    await page.getByRole("button", { name: "Tài liệu", exact: true }).click();
+    await connected({ context, page }, teacher);
+    await teacher.page
+      .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
+      .click();
+    await expect(page.locator("[data-pdf-page=p001]")).toBeHidden();
     await expect
       .poll(
         () => canceled.filter((path) => /page-00[23]\.pdf$/.test(path)).length,
@@ -1281,7 +1304,7 @@ test("prefetches only two pages and cancels them when the reader is hidden", asy
       .toBe(2);
   } finally {
     release();
-    await context.close();
+    await Promise.all([context.close(), teacher.context.close()]);
   }
 });
 
@@ -1355,6 +1378,12 @@ test("answers each typed field, draws owned annotations and reopens saved work",
     await expect(saved(student)).toBeVisible();
 
     const paper = student.page.locator("[data-pdf-page=p002]");
+    await student.page
+      .getByRole("combobox", { name: "Thu phóng" })
+      .selectOption("1");
+    await expect
+      .poll(async () => (await paper.boundingBox())?.height ?? Infinity)
+      .toBeLessThan(750);
     await student.page
       .getByRole("button", { name: "Bút", exact: true })
       .click();
@@ -1717,9 +1746,11 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     await teacher.page
       .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
       .click();
+    await expect(paper(student, 2)).toBeHidden();
+    await seesColor(student.page, "red");
+    await student.page.getByRole("button", { name: "Về sách" }).click();
     await expect(paper(student, 2)).toBeVisible();
     await student.page.getByRole("button", { name: "Xem màn hình" }).click();
-    await seesColor(student.page, "red");
     await linkedPage(student).click();
     await expect(
       student.page.locator("[data-study-question=q1]"),
@@ -1921,6 +1952,22 @@ test("plays a lesson track on both devices and grades saved answers as the teach
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ff0000");
   const student = await seat(browser, baseURL!, links.studentPath, "#00ff00");
   try {
+    for (const { context } of [teacher, student]) {
+      await context.route(
+        "**/lessons/lesson-002/v1/manifest.json",
+        async (route) => {
+          const response = await route.fetch();
+          const manifest = await response.json();
+          manifest.pages[0].audio[0].region = {
+            x: 0.14,
+            y: 0.15,
+            width: 0.12,
+            height: 0.04,
+          };
+          await route.fulfill({ response, json: manifest });
+        },
+      );
+    }
     await Promise.all([join(teacher), join(student)]);
     await student.page.getByRole("radio", { name: "Câu q1 · B" }).check();
     const answer = student.page.getByRole("textbox", {
@@ -1960,10 +2007,13 @@ test("plays a lesson track on both devices and grades saved answers as the teach
     await teacher.page
       .getByRole("combobox", { name: "Tài liệu của lớp" })
       .selectOption({ label: "Synthetic practice sheet · v1" });
-    await teacher.page
-      .getByRole("button", { name: "Cả lớp nghe", exact: true })
-      .click();
-    const audio = ({ page }: Seat) => page.locator("audio[controls]");
+    const playOnPage = teacher.page.getByRole("button", {
+      name: "Phát Synthetic listening sample",
+      exact: true,
+    });
+    await expect(playOnPage).toHaveAttribute("data-audio-region", "true");
+    await playOnPage.click();
+    const audio = ({ page }: Seat) => page.locator("audio[data-lesson-audio]");
     for (const side of [teacher, student])
       await expect
         .poll(() =>
@@ -1991,11 +2041,31 @@ test("plays a lesson track on both devices and grades saved answers as the teach
     );
     expect(Math.abs(left - right)).toBeLessThan(0.8);
     await teacher.page
-      .getByRole("button", { name: "Tạm dừng cả lớp", exact: true })
+      .getByRole("button", {
+        name: "Tạm dừng Synthetic listening sample",
+        exact: true,
+      })
       .click();
     await expect
       .poll(() =>
         audio(student).evaluate((element: HTMLAudioElement) => element.paused),
+      )
+      .toBe(true);
+    await teacher.page
+      .getByRole("button", { name: "Rời phòng", exact: true })
+      .click();
+    await expect(
+      student.page.getByRole("button", { name: "Đang theo giáo viên" }),
+    ).toHaveCount(0);
+    await student.page
+      .getByRole("button", {
+        name: "Phát Synthetic listening sample",
+        exact: true,
+      })
+      .click();
+    await expect
+      .poll(() =>
+        audio(student).evaluate((element: HTMLAudioElement) => !element.paused),
       )
       .toBe(true);
   } finally {
@@ -2465,9 +2535,10 @@ test("switches inputs in a live call and preserves mute and screen sharing", asy
         const source = sources.find(
           (device) => device.kind === kind && (!id || device.deviceId === id),
         );
-        const stream = await nativeCapture(
-          kind === "audioinput" ? { audio: true } : { video: true },
-        );
+        const stream =
+          kind === "audioinput"
+            ? await nativeCapture({ audio: true })
+            : document.createElement("canvas").captureStream(15);
         const track = stream.getTracks()[0];
         Object.defineProperty(track, "label", { value: source?.label });
         permitted.add(kind);
@@ -3310,12 +3381,12 @@ test("records a playable screen with microphone, system audio or classroom audio
     });
     const peerIcon = to.getByRole("img", { name: "teacher1 đang ghi hình" });
     const lessonAudio = from.getByRole("button", {
-      name: "Nghe audio",
+      name: "Phát Synthetic lesson audio",
       exact: true,
     });
     await lessonAudio.click();
     await from
-      .locator("audio[controls]")
+      .locator("audio[data-lesson-audio]")
       .evaluate(async (player: HTMLAudioElement) => {
         player.loop = true;
         await player.play();
@@ -3474,7 +3545,12 @@ test("records a playable screen with microphone, system audio or classroom audio
         () => (window as RecordingFixture).capturedRecording?.active,
       ),
     ).toBe(false);
-    await lessonAudio.click();
+    await from
+      .getByRole("button", {
+        name: "Tạm dừng Synthetic lesson audio",
+        exact: true,
+      })
+      .click();
 
     const share = from.getByRole("button", {
       name: "Chia sẻ màn hình",
@@ -3485,7 +3561,9 @@ test("records a playable screen with microphone, system audio or classroom audio
       exact: true,
     });
     await share.click();
-    await to.getByRole("button", { name: "Xem màn hình", exact: true }).click();
+    await expect(
+      to.getByRole("button", { name: "Về sách", exact: true }),
+    ).toBeVisible();
     await seesColor(to, "red");
     const origins = await Promise.all(
       [from, to].map((page) => page.evaluate(() => performance.timeOrigin)),

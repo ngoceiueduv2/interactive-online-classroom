@@ -4,6 +4,7 @@ export type RoomLanguage = "vi" | "en";
 
 export const roomText = {
   vi: {
+    documentNotes: "Ghi chú",
     title: "Phòng học 1–1",
     joinTitle: "Tham gia phòng học",
     joinHelp: "Bạn có thể bật mic và camera ngay khi vào phòng.",
@@ -114,6 +115,7 @@ export const roomText = {
     },
   },
   en: {
+    documentNotes: "Notes",
     title: "1–1 classroom",
     joinTitle: "Join the classroom",
     joinHelp: "You can turn on your mic and camera when you join.",

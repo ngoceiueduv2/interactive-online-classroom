@@ -1,11 +1,11 @@
 .chat {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   min-width: 0;
   border: 1px solid #d2ddeb;
-  border-radius: 0.48rem;
-  background: #fbfdff;
+  border-radius: 0.8rem;
+  background: #fff;
   overflow: hidden;
 }
 .chat h2 {
@@ -13,7 +13,46 @@
   font-size: 0.83rem;
   border-bottom: 1px solid #e6edf7;
 }
+.header {
+  display: flex;
+  gap: 0.18rem;
+  padding: 0.3rem;
+  border-bottom: 1px solid #e6edf7;
+}
+.header button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border: 0;
+  background: transparent;
+  color: #4b5c77;
+  padding: 0.34rem;
+  font-size: 0.78rem;
+}
+.header button[aria-pressed="true"] {
+  background: #eff3fb;
+  color: #263e73;
+}
+.header svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.thread[hidden] {
+  display: none;
+}
+.discussion {
+  min-height: 0;
+  overflow: auto;
+}
 .history {
+  flex: 1;
   min-height: 0;
   padding: 0.4rem 0.5rem;
   overflow: auto;
@@ -82,6 +121,8 @@
   font-size: 0.8rem;
 }
 .composer button {
+  display: grid;
+  place-items: center;
   min-height: 2rem;
   padding: 0.25rem 0.48rem;
   color: #fff;

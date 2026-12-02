@@ -1,10 +1,6 @@
 .discussion {
-  flex: 0 0 clamp(12.8rem, 31%, 17rem);
   min-width: 0;
-  overflow: auto;
   padding: 0.55rem;
-  border-inline-start: 1px solid #d7e1ee;
-  background: white;
   font-size: 0.8rem;
 }
 .discussion h2 {

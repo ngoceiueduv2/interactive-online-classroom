@@ -715,12 +715,30 @@
       "evidence": ["reports/023-file-picker-and-ket.md"]
     },
     {
+      "id": "ILW-031",
+      "title": "Simplify the classroom stage and teach from the original KET export",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-030"],
+      "requirements": ["FR-02", "FR-04", "FR-06", "FR-13", "FR-18"],
+      "outputs": ["src/client/src/features/document", "src/client/src/features/chat", "scripts/prepare_ket.py", "docs/ket-pilot.md"],
+      "acceptance": [
+        "Show an active share immediately, switch locally between book and share, and restore the book when the share ends. Offer fit width, fit page and zoom with teacher-following and solo study.",
+        "Keep classroom controls compact and accessible. Present notes and feedback in the conversation rail without changing the durable object scopes.",
+        "Prepare the original KET pages and local MP3s with source positions. The teacher's in-page play and pause actions control the follower, who can listen independently when the teacher leaves."
+      ],
+      "verification": ["Two-context Chrome classroom suite, schema and packaging checks, and local smoke with the provided KET export."],
+      "evidence": ["reports/024-compact-classroom-and-ket.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",
       "priority": "MVP",
       "status": "planned",
       "dependsOn": [
+        "ILW-031",
         "ILW-008",
         "ILW-022",
         "ILW-011",

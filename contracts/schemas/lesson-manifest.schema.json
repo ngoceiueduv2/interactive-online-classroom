@@ -46,7 +46,18 @@
               "properties": {
                 "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
                 "label": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
-                "file": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.mp3$" }
+                "file": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.mp3$" },
+                "region": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["x", "y", "width", "height"],
+                  "properties": {
+                    "x": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+                    "y": { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+                    "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                    "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                  }
+                }
               },
               "required": ["id", "label", "file"]
             }

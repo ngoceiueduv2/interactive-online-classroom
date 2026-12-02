@@ -40,7 +40,7 @@ export function RecordButton({ recorder, text }: Props) {
       onClick={() => (active ? recorder.stop() : void recorder.record())}
     >
       <span className={styles.glyph} aria-hidden="true" />
-      <span>{active ? words.stopShort : label}</span>
+      {phase === "ready" && <span>{label}</span>}
     </button>
   );
 }

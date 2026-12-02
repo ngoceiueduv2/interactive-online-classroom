@@ -28,7 +28,12 @@ export type PageMetadata = {
   fields: Field[];
 };
 
-export type LessonAudio = { id: string; label: string; file: string };
+export type LessonAudio = {
+  id: string;
+  label: string;
+  file: string;
+  region?: Rect;
+};
 export type PageFiles = {
   id: string;
   metadata: string;
@@ -77,7 +82,8 @@ function validAudio(clips: LessonAudio[] | undefined) {
           !!clip.label.trim() &&
           clip.label.length <= 80 &&
           typeof clip.file === "string" &&
-          /^[a-z0-9][a-z0-9_-]{0,96}\.mp3$/i.test(clip.file),
+          /^[a-z0-9][a-z0-9_-]{0,96}\.mp3$/i.test(clip.file) &&
+          (clip.region === undefined || validRect(clip.region)),
       ) &&
       new Set(clips.map((clip) => clip.id)).size === clips.length)
   );

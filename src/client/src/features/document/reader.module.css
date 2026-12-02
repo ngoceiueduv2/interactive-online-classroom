@@ -6,7 +6,7 @@
   background: #edf1f7;
   color: #172942;
   overflow: hidden;
-  padding-bottom: 3rem;
+  padding-bottom: 2.8rem;
 }
 .reader[hidden] {
   display: none;
@@ -15,44 +15,79 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.32rem 0.65rem;
-  padding: 0.28rem 0.55rem;
+  gap: 0.23rem 0.5rem;
+  padding: 0.24rem 0.42rem;
   background: white;
   border-bottom: 1px solid #d7e1ee;
   font-size: 0.8rem;
 }
 .controls strong {
-  margin-right: auto;
+  flex: 1 1 5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
+  min-width: 0;
 }
 .navigation {
   display: flex;
   align-items: center;
   gap: 0.24rem;
 }
-.pageAudio,
-.audioPlayer {
+.audioStrip {
+  position: absolute;
+  z-index: 5;
+  inset: 0.3rem 0.3rem auto auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.28rem;
+  max-width: calc(100% - 0.6rem);
 }
-.audioPlayer audio {
-  width: 14rem;
-  height: 2rem;
+.audioStrip [role="alert"] {
+  background: white;
+  padding: 0.2rem;
+  color: #9b1b30;
+}
+.audioButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.75rem;
+  padding: 0.14rem 0.35rem;
+  color: #18499c;
+  background: #fff;
+  border: 1px solid #779ddc;
+  border-radius: 999px;
+  box-shadow: 0 1px 4px #14233a2b;
+  font-size: 0.73rem;
+}
+.audioButton[data-audio-region="true"] {
+  position: absolute;
+  z-index: 5;
+  padding: 0.1rem 0.28rem;
+}
+.audioButton[aria-pressed="true"] {
+  color: #fff;
+  background: #18499c;
+  opacity: 1;
+}
+.controls button:has(svg) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.85rem;
 }
 .controls button,
 .controls select {
   color: inherit;
   font: inherit;
-  border: 1px solid #bdc9d8;
-  border-radius: 0.33rem;
-  background: white;
+  border: 1px solid transparent;
+  border-radius: 0.42rem;
+  background: #f5f7fb;
   padding: 0.18rem 0.42rem;
   min-height: 1.75rem;
+}
+.controls select {
+  max-inline-size: min(31vw, 16rem);
 }
 .controls button[aria-pressed="true"] {
   background: #e6eeff;

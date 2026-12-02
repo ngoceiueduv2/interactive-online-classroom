@@ -5,6 +5,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
+import { ControlIcon } from "../classroom/ControlIcon";
 import LessonReader from "./LessonReader";
 import type { Frame } from "./LessonPages";
 import type { LessonReference, Manifest } from "./contracts";
@@ -83,6 +85,9 @@ type Props = {
   role: Role;
   language: Language;
   active: boolean;
+  showTitle: boolean;
+  discussionOutlet: HTMLDivElement | null;
+  openDiscussion: () => void;
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (page: string) => void;
@@ -111,6 +116,9 @@ export default function LearningDocument(props: Props) {
     role,
     language,
     active,
+    showTitle,
+    discussionOutlet,
+    openDiscussion,
     canPrefetch,
     pageId,
     onPage,
@@ -131,7 +139,6 @@ export default function LearningDocument(props: Props) {
   const [tool, setTool] = useState<Tool>("select");
   const [undo, setUndo] = useState<History[]>([]);
   const [redo, setRedo] = useState<History[]>([]);
-  const [discussion, setDiscussion] = useState(false);
   const [assessment, setAssessment] = useState<AssessmentView>();
   const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
   const retry = page.drafts.some((draft) => draft.issue === "retry");
@@ -186,6 +193,7 @@ export default function LearningDocument(props: Props) {
       lesson={lesson}
       language={language}
       active={active}
+      showTitle={showTitle}
       canPrefetch={canPrefetch}
       pageId={pageId}
       onPage={onPage}
@@ -214,26 +222,32 @@ export default function LearningDocument(props: Props) {
                   key={mode}
                   type="button"
                   aria-pressed={tool === mode}
+                  aria-label={labels[mode]}
+                  title={labels[mode]}
                   onClick={() => setTool(mode)}
                   disabled={!page.ready}
                 >
-                  {labels[mode]}
+                  <ControlIcon name={mode} />
                 </button>
               ),
             )}
             <button
               type="button"
+              aria-label={labels.undo}
+              title={labels.undo}
               disabled={!undo.some(onThisPage) || queued}
               onClick={() => rewind(true)}
             >
-              {labels.undo}
+              <ControlIcon name="undo" />
             </button>
             <button
               type="button"
+              aria-label={labels.redo}
+              title={labels.redo}
               disabled={!redo.some(onThisPage) || queued}
               onClick={() => rewind(false)}
             >
-              {labels.redo}
+              <ControlIcon name="redo" />
             </button>
           </div>
           <div className={styles.saves} role="status">
@@ -285,6 +299,8 @@ export default function LearningDocument(props: Props) {
           {role === "teacher" && lesson.documentId && (
             <button
               type="button"
+              aria-label={language === "vi" ? "Chấm bài" : "Check answers"}
+              title={language === "vi" ? "Chấm bài" : "Check answers"}
               aria-expanded={!!assessment}
               disabled={!page.online || assessment === "loading"}
               onClick={() => {
@@ -299,20 +315,9 @@ export default function LearningDocument(props: Props) {
                   .catch(() => setAssessment("error"));
               }}
             >
-              {language === "vi" ? "Chấm bài" : "Check answers"}
+              <ControlIcon name="check" />
             </button>
           )}
-          <button
-            type="button"
-            aria-expanded={discussion}
-            aria-controls={discussion ? "lesson-discussion" : undefined}
-            onClick={() => {
-              setAssessment(undefined);
-              setDiscussion((open) => !open);
-            }}
-          >
-            {language === "vi" ? "Ghi chú và nhận xét" : "Notes and feedback"}
-          </button>
         </>
       )}
       overlay={(frame) => (
@@ -331,35 +336,38 @@ export default function LearningDocument(props: Props) {
           onShown={onShown}
         />
       )}
-      panel={(frame, manifest) =>
-        assessment ? (
-          <AssessmentPanel
-            result={assessment}
-            manifest={manifest}
-            language={language}
-            review={(answer) => {
-              onFocus?.(answer.pageId, answer.questionId, true);
-              setAssessment(undefined);
-              setDiscussion(true);
-            }}
-          />
-        ) : (
-          discussion && (
-            <LessonDiscussion
-              key={frame.metadata.pageId}
-              metadata={frame.metadata}
-              question={question}
-              role={role}
+      panel={(frame, manifest) => (
+        <>
+          {assessment && (
+            <AssessmentPanel
+              result={assessment}
+              manifest={manifest}
               language={language}
-              workspace={workspace}
-              state={page}
-              focus={(questionId) =>
-                onFocus?.(frame.metadata.pageId, questionId, true)
-              }
+              review={(answer) => {
+                onFocus?.(answer.pageId, answer.questionId, true);
+                setAssessment(undefined);
+                openDiscussion();
+              }}
             />
-          )
-        )
-      }
+          )}
+          {discussionOutlet &&
+            createPortal(
+              <LessonDiscussion
+                key={frame.metadata.pageId}
+                metadata={frame.metadata}
+                question={question}
+                role={role}
+                language={language}
+                workspace={workspace}
+                state={page}
+                focus={(questionId) =>
+                  onFocus?.(frame.metadata.pageId, questionId, true)
+                }
+              />,
+              discussionOutlet,
+            )}
+        </>
+      )}
     />
   );
 }

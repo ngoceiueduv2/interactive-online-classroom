@@ -73,6 +73,7 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                 if (page.Audio is { } audio && (audio.Length > 15 ||
                     audio.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
                         clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
+                        clip.Region is { } region && !region.Fits() ||
                         clip.File is null || !clip.File.EndsWith(".mp3", StringComparison.Ordinal) ||
                         content.Find(id, folder, clip.File) is not { Length: > 0 }) ||
                     audio.Select(clip => clip.Id).Distinct(StringComparer.Ordinal).Count() != audio.Length))
@@ -127,7 +128,12 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
 
     private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages);
     private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio);
-    private sealed record AudioClip(string Id, string Label, string File);
+    private sealed record AudioClip(string Id, string Label, string File, Region? Region);
+    private sealed record Region(double X, double Y, double Width, double Height)
+    {
+        public bool Fits() => X >= 0 && Y >= 0 && Width > 0 && Height > 0 &&
+            X + Width <= 1.000000001 && Y + Height <= 1.000000001;
+    }
     private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields);
     private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options);
     private sealed record Option(string Id);

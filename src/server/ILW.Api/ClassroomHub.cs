@@ -118,7 +118,7 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
     public async Task SetStudyViewport(Guid? documentId, string page, double x, double y, double zoom)
     {
         if (!double.IsFinite(x) || !double.IsFinite(y) || x is < 0 or > 1 || y is < 0 or > 1 ||
-            zoom is not (0.5 or 1 or 1.5 or 2)) throw new HubException("Invalid study viewport.");
+            zoom is not (0 or 0.5 or 1 or 1.5 or 2)) throw new HubException("Invalid study viewport.");
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
         if (member.Role != "teacher") throw new HubException("Only the teacher publishes the study viewport.");
         var selected = member.RequireDocument(documentId);

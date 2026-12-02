@@ -62,6 +62,7 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         audio_ids: set[str] = set()
         for clip in page.get("audio", []):
             require(clip["id"] not in audio_ids, "duplicate audio ID")
+            require("region" not in clip or rect_fits(clip["region"]), f"audio out of page: {clip['id']}")
             audio_file = manifest_path.parent / clip["file"]
             require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
             audio_ids.add(clip["id"])

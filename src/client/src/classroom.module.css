@@ -222,15 +222,37 @@
 }
 .badge {
   position: absolute;
-  inset: 0.4rem auto auto 0.4rem;
-  border-radius: 0.35rem;
-  background: #243751;
-  padding: 0.15rem 0.4rem;
+  z-index: 6;
+  inset: 0.5rem auto auto 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  border-radius: 0.72rem;
+  background: #17253bea;
+  color: #f7f9ff;
+  padding: 0.3rem 0.4rem 0.3rem 0.56rem;
   font-size: 0.75rem;
+}
+.badge[data-reading="true"] {
+  inset: auto 0.45rem 3.1rem auto;
+}
+.badge button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.24rem 0.42rem;
+  background: #ffffff1a;
+  color: inherit;
+  border-color: #ffffff32;
+  font-size: inherit;
+}
+.badge svg {
+  width: 0.88rem;
+  height: 0.88rem;
 }
 .participants {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 0.3rem;
   min-width: 0;
   min-height: 0;
@@ -334,11 +356,15 @@
   background: #f8fafff2;
   backdrop-filter: blur(12px);
   border: 1px solid #d5dfeb;
-  border-radius: 0.65rem;
+  border-radius: 0.9rem;
   padding: 0.24rem;
   box-shadow: 0 0.25rem 1rem #07102151;
 }
 .toolbar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.15rem;
   padding: 0.36rem 0.56rem;
   min-height: 2.15rem;
   font-size: 0.78rem;
@@ -357,8 +383,9 @@
   }
 }
 .leave {
-  color: #a22b32;
-  border-color: #e1b7bd;
+  color: #fff;
+  background: #bd3445;
+  border-color: #bd3445;
 }
 .roomNotice {
   position: absolute;

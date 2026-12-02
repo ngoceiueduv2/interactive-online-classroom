@@ -70,6 +70,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             }
             var seat = new Seat(participant, member.Role, resumeKey, connection);
             room.Seats[member.Role] = seat;
+            if (member.Role == "teacher" && !resumed) room.Listening = null;
             if (!resumed || retainedEpoch != room.MediaEpoch) room.ResetMedia();
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
@@ -93,6 +94,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             seat.ExpiresAt = keepSeat ? observedAt.Add(ReconnectGrace) : DateTimeOffset.MinValue;
             var bothLeft = !keepSeat && !brokePair && room.PairBrokenExplicitly;
             room.Recordings.Remove(seat.Role);
+            if (seat.Role == "teacher" && !keepSeat) room.Listening = null;
             if (keepSeat) room.Share = null;
             else
             {
@@ -336,6 +338,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                     if (expired is not null)
                     {
                         room.Seats.Remove(expired.Role);
+                        if (expired.Role == "teacher") room.Listening = null;
                         room.ResetMedia();
                         await PublishAsync(room);
                     }

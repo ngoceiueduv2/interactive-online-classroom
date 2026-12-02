@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
+import { ControlIcon } from "../classroom/ControlIcon";
 import { chatQueueLimit, type ChatAnchor, type ChatThread } from "./ChatThread";
 import styles from "./chatPanel.module.css";
 
@@ -17,6 +18,11 @@ export function ChatPanel({
   anchor,
   pageLabel,
   openAnchor,
+  discussion,
+  setDiscussion,
+  discussionOutlet,
+  discussionLabel,
+  discussionUnavailable,
 }: {
   thread: ChatThread;
   role: "teacher" | "student";
@@ -25,6 +31,11 @@ export function ChatPanel({
   anchor?: ChatAnchor;
   pageLabel: (anchor: ChatAnchor) => string | undefined;
   openAnchor: (anchor: ChatAnchor) => void;
+  discussion: boolean;
+  setDiscussion?: (visible: boolean) => void;
+  discussionOutlet: (element: HTMLDivElement | null) => void;
+  discussionLabel: string;
+  discussionUnavailable: string;
 }) {
   const state = useSyncExternalStore(thread.subscribe, thread.snapshot);
   const [draft, setDraft] = useState("");
@@ -51,7 +62,7 @@ export function ChatPanel({
     }
     if (nearBottom.current) list.current.scrollTop = list.current.scrollHeight;
     else if (received) setUnread(true);
-  }, [state.messages, state.loading, state.pending]);
+  }, [state.messages, state.loading, state.pending, discussion]);
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,123 +100,165 @@ export function ChatPanel({
 
   return (
     <section className={styles.chat} aria-label={words.title}>
-      <h2>{words.title}</h2>
-      <div
-        ref={list}
-        className={styles.history}
-        role="log"
-        tabIndex={0}
-        aria-label={words.messages}
-        onScroll={(event) => {
-          const { scrollHeight, clientHeight, scrollTop } = event.currentTarget;
-          nearBottom.current = scrollHeight - clientHeight - scrollTop < 36;
-          if (nearBottom.current) setUnread(false);
-        }}
-      >
-        {state.hasOlder && (
-          <button
-            type="button"
-            disabled={!state.online || state.loading}
-            className={styles.historyButton}
-            onClick={loadOlder}
-          >
-            {words.older}
-          </button>
+      <header className={styles.header}>
+        {setDiscussion ? (
+          <>
+            <button
+              type="button"
+              aria-pressed={!discussion}
+              onClick={() => setDiscussion(false)}
+            >
+              <ControlIcon name="chat" />
+              {words.title}
+            </button>
+            <button
+              type="button"
+              aria-label={discussionLabel}
+              title={discussionLabel}
+              aria-pressed={discussion}
+              onClick={() => setDiscussion(true)}
+            >
+              <ControlIcon name="note" />
+              {text.documentNotes}
+            </button>
+          </>
+        ) : (
+          <h2>{words.title}</h2>
         )}
-        {state.historyError && (
-          <button
-            type="button"
-            className={styles.historyButton}
-            disabled={!state.online || state.loading}
-            onClick={() => void thread.load(false)}
-          >
-            {words.historyError}
-          </button>
-        )}
-        {!state.messages.length &&
-          !state.pending.length &&
-          !state.historyError && (
-            <p className={styles.empty}>
-              {state.loading ? words.loading : words.empty}
-            </p>
-          )}
-        {state.messages.map((message, index) => (
-          <article
-            key={message.id}
-            className={styles.message}
-            data-mine={message.role === role}
-            aria-label={message.role === role ? text.you : other}
-          >
-            <p>
-              {message.role !== role &&
-                state.messages[index - 1]?.role !== message.role && (
-                  <span className={styles.author}>{other}</span>
-                )}
-              <span>{message.body}</span>
-              {message.anchor && anchorButton(message.anchor)}
-            </p>
-          </article>
-        ))}
-        {state.pending.map((pending, index) => (
-          <article key={pending.id} className={styles.message} data-mine="true">
-            <p>
-              {pending.body}
-              {pending.anchor && anchorButton(pending.anchor)}
-            </p>
-            <small>
-              {index === 0 && state.sendError
-                ? words.unsent
-                : state.sending === pending.id
-                  ? words.sending
-                  : words.queued}
-            </small>
-            {index === 0 && state.sendError && (
-              <button
-                type="button"
-                disabled={!state.online}
-                onClick={() => void thread.retry()}
-              >
-                {words.retry}
-              </button>
-            )}
-          </article>
-        ))}
-      </div>
-      {unread && (
-        <button
-          type="button"
-          className={styles.historyButton}
-          onClick={goToLatest}
-        >
-          {words.newMessages}
-        </button>
-      )}
-      <form className={styles.composer} onSubmit={send}>
-        <textarea
-          aria-label={words.input}
-          placeholder={words.input}
-          value={draft}
-          maxLength={500}
-          rows={2}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key !== "Enter" ||
-              event.shiftKey ||
-              event.nativeEvent.isComposing
-            )
-              return;
-            event.preventDefault();
-            if (canSend) event.currentTarget.form?.requestSubmit();
+      </header>
+      <div className={styles.thread} hidden={discussion}>
+        <div
+          ref={list}
+          className={styles.history}
+          role="log"
+          tabIndex={0}
+          aria-label={words.messages}
+          onScroll={(event) => {
+            const { scrollHeight, clientHeight, scrollTop } =
+              event.currentTarget;
+            nearBottom.current = scrollHeight - clientHeight - scrollTop < 36;
+            if (nearBottom.current) setUnread(false);
           }}
-        />
-        <button type="submit" disabled={!canSend}>
-          {words.send}
-        </button>
-      </form>
-      {state.storageError && <p role="alert">{words.storageError}</p>}
-      {state.pending.length >= chatQueueLimit && (
-        <p role="status">{words.queueFull}</p>
+        >
+          {state.hasOlder && (
+            <button
+              type="button"
+              disabled={!state.online || state.loading}
+              className={styles.historyButton}
+              onClick={loadOlder}
+            >
+              {words.older}
+            </button>
+          )}
+          {state.historyError && (
+            <button
+              type="button"
+              className={styles.historyButton}
+              disabled={!state.online || state.loading}
+              onClick={() => void thread.load(false)}
+            >
+              {words.historyError}
+            </button>
+          )}
+          {!state.messages.length &&
+            !state.pending.length &&
+            !state.historyError && (
+              <p className={styles.empty}>
+                {state.loading ? words.loading : words.empty}
+              </p>
+            )}
+          {state.messages.map((message, index) => (
+            <article
+              key={message.id}
+              className={styles.message}
+              data-mine={message.role === role}
+              aria-label={message.role === role ? text.you : other}
+            >
+              <p>
+                {message.role !== role &&
+                  state.messages[index - 1]?.role !== message.role && (
+                    <span className={styles.author}>{other}</span>
+                  )}
+                <span>{message.body}</span>
+                {message.anchor && anchorButton(message.anchor)}
+              </p>
+            </article>
+          ))}
+          {state.pending.map((pending, index) => (
+            <article
+              key={pending.id}
+              className={styles.message}
+              data-mine="true"
+            >
+              <p>
+                {pending.body}
+                {pending.anchor && anchorButton(pending.anchor)}
+              </p>
+              <small>
+                {index === 0 && state.sendError
+                  ? words.unsent
+                  : state.sending === pending.id
+                    ? words.sending
+                    : words.queued}
+              </small>
+              {index === 0 && state.sendError && (
+                <button
+                  type="button"
+                  disabled={!state.online}
+                  onClick={() => void thread.retry()}
+                >
+                  {words.retry}
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+        {unread && (
+          <button
+            type="button"
+            className={styles.historyButton}
+            onClick={goToLatest}
+          >
+            {words.newMessages}
+          </button>
+        )}
+        <form className={styles.composer} onSubmit={send}>
+          <textarea
+            aria-label={words.input}
+            placeholder={words.input}
+            value={draft}
+            maxLength={500}
+            rows={2}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key !== "Enter" ||
+                event.shiftKey ||
+                event.nativeEvent.isComposing
+              )
+                return;
+              event.preventDefault();
+              if (canSend) event.currentTarget.form?.requestSubmit();
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label={words.send}
+            title={words.send}
+          >
+            <ControlIcon name="send" />
+          </button>
+        </form>
+        {state.storageError && <p role="alert">{words.storageError}</p>}
+        {state.pending.length >= chatQueueLimit && (
+          <p role="status">{words.queueFull}</p>
+        )}
+      </div>
+      {discussion && (
+        <div className={styles.discussion} ref={discussionOutlet}>
+          {!anchor && <p className={styles.empty}>{discussionUnavailable}</p>}
+        </div>
       )}
     </section>
   );
