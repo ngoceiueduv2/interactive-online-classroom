@@ -1,4 +1,5 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
+import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import {
   rememberRecordingFolder,
   savedRecordingFolder,
@@ -26,7 +27,7 @@ type Phase =
   | "saved"
   | "failed";
 type ErrorCode =
-  "request" | "file" | "fileBusy" | "tab" | "capture" | "write" | "encoding";
+  "request" | "file" | "fileBusy" | "screen" | "capture" | "write" | "encoding";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
@@ -40,15 +41,6 @@ type BrowserPicker = (options: {
   suggestedName: string;
   types: { description: string; accept: Record<string, string[]> }[];
 }) => Promise<FileSystemFileHandle>;
-type CaptureDevice = MediaDevices & {
-  setCaptureHandleConfig?: (config: {
-    handle: string;
-    permittedOrigins: string[];
-  }) => void;
-};
-type CaptureTrack = MediaStreamTrack & {
-  getCaptureHandle?: () => { handle: string } | null;
-};
 type FileWindow = Window & { showSaveFilePicker?: BrowserPicker };
 
 const formats = [
@@ -106,7 +98,8 @@ class AudioMix {
 
 type Run = {
   id: string;
-  video: CaptureTrack;
+  source: MediaStream;
+  systemAudio?: MediaStreamTrack;
   mixer: AudioMix;
   recorder: MediaRecorder;
   writer: FileSystemWritableFileStream;
@@ -122,7 +115,6 @@ type Destination =
 export class LocalRecorder {
   private view: Status = { phase: "idle", available: false };
   private readonly listeners = new Set<() => void>();
-  private readonly handle = crypto.randomUUID();
   private readonly format =
     typeof MediaRecorder === "undefined"
       ? undefined
@@ -140,21 +132,11 @@ export class LocalRecorder {
     private readonly hub: HubConnection,
     private readonly audioInputs: () => AudioInputs,
   ) {
-    const media = navigator.mediaDevices as CaptureDevice | undefined;
-    try {
-      media?.setCaptureHandleConfig?.({
-        handle: this.handle,
-        permittedOrigins: [location.origin],
-      });
-      this.canCapture = !!(
-        media?.setCaptureHandleConfig &&
-        typeof media.getDisplayMedia === "function" &&
-        (this.directoryPicker || (window as FileWindow).showSaveFilePicker) &&
-        this.format
-      );
-    } catch {
-      this.canCapture = false;
-    }
+    this.canCapture = !!(
+      typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
+      (this.directoryPicker || (window as FileWindow).showSaveFilePicker) &&
+      this.format
+    );
     if (this.canCapture && this.directoryPicker)
       void savedRecordingFolder()
         .then((folder) => {
@@ -316,26 +298,13 @@ export class LocalRecorder {
         () => true,
         () => false,
       );
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        preferCurrentTab: true,
-        surfaceSwitching: "exclude",
-        monitorTypeSurfaces: "exclude",
-        video: { displaySurface: "browser", frameRate: { ideal: 15, max: 15 } },
-        audio: false,
-      } as DisplayMediaStreamOptions);
+      const capture = await captureMonitor(15, true);
+      const { video } = capture;
+      stream = capture.stream;
       if (revision !== this.revision) return;
-      const video = stream.getVideoTracks()[0] as CaptureTrack | undefined;
-      if (
-        !video ||
-        video.getSettings().displaySurface !== "browser" ||
-        video.getCaptureHandle?.()?.handle !== this.handle
-      ) {
-        failure = "tab";
-        throw new Error("Wrong recording source");
-      }
       if (!(await ready)) throw new Error("Audio mixer unavailable");
+      const [systemAudio] = stream.getAudioTracks();
       mixer = new AudioMix(context);
-      mixer.update(this.audioInputs());
       failure = "file";
       const file =
         "file" in destination
@@ -360,17 +329,15 @@ export class LocalRecorder {
       announced = true;
       await this.hub.invoke("StartRecording", id);
       if (revision !== this.revision) return;
-      if (
-        video.readyState !== "live" ||
-        video.getCaptureHandle?.()?.handle !== this.handle
-      ) {
+      if (video.readyState !== "live") {
         failure = "capture";
         throw new Error("Recording source ended");
       }
       failure = "encoding";
       const run: Run = {
         id,
-        video,
+        source: stream,
+        systemAudio,
         mixer,
         writer,
         recorder,
@@ -378,10 +345,13 @@ export class LocalRecorder {
         written: 0,
         writes: Promise.resolve(),
       };
+      mixer.update(this.recordingInputs(run));
       video.onended = () => this.stop();
-      video.addEventListener("capturehandlechange", () => {
-        if (video.getCaptureHandle?.()?.handle !== this.handle) this.stop();
-      });
+      for (const event of ["mute", "unmute", "ended"]) {
+        systemAudio?.addEventListener(event, () => {
+          if (this.run === run) this.synchronizeAudio();
+        });
+      }
       recorder.ondataavailable = ({ data }) => this.write(run, data);
       recorder.onerror = () => {
         run.error = "encoding";
@@ -412,11 +382,13 @@ export class LocalRecorder {
           this.update({
             phase: "failed",
             error:
-              failure === "file" &&
-              error instanceof DOMException &&
-              error.name === "NoModificationAllowedError"
-                ? "fileBusy"
-                : failure,
+              error instanceof MonitorSelectionError
+                ? "screen"
+                : failure === "file" &&
+                    error instanceof DOMException &&
+                    error.name === "NoModificationAllowedError"
+                  ? "fileBusy"
+                  : failure,
           });
       }
     } finally {
@@ -430,15 +402,22 @@ export class LocalRecorder {
     }
   }
 
+  private recordingInputs({ systemAudio }: Run): AudioInputs {
+    const inputs = this.audioInputs();
+    // System audio already carries the remote voice and lesson playing on this device.
+    return systemAudio?.readyState === "live" && !systemAudio.muted
+      ? [inputs[0], systemAudio, null]
+      : inputs;
+  }
+
   synchronizeAudio() {
-    if (this.view.phase !== "recording") return;
+    const run = this.run;
+    if (!run || this.view.phase !== "recording") return;
     try {
-      this.run?.mixer.update(this.audioInputs());
+      run.mixer.update(this.recordingInputs(run));
     } catch {
-      if (this.run) {
-        this.run.error = "encoding";
-        this.stop();
-      }
+      run.error = "encoding";
+      this.stop();
     }
   }
 
@@ -447,7 +426,7 @@ export class LocalRecorder {
     if (!run || this.view.phase === "saving") return;
     this.update({ phase: "saving" });
     if (run.recorder.state !== "inactive") run.recorder.stop();
-    run.video.stop();
+    run.source.getTracks().forEach((track) => track.stop());
     if (notifyPeer) void this.release(run.id);
   }
 
@@ -487,7 +466,6 @@ export class LocalRecorder {
 
   private async finish(run: Run) {
     this.stop();
-    run.video.stop();
     run.mixer.dispose();
     await run.writes;
     try {

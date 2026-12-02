@@ -6,6 +6,7 @@ import {
 } from "@microsoft/signalr";
 import { Peer, screenFrameRate, type Signal } from "../media/Peer";
 import { AudioActivity } from "../media/AudioActivity";
+import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import { ChatThread } from "../chat/ChatThread";
 import type { LessonReference } from "../document/contracts";
 import { LearningWorkspace } from "../document/LearningWorkspace";
@@ -388,13 +389,8 @@ export class Classroom {
     let track: MediaStreamTrack | undefined;
     let id: string | null = null;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: screenFrameRate, max: screenFrameRate } },
-        audio: false,
-        selfBrowserSurface: "exclude",
-      } as DisplayMediaStreamOptions);
-      track = stream.getVideoTracks()[0];
-      if (this.peer !== peer || !track || track.readyState !== "live") return;
+      ({ stream, video: track } = await captureMonitor(screenFrameRate, false));
+      if (this.peer !== peer || track.readyState !== "live") return;
       id = await this.hub.invoke<string | null>("AcquireShare", peer.epoch);
       if (!id) {
         this.update({ notice: "shareTaken" });
@@ -419,9 +415,11 @@ export class Classroom {
     } catch (error) {
       this.update({
         notice:
-          error instanceof DOMException && error.name === "NotAllowedError"
-            ? "shareCanceled"
-            : "shareFailed",
+          error instanceof MonitorSelectionError
+            ? "shareWrongSource"
+            : error instanceof DOMException && error.name === "NotAllowedError"
+              ? "shareCanceled"
+              : "shareFailed",
       });
       if (this.screen === track && track) await this.stopShare();
     } finally {

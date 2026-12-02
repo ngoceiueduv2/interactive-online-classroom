@@ -26,8 +26,9 @@ type MediaSample = {
   sendingVideo: boolean;
 };
 type FixtureWindow = Window & {
-  testPicker?: (mode: "hold" | "reject" | "normal") => void;
+  testPicker?: (mode: "hold" | "reject" | "normal" | "window") => void;
   testChoose?: () => void;
+  testDisplayTrack?: MediaStreamTrack;
   testCloseSocket?: () => void;
   testEndShare?: () => void;
   testAudioPackets?: () => Promise<number>;
@@ -445,11 +446,17 @@ async function seat(
           }),
         ),
       });
-      let mode: "hold" | "reject" | "normal" = "normal";
+      let mode: "hold" | "reject" | "normal" | "window" = "normal";
       fixture.testPicker = (value) => {
         mode = value;
       };
-      navigator.mediaDevices.getDisplayMedia = async () => {
+      navigator.mediaDevices.getDisplayMedia = async (options) => {
+        if (
+          typeof options?.video !== "object" ||
+          options.video.displaySurface !== "monitor" ||
+          options.audio !== false
+        )
+          throw new Error("Expected screen video without system audio");
         if (mode === "reject")
           throw new DOMException("Picker canceled", "NotAllowedError");
         if (mode === "hold")
@@ -463,6 +470,9 @@ async function seat(
         ctx.fillStyle = color;
         const stream = canvas.captureStream(12);
         const track = stream.getVideoTracks()[0];
+        const displaySurface = mode === "window" ? "window" : "monitor";
+        Object.assign(track, { getSettings: () => ({ displaySurface }) });
+        fixture.testDisplayTrack = track;
         const paint = setInterval(() => {
           if (track.readyState === "ended") {
             clearInterval(paint);
@@ -2352,6 +2362,21 @@ test("cancel and reconnect return the screen slot to both roles", async ({
       teacher.page.getByText("Bạn đã hủy hoặc từ chối chia sẻ."),
     ).toBeVisible();
     await teacher.page.evaluate(() =>
+      (window as FixtureWindow).testPicker!("window"),
+    );
+    await share.click();
+    await expect(
+      teacher.page.getByText(/Hãy chọn một màn hình trong mục Toàn màn hình/),
+    ).toBeVisible();
+    expect(
+      await teacher.page.evaluate(
+        () => (window as FixtureWindow).testDisplayTrack?.readyState,
+      ),
+    ).toBe("ended");
+    await expect(
+      student.page.getByRole("button", { name: "Chia sẻ màn hình" }),
+    ).toBeEnabled();
+    await teacher.page.evaluate(() =>
       (window as FixtureWindow).testPicker!("normal"),
     );
     await share.click();
@@ -2393,9 +2418,12 @@ type RecordingFixture = Window & {
   recordingChunks?: number;
   cancelRecordingFolder?: boolean;
   recordingFolderPicks?: number;
-  recordingTabPicks?: number;
+  recordingScreenPicks?: number;
   expireRecordingActivation?: boolean;
   suggestedRecordingName?: string;
+  recordingSurface?: "browser" | "monitor";
+  includeSystemAudio?: boolean;
+  capturedRecording?: MediaStream;
 };
 
 test("keeps recording notifications scoped to the seat that started them", async ({
@@ -2488,15 +2516,13 @@ test("keeps Record unavailable when the classroom server uses the old recording 
   }
 });
 
-test("records a playable classroom tab with both voices and book audio", async ({
+test("records a playable screen with microphone, system audio or classroom audio", async ({
   browser,
   baseURL,
   admin: request,
 }) => {
-  const nativeCapture = process.env.ILW_NATIVE_CAPTURE === "1";
   const longSample = process.env.ILW_RECORDING_SAMPLE === "1";
-  test.setTimeout(longSample ? 165_000 : 75_000);
-  const titles = ["ILW Record Test Teacher", "ILW Record Test Student"];
+  test.setTimeout(longSample ? 165_000 : 90_000);
   const links = await createRoom(request);
   expect(
     (
@@ -2505,21 +2531,8 @@ test("records a playable classroom tab with both voices and book audio", async (
       })
     ).status(),
   ).toBe(204);
-  const native = nativeCapture
-    ? await Promise.all(
-        titles.map((title) =>
-          chromium.launch({
-            channel: "chrome",
-            args: [
-              "--auto-select-tab-capture-source-by-title=" + title,
-              "--autoplay-policy=no-user-gesture-required",
-            ],
-          }),
-        ),
-      )
-    : [];
-  const teacher = await (native[0] ?? browser).newContext({ baseURL });
-  const student = await (native[1] ?? browser).newContext({ baseURL });
+  const teacher = await browser.newContext({ baseURL });
+  const student = await browser.newContext({ baseURL });
   try {
     const sampleCount = 48_000;
     const lessonWav = Buffer.alloc(44 + sampleCount * 2);
@@ -2564,7 +2577,7 @@ test("records a playable classroom tab with both voices and book audio", async (
       [student, 690],
     ] as const) {
       await context.addInitScript(
-        ({ frequency, nativeCapture }) => {
+        ({ frequency, systemFrequency }) => {
           const fixture = window as RecordingFixture;
           const query = navigator.permissions.query.bind(navigator.permissions);
           navigator.permissions.query = async (descriptor) =>
@@ -2590,26 +2603,17 @@ test("records a playable classroom tab with both voices and book audio", async (
             await audio.resume();
             return destination.stream;
           };
-          let handle = "";
-          if (!nativeCapture) {
-            Object.assign(media, {
-              setCaptureHandleConfig: (config: { handle: string }) => {
-                handle = config.handle;
-              },
-            });
-          }
-          function syntheticTab(recording: boolean) {
+          function syntheticScreen(recording: boolean) {
             const canvas = document.createElement("canvas");
             canvas.width = 320;
             canvas.height = 180;
             const ctx = canvas.getContext("2d")!;
             const stream = canvas.captureStream(12);
             const [track] = stream.getVideoTracks();
-            if (recording)
-              Object.assign(track, {
-                getCaptureHandle: () => ({ handle }),
-                getSettings: () => ({ displaySurface: "browser" }),
-              });
+            const displaySurface = recording
+              ? (fixture.recordingSurface ?? "monitor")
+              : "monitor";
+            Object.assign(track, { getSettings: () => ({ displaySurface }) });
             const timer = window.setInterval(() => {
               if (track.readyState === "ended") {
                 window.clearInterval(timer);
@@ -2620,11 +2624,20 @@ test("records a playable classroom tab with both voices and book audio", async (
             }, 50);
             return stream;
           }
-          const captureTab = media.getDisplayMedia.bind(media);
           media.getDisplayMedia = async (options) => {
-            if (!options || !("preferCurrentTab" in options))
-              return syntheticTab(false);
-            fixture.recordingTabPicks = (fixture.recordingTabPicks ?? 0) + 1;
+            if (
+              typeof options?.video !== "object" ||
+              options.video.displaySurface !== "monitor"
+            )
+              throw new Error("Expected a monitor capture request");
+            if (options.audio !== true) return syntheticScreen(false);
+            if (
+              !("systemAudio" in options) ||
+              options.systemAudio !== "include"
+            )
+              throw new Error("Expected an option to include system audio");
+            fixture.recordingScreenPicks =
+              (fixture.recordingScreenPicks ?? 0) + 1;
             if (fixture.expireRecordingActivation) {
               fixture.expireRecordingActivation = false;
               throw new DOMException(
@@ -2632,7 +2645,21 @@ test("records a playable classroom tab with both voices and book audio", async (
                 "InvalidStateError",
               );
             }
-            return nativeCapture ? captureTab(options) : syntheticTab(true);
+            const screen = syntheticScreen(true);
+            fixture.capturedRecording = screen;
+            if (fixture.includeSystemAudio) {
+              const audio = new AudioContext();
+              const oscillator = audio.createOscillator();
+              const volume = audio.createGain();
+              const destination = audio.createMediaStreamDestination();
+              oscillator.frequency.value = systemFrequency;
+              volume.gain.value = 0.12;
+              oscillator.connect(volume).connect(destination);
+              oscillator.start();
+              await audio.resume();
+              screen.addTrack(destination.stream.getAudioTracks()[0]);
+            }
+            return screen;
           };
           Object.assign(window, {
             showDirectoryPicker: async () => {
@@ -2682,7 +2709,7 @@ test("records a playable classroom tab with both voices and book audio", async (
             return file;
           };
         },
-        { frequency, nativeCapture },
+        { frequency, systemFrequency: 1170 },
       );
     }
     const from = await teacher.newPage();
@@ -2700,13 +2727,6 @@ test("records a playable classroom tab with both voices and book audio", async (
     await Promise.all(
       [from, to].map((page) =>
         page.getByRole("button", { name: "Bật mic", exact: true }).click(),
-      ),
-    );
-    await Promise.all(
-      [from, to].map((page, index) =>
-        page.evaluate((title) => {
-          document.title = title;
-        }, titles[index]),
       ),
     );
     const record = from.getByRole("button", { name: "Ghi hình", exact: true });
@@ -2734,13 +2754,32 @@ test("records a playable classroom tab with both voices and book audio", async (
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFolderPicks, fixture.recordingTabPicks ?? 0];
+        return [
+          fixture.recordingFolderPicks,
+          fixture.recordingScreenPicks ?? 0,
+        ];
       }),
     ).toEqual([1, 0]);
     await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
       (window as RecordingFixture).cancelRecordingFolder = false;
+      (window as RecordingFixture).recordingSurface = "browser";
     });
+    await record.click();
+    await expect(
+      from.getByText(/Hãy chọn một màn hình trong mục Toàn màn hình/),
+    ).toBeVisible();
+    await expect(peerIcon).toHaveCount(0);
+    expect(
+      await from.evaluate(() => {
+        const fixture = window as RecordingFixture;
+        fixture.recordingSurface = "monitor";
+        return [
+          fixture.capturedRecording?.active,
+          fixture.suggestedRecordingName,
+        ];
+      }),
+    ).toEqual([false, undefined]);
 
     async function startRecording() {
       await from.bringToFront();
@@ -2753,9 +2792,9 @@ test("records a playable classroom tab with both voices and book audio", async (
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFolderPicks, fixture.recordingTabPicks];
+        return [fixture.recordingFolderPicks, fixture.recordingScreenPicks];
       }),
-    ).toEqual([2, 1]);
+    ).toEqual([2, 2]);
     await expect(
       to.getByRole("button", { name: "Đồng ý ghi hình" }),
     ).toHaveCount(0);
@@ -2773,50 +2812,67 @@ test("records a playable classroom tab with both voices and book audio", async (
     await stop.click();
     await expect(peerIcon).toHaveCount(0);
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
-    const sample = await from.evaluate(async () => {
-      const clip = (window as RecordingFixture).recordingFile!;
-      if (!clip.size) return null;
-      const player = document.createElement("video");
-      player.src = URL.createObjectURL(clip);
-      document.body.append(player);
-      const audio = new AudioContext();
-      const analyser = audio.createAnalyser();
-      const inaudible = audio.createGain();
-      inaudible.gain.value = 0;
-      audio
-        .createMediaElementSource(player)
-        .connect(analyser)
-        .connect(inaudible)
-        .connect(audio.destination);
-      await audio.resume();
-      await player.play();
-      const data = new Float32Array(analyser.frequencyBinCount);
-      const tone = (frequency: number) => {
-        const index = Math.round(
-          (frequency / audio.sampleRate) * analyser.fftSize,
-        );
-        return Math.max(data[index - 1], data[index], data[index + 1]) > -50;
-      };
-      for (let attempt = 0; attempt < 25; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 32));
-        analyser.getFloatFrequencyData(data);
-        if (player.videoWidth > 0 && tone(370) && tone(690) && tone(970)) {
-          const result = {
-            bytes: clip.size,
-            width: player.videoWidth,
-            height: player.videoHeight,
+    const inspectRecording = (wanted: number[], unwanted: number[] = []) =>
+      from.evaluate(
+        async ({ wanted, unwanted }) => {
+          const clip = (window as RecordingFixture).recordingFile!;
+          if (!clip.size) return null;
+          const player = document.createElement("video");
+          player.src = URL.createObjectURL(clip);
+          document.body.append(player);
+          const audio = new AudioContext();
+          const analyser = audio.createAnalyser();
+          const inaudible = audio.createGain();
+          inaudible.gain.value = 0;
+          audio
+            .createMediaElementSource(player)
+            .connect(analyser)
+            .connect(inaudible)
+            .connect(audio.destination);
+          await audio.resume();
+          await player.play();
+          const frame = document.createElement("canvas");
+          frame.width = frame.height = 1;
+          const pixels = frame.getContext("2d")!;
+          const data = new Float32Array(analyser.frequencyBinCount);
+          const tone = (frequency: number) => {
+            const index = Math.round(
+              (frequency / audio.sampleRate) * analyser.fftSize,
+            );
+            return (
+              Math.max(data[index - 1], data[index], data[index + 1]) > -50
+            );
           };
+          let result = null;
+          for (let attempt = 0; attempt < 25; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 32));
+            analyser.getFloatFrequencyData(data);
+            if (
+              player.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+              wanted.every(tone) &&
+              !unwanted.some(tone)
+            ) {
+              pixels.drawImage(player, 0, 0, 1, 1);
+              const [red, green, blue] = pixels.getImageData(0, 0, 1, 1).data;
+              if (blue <= red + 25 || green <= red + 8) continue;
+              result = {
+                bytes: clip.size,
+                width: player.videoWidth,
+                height: player.videoHeight,
+              };
+              break;
+            }
+          }
           await audio.close();
           player.pause();
           URL.revokeObjectURL(player.src);
           player.remove();
           return result;
-        }
-      }
-      return null;
-    });
-    expect(sample).not.toBeNull();
-    await lessonAudio.click();
+        },
+        { wanted, unwanted },
+      );
+    const sample = await inspectRecording([370, 690, 970]);
+    expect(sample).toMatchObject({ width: 320, height: 180 });
     if (longSample)
       console.log(
         JSON.stringify({
@@ -2824,6 +2880,33 @@ test("records a playable classroom tab with both voices and book audio", async (
           activeSeconds: (Date.now() - sampleStarted) / 1000,
         }),
       );
+
+    await from.evaluate(() => {
+      (window as RecordingFixture).includeSystemAudio = true;
+    });
+    await startRecording();
+    await from.waitForFunction(
+      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+    );
+    await from.evaluate(() => {
+      const fixture = window as RecordingFixture;
+      fixture.includeSystemAudio = false;
+      const [video] = fixture.capturedRecording!.getVideoTracks();
+      video.stop();
+      video.dispatchEvent(new Event("ended"));
+    });
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await expect(peerIcon).toHaveCount(0);
+    expect(await inspectRecording([370, 1170], [690, 970])).toMatchObject({
+      width: 320,
+      height: 180,
+    });
+    expect(
+      await from.evaluate(
+        () => (window as RecordingFixture).capturedRecording?.active,
+      ),
+    ).toBe(false);
+    await lessonAudio.click();
 
     const share = from.getByRole("button", {
       name: "Chia sẻ màn hình",
@@ -2932,7 +3015,7 @@ test("records a playable classroom tab with both voices and book audio", async (
     });
     await record.click();
     const continueRecording = from.getByRole("button", {
-      name: "Tiếp tục cho phép ghi tab",
+      name: "Tiếp tục chọn màn hình",
     });
     await expect(continueRecording).toBeEnabled();
     await expect(peerIcon).toHaveCount(0);
@@ -2972,9 +3055,6 @@ test("records a playable classroom tab with both voices and book audio", async (
     await expect(
       from.getByRole("button", { name: "Đổi thư mục lưu bản ghi" }),
     ).toBeVisible();
-    await from.evaluate((title) => {
-      document.title = title;
-    }, titles[0]);
     await startRecording();
     expect(
       await from.evaluate(
@@ -2988,11 +3068,10 @@ test("records a playable classroom tab with both voices and book audio", async (
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
   } finally {
     await Promise.all([teacher.close(), student.close()]);
-    await Promise.all(native.map((running) => running.close()));
   }
 });
 
-test("Chrome captures a real tab and delivers it to the other seat", async ({
+test("rejects a native Chrome tab selection before sharing", async ({
   baseURL,
   admin: request,
 }) => {
@@ -3030,8 +3109,10 @@ test("Chrome captures a real tab and delivers it to the other seat", async ({
     await connected(...seats);
     await from.bringToFront();
     await from.getByRole("button", { name: "Chia sẻ màn hình" }).click();
-    await seesColor(to, "red");
-    await from.getByRole("button", { name: "Dừng chia sẻ" }).click();
+    await expect(
+      from.getByText(/Hãy chọn một màn hình trong mục Toàn màn hình/),
+    ).toBeVisible();
+    await expect(to.getByText("teacher1 đang chia sẻ")).toHaveCount(0);
     await expect(
       to.getByRole("button", { name: "Chia sẻ màn hình" }),
     ).toBeEnabled();

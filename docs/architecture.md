@@ -27,7 +27,7 @@ flowchart LR
 | Workspace state | Hydration, cached snapshot, ACK/revision, pending queue | Trust client IDs as authorization |
 | Collaboration | SignalR groups, focus/presence, committed state, ephemeral messages | Carry media or raw PDF/recordings |
 | Media | One RTCPeerConnection, native audio and video, stats, replace sharer's camera with screen video | Upload recording, carry document state |
-| Recording | Tab capture, audio mix, MediaRecorder, stream-to-disk | Send video to server |
+| Recording | Entire-screen capture, audio mix, MediaRecorder, stream-to-disk | Send video to server |
 | Server | Room admission, single share reservation, API, protocol validation, persistence, timestamps, STUN/TURN configuration | Decode/record/mix audio or video |
 
 ## Proposed repository layout (materialize at ILW-001, not placeholder files)

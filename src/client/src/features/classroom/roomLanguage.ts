@@ -35,12 +35,11 @@ export const roomText = {
       stop: "Dừng ghi hình",
       stopShort: "Dừng ghi",
       live: "Đang ghi hình",
-      pickTab: "Tiếp tục cho phép ghi tab",
-      details:
-        "Ghi tab lớp, tiếng hai bên và audio phát trong sách. Video lưu trên máy bạn.",
-      allowTab:
-        "Trong hộp thoại Chrome, bấm Allow (Cho phép) để ghi nội dung của tab lớp này.",
-      continueTab: "Bấm Tiếp tục để Chrome mở quyền ghi tab.",
+      pickScreen: "Tiếp tục chọn màn hình",
+      details: "Ghi màn hình đã chọn và âm thanh. Video lưu trên máy bạn.",
+      allowScreen:
+        "Chọn màn hình trong mục Toàn màn hình của Chrome. Bật chia sẻ âm thanh hệ thống nếu có.",
+      continueScreen: "Bấm Tiếp tục chọn màn hình để mở hộp chọn của Chrome.",
       changeFolder: "Đổi thư mục lưu bản ghi",
       saving: "Đang lưu bản ghi…",
       saved: "Đã lưu bản ghi trên máy.",
@@ -51,8 +50,8 @@ export const roomText = {
         request: "Chưa báo được trạng thái ghi hình. Vui lòng thử lại.",
         file: "Không thể mở file ghi hình.",
         fileBusy: "File đang được ghi. Hãy chọn một file khác.",
-        tab: "Hãy chọn đúng tab lớp học đang mở.",
-        capture: "Không thể bắt đầu ghi tab và âm thanh.",
+        screen: "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
+        capture: "Không thể bắt đầu ghi màn hình và âm thanh.",
         write:
           "Không thể lưu bản ghi. Hãy kiểm tra dung lượng và quyền ghi file.",
         encoding: "Chrome không thể hoàn tất bản ghi.",
@@ -100,6 +99,8 @@ export const roomText = {
       cameraEnded: "Camera đã ngắt kết nối.",
       shareTaken: "Người còn lại đã bắt đầu chia sẻ.",
       shareCanceled: "Bạn đã hủy hoặc từ chối chia sẻ.",
+      shareWrongSource:
+        "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
       shareFailed:
         "Không thể bắt đầu chia sẻ. Hãy thử lại khi phòng đã kết nối.",
       shareStopped: "Đã dừng chia sẻ. Camera sẽ khôi phục khi kết nối lại.",
@@ -139,12 +140,12 @@ export const roomText = {
       stop: "Stop recording",
       stopShort: "Stop",
       live: "Recording",
-      pickTab: "Continue to allow tab recording",
+      pickScreen: "Continue to select screen",
       details:
-        "Records the classroom tab, both voices and audio played in the book. The video stays on your device.",
-      allowTab:
-        "Choose Allow in Chrome to record the contents of this classroom tab.",
-      continueTab: "Choose Continue to open Chrome's tab permission.",
+        "Records the selected screen and audio. The video stays on your device.",
+      allowScreen:
+        "Select a screen under Entire Screen in Chrome. Turn on system audio sharing if available.",
+      continueScreen: "Choose Continue to select screen in Chrome's picker.",
       changeFolder: "Change recording folder",
       saving: "Saving recording…",
       saved: "Recording saved on this device.",
@@ -154,8 +155,8 @@ export const roomText = {
         request: "Could not announce the recording. Please try again.",
         file: "Could not open the recording file.",
         fileBusy: "This file is already being written. Choose another file.",
-        tab: "Select the current classroom tab.",
-        capture: "Could not capture the tab and audio.",
+        screen: "Select a screen under Entire Screen in Chrome.",
+        capture: "Could not capture the screen and audio.",
         write: "Could not save. Check free space and file permissions.",
         encoding: "Chrome could not finish the recording.",
       },
@@ -203,6 +204,7 @@ export const roomText = {
       cameraEnded: "Camera disconnected.",
       shareTaken: "The other participant started sharing.",
       shareCanceled: "You canceled or declined screen sharing.",
+      shareWrongSource: "Select a screen under Entire Screen in Chrome.",
       shareFailed: "Could not share the screen. Try again when connected.",
       shareStopped:
         "Screen sharing stopped. The camera will recover when reconnected.",
