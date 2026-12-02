@@ -90,12 +90,18 @@ export class Classroom {
   readonly recording = new LocalRecorder(this.hub, () => [
     this.mic,
     this.view.remoteAudio?.getAudioTracks()[0] ?? null,
+    this.lessonAudio,
   ]);
   private peer?: Peer;
   private configuring?: number;
   private pendingSignals: Signal[] = [];
   private pendingState?: RoomState;
   private mic: MediaStreamTrack | null = null;
+  private lessonAudio: MediaStreamTrack | null = null;
+  readonly onLessonAudio = (track: MediaStreamTrack | null) => {
+    this.lessonAudio = track;
+    this.recording.synchronizeAudio();
+  };
   private camera: MediaStreamTrack | null = null;
   private screen: MediaStreamTrack | null = null;
   private shareId?: string;

@@ -310,17 +310,27 @@
   font-weight: 700;
   font-size: 0.68rem;
 }
-.toolbar {
+.dock {
   position: absolute;
   inset: auto auto 0.45rem 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  width: max-content;
+  max-width: calc(100% - 0.8rem);
+  pointer-events: none;
+}
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.26rem;
   align-items: center;
   width: max-content;
-  max-width: calc(100% - 0.8rem);
+  max-width: 100%;
+  pointer-events: auto;
   background: #f8fafff2;
   backdrop-filter: blur(12px);
   border: 1px solid #d5dfeb;
@@ -333,6 +343,18 @@
   min-height: 2.15rem;
   font-size: 0.78rem;
   line-height: 1.2;
+}
+@media (min-width: 1100px) {
+  .dock {
+    max-width: 64%;
+  }
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+  .toolbar > button {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 .leave {
   color: #a22b32;

@@ -2391,8 +2391,8 @@ type RecordingFixture = Window & {
   recordingFile?: Blob;
   failRecordingWrite?: boolean;
   recordingChunks?: number;
-  cancelRecordingFile?: boolean;
-  recordingFilePicks?: number;
+  cancelRecordingFolder?: boolean;
+  recordingFolderPicks?: number;
   recordingTabPicks?: number;
   expireRecordingActivation?: boolean;
   suggestedRecordingName?: string;
@@ -2488,7 +2488,7 @@ test("keeps Record unavailable when the classroom server uses the old recording 
   }
 });
 
-test("records a playable classroom tab from one control with both voices", async ({
+test("records a playable classroom tab with both voices and book audio", async ({
   browser,
   baseURL,
   admin: request,
@@ -2498,6 +2498,13 @@ test("records a playable classroom tab from one control with both voices", async
   test.setTimeout(longSample ? 165_000 : 75_000);
   const titles = ["ILW Record Test Teacher", "ILW Record Test Student"];
   const links = await createRoom(request);
+  expect(
+    (
+      await request.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
   const native = nativeCapture
     ? await Promise.all(
         titles.map((title) =>
@@ -2514,6 +2521,44 @@ test("records a playable classroom tab from one control with both voices", async
   const teacher = await (native[0] ?? browser).newContext({ baseURL });
   const student = await (native[1] ?? browser).newContext({ baseURL });
   try {
+    const sampleCount = 48_000;
+    const lessonWav = Buffer.alloc(44 + sampleCount * 2);
+    lessonWav.write("RIFF", 0);
+    lessonWav.writeUInt32LE(lessonWav.length - 8, 4);
+    lessonWav.write("WAVEfmt ", 8);
+    lessonWav.writeUInt32LE(16, 16);
+    lessonWav.writeUInt16LE(1, 20);
+    lessonWav.writeUInt16LE(1, 22);
+    lessonWav.writeUInt32LE(48_000, 24);
+    lessonWav.writeUInt32LE(96_000, 28);
+    lessonWav.writeUInt16LE(2, 32);
+    lessonWav.writeUInt16LE(16, 34);
+    lessonWav.write("data", 36);
+    lessonWav.writeUInt32LE(sampleCount * 2, 40);
+    for (let i = 0; i < sampleCount; i++)
+      lessonWav.writeInt16LE(
+        Math.round(Math.sin((2 * Math.PI * 970 * i) / 48_000) * 4500),
+        44 + i * 2,
+      );
+    await teacher.route(
+      "**/lessons/lesson-001/v1/manifest.json",
+      async (route) => {
+        const response = await route.fetch();
+        const manifest = await response.json();
+        manifest.pages[0].audio = [
+          {
+            id: "recording-tone",
+            label: "Synthetic lesson audio",
+            file: "recording-tone.mp3",
+          },
+        ];
+        await route.fulfill({ response, json: manifest });
+      },
+    );
+    await teacher.route(
+      "**/lessons/lesson-001/v1/recording-tone.mp3",
+      (route) => route.fulfill({ contentType: "audio/wav", body: lessonWav }),
+    );
     for (const [context, frequency] of [
       [teacher, 370],
       [student, 690],
@@ -2590,49 +2635,52 @@ test("records a playable classroom tab from one control with both voices", async
             return nativeCapture ? captureTab(options) : syntheticTab(true);
           };
           Object.assign(window, {
-            showSaveFilePicker: async ({
-              suggestedName,
-            }: {
-              suggestedName: string;
-            }) => {
-              fixture.suggestedRecordingName = suggestedName;
-              fixture.recordingFilePicks =
-                (fixture.recordingFilePicks ?? 0) + 1;
-              if (fixture.cancelRecordingFile)
+            showDirectoryPicker: async () => {
+              fixture.recordingFolderPicks =
+                (fixture.recordingFolderPicks ?? 0) + 1;
+              if (fixture.cancelRecordingFolder)
                 throw new DOMException("Picker cancelled", "AbortError");
-              const directory = await navigator.storage.getDirectory();
-              const file = await directory.getFileHandle("fixture.webm", {
-                create: true,
-              });
-              fixture.recordingFile = undefined;
-              fixture.recordingChunks = 0;
-              return {
-                name: file.name,
-                createWritable: async (
-                  options: FileSystemCreateWritableOptions,
-                ) => {
-                  const writable = await file.createWritable(options);
-                  return {
-                    write: async (data: Blob) => {
-                      if (fixture.failRecordingWrite)
-                        throw new DOMException(
-                          "Synthetic disk error",
-                          "QuotaExceededError",
-                        );
-                      await writable.write(data);
-                      fixture.recordingChunks =
-                        (fixture.recordingChunks ?? 0) + 1;
-                    },
-                    close: async () => {
-                      await writable.close();
-                      fixture.recordingFile = await file.getFile();
-                    },
-                    abort: () => writable.abort(),
-                  };
-                },
-              };
+              const root = await navigator.storage.getDirectory();
+              return root.getDirectoryHandle("recordings", { create: true });
             },
           });
+          const getFile = FileSystemDirectoryHandle.prototype.getFileHandle;
+          FileSystemDirectoryHandle.prototype.getFileHandle = async function (
+            name,
+            options,
+          ) {
+            const file = await getFile.call(this, name, options);
+            if (this.name !== "recordings" || !options?.create) return file;
+            fixture.suggestedRecordingName = name;
+            fixture.recordingFile = undefined;
+            fixture.recordingChunks = 0;
+            const open = file.createWritable.bind(file);
+            Object.assign(file, {
+              createWritable: async (
+                options: FileSystemCreateWritableOptions,
+              ) => {
+                const writable = await open(options);
+                return {
+                  write: async (data: Blob) => {
+                    if (fixture.failRecordingWrite)
+                      throw new DOMException(
+                        "Synthetic disk error",
+                        "QuotaExceededError",
+                      );
+                    await writable.write(data);
+                    fixture.recordingChunks =
+                      (fixture.recordingChunks ?? 0) + 1;
+                  },
+                  close: async () => {
+                    await writable.close();
+                    fixture.recordingFile = await file.getFile();
+                  },
+                  abort: () => writable.abort(),
+                };
+              },
+            });
+            return file;
+          };
         },
         { frequency, nativeCapture },
       );
@@ -2667,20 +2715,31 @@ test("records a playable classroom tab from one control with both voices", async
       exact: true,
     });
     const peerIcon = to.getByRole("img", { name: "teacher1 đang ghi hình" });
+    const lessonAudio = from.getByRole("button", {
+      name: "Nghe audio",
+      exact: true,
+    });
+    await lessonAudio.click();
+    await from
+      .locator("audio[controls]")
+      .evaluate(async (player: HTMLAudioElement) => {
+        player.loop = true;
+        await player.play();
+      });
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFile = true;
+      (window as RecordingFixture).cancelRecordingFolder = true;
     });
     await record.click();
     await expect(record).toBeEnabled();
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFilePicks, fixture.recordingTabPicks ?? 0];
+        return [fixture.recordingFolderPicks, fixture.recordingTabPicks ?? 0];
       }),
     ).toEqual([1, 0]);
     await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFile = false;
+      (window as RecordingFixture).cancelRecordingFolder = false;
     });
 
     async function startRecording() {
@@ -2694,7 +2753,7 @@ test("records a playable classroom tab from one control with both voices", async
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFilePicks, fixture.recordingTabPicks];
+        return [fixture.recordingFolderPicks, fixture.recordingTabPicks];
       }),
     ).toEqual([2, 1]);
     await expect(
@@ -2741,7 +2800,7 @@ test("records a playable classroom tab from one control with both voices", async
       for (let attempt = 0; attempt < 25; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 32));
         analyser.getFloatFrequencyData(data);
-        if (player.videoWidth > 0 && tone(370) && tone(690)) {
+        if (player.videoWidth > 0 && tone(370) && tone(690) && tone(970)) {
           const result = {
             bytes: clip.size,
             width: player.videoWidth,
@@ -2757,6 +2816,7 @@ test("records a playable classroom tab from one control with both voices", async
       return null;
     });
     expect(sample).not.toBeNull();
+    await lessonAudio.click();
     if (longSample)
       console.log(
         JSON.stringify({
@@ -2802,9 +2862,22 @@ test("records a playable classroom tab from one control with both voices", async
     );
     expect(filenames[0]).toMatch(/^classroom-teacher-/);
     expect(filenames[1]).toMatch(/^classroom-student-/);
+    expect(
+      await from.evaluate(
+        () => (window as RecordingFixture).recordingFolderPicks,
+      ),
+    ).toBe(2);
+    expect(
+      await to.evaluate(
+        () => (window as RecordingFixture).recordingFolderPicks,
+      ),
+    ).toBe(1);
     const sameFileLock = await from.evaluate(async () => {
-      const directory = await navigator.storage.getDirectory();
-      const file = await directory.getFileHandle("fixture.webm");
+      const root = await navigator.storage.getDirectory();
+      const directory = await root.getDirectoryHandle("recordings");
+      const file = await directory.getFileHandle(
+        (window as RecordingFixture).suggestedRecordingName!,
+      );
       const options: FileSystemCreateWritableOptions & { mode: "exclusive" } = {
         mode: "exclusive",
       };
@@ -2859,18 +2932,18 @@ test("records a playable classroom tab from one control with both voices", async
     });
     await record.click();
     const continueRecording = from.getByRole("button", {
-      name: "Tiếp tục chọn tab lớp để ghi",
+      name: "Tiếp tục cho phép ghi tab",
     });
     await expect(continueRecording).toBeEnabled();
     await expect(peerIcon).toHaveCount(0);
     const picks = await from.evaluate(
-      () => (window as RecordingFixture).recordingFilePicks,
+      () => (window as RecordingFixture).recordingFolderPicks,
     );
     await continueRecording.click();
     await expect(peerIcon).toBeVisible();
     expect(
       await from.evaluate(
-        () => (window as RecordingFixture).recordingFilePicks,
+        () => (window as RecordingFixture).recordingFolderPicks,
       ),
     ).toBe(picks);
     await from.waitForFunction(
@@ -2893,6 +2966,25 @@ test("records a playable classroom tab from one control with both voices", async
     await expect(peerIcon).toBeVisible();
     await from.getByRole("button", { name: "Rời phòng", exact: true }).click();
     await expect(peerIcon).toHaveCount(0);
+    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await from.reload();
+    await join(seats[0]);
+    await expect(
+      from.getByRole("button", { name: "Đổi thư mục lưu bản ghi" }),
+    ).toBeVisible();
+    await from.evaluate((title) => {
+      document.title = title;
+    }, titles[0]);
+    await startRecording();
+    expect(
+      await from.evaluate(
+        () => (window as RecordingFixture).recordingFolderPicks ?? 0,
+      ),
+    ).toBe(0);
+    await from.waitForFunction(
+      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+    );
+    await stop.click();
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
   } finally {
     await Promise.all([teacher.close(), student.close()]);

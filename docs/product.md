@@ -20,7 +20,7 @@ A teacher selects a prepared, versioned lesson and creates/reopens a student wor
 | FR-06 | Teacher feedback independent of response, progress summary by question; teacher can't silently overwrite student's answer. | MVP |
 | FR-07 | Two-way mic, speaker and camera; permission preview, mute, camera controls, two thumbnails, enlarge remote camera. | MVP |
 | FR-08 | Direct P2P preferred, TURN fallback, reconnect and audio-first adaptive quality; page controls remain available during media disruption. | MVP |
-| FR-09 | Either seat can capture the current classroom tab locally at ~15 FPS with both voices. The Record icon opens the save dialog. The other seat sees a recording icon without an application approval step. Never upload media. | MVP |
+| FR-09 | Either seat can capture the current classroom tab locally at ~15 FPS with both voices and lesson audio played in that tab. Choose a save folder once and reuse it while Chrome grants write access. The other seat sees a recording icon without an application approval step. Never upload media. | MVP |
 | FR-10 | Session history: created/start/end/join/leave/reconnect timestamps; stable display names; optional operational ICE/quality aggregates. | MVP |
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |

@@ -12,6 +12,7 @@ import { ChatPanel } from "./features/chat/ChatPanel";
 import {
   PeerRecording,
   RecordButton,
+  RecordingFolderButton,
   RecordingResult,
 } from "./features/recording/RecordingControl";
 import { Classroom } from "./features/classroom/Classroom";
@@ -200,6 +201,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                   view.phase === "joined" && !view.constrained && !sharing
                 }
                 onManifest={setManifest}
+                onLessonAudio={classroom.onLessonAudio}
                 pageId={readTarget?.pageId}
                 question={readTarget?.questionId}
                 onComposition={setComposing}
@@ -274,80 +276,83 @@ function Room({ classroom }: { classroom: Classroom }) {
             {notice}
           </p>
         )}
-        <nav className={styles.toolbar} aria-label={text.controls}>
-          {view.linkOffline && (
-            <button type="button" onClick={() => void classroom.reconnect()}>
-              {language === "vi" ? "Kết nối lại" : "Reconnect"}
-            </button>
-          )}
-          {room.document && (
-            <button
-              type="button"
-              aria-pressed={reading}
-              onClick={() =>
-                sharing
-                  ? setShowPdfDuringShare(!reading)
-                  : setShowDocument(!reading)
-              }
-            >
-              {documentLabel}
-            </button>
-          )}
-          <DeviceControl
-            kind="mic"
-            text={text}
-            input={view.inputs.mic}
-            meter={
-              <AudioMeter
-                activity={classroom.audioActivity}
-                slot="local"
-                label={text.inputLevel}
-              />
-            }
-            active={!view.muted}
-            disabled={view.phase !== "joined"}
-            toggle={() => void classroom.toggleMic()}
-            refresh={() => void classroom.refreshInputs()}
-            allowList={() => void classroom.allowInputList("mic")}
-            select={(id) => void classroom.selectInput("mic", id)}
-          />
-          <DeviceControl
-            kind="camera"
-            text={text}
-            input={view.inputs.camera}
-            active={!!view.camera}
-            disabled={view.phase !== "joined"}
-            toggleDisabled={mineSharing}
-            toggle={() => void classroom.toggleCamera()}
-            refresh={() => void classroom.refreshInputs()}
-            allowList={() => void classroom.allowInputList("camera")}
-            select={(id) => void classroom.selectInput("camera", id)}
-          />
-          {mineSharing ? (
-            <button
-              className={styles.primary}
-              onClick={() => void classroom.stopShare()}
-            >
-              {text.stopShare}
-            </button>
-          ) : (
-            <button
-              className={styles.primary}
-              disabled={!connected || peerSharing || view.picking}
-              onClick={() => void classroom.startShare()}
-            >
-              {view.picking ? text.picking : text.share}
-            </button>
-          )}
-          <RecordButton recorder={classroom.recording} text={text} />
-          <button
-            className={styles.leave}
-            onClick={() => void classroom.leave()}
-          >
-            {text.leave}
-          </button>
+        <div className={styles.dock}>
           <RecordingResult recorder={classroom.recording} text={text} />
-        </nav>
+          <nav className={styles.toolbar} aria-label={text.controls}>
+            {view.linkOffline && (
+              <button type="button" onClick={() => void classroom.reconnect()}>
+                {language === "vi" ? "Kết nối lại" : "Reconnect"}
+              </button>
+            )}
+            {room.document && (
+              <button
+                type="button"
+                aria-pressed={reading}
+                onClick={() =>
+                  sharing
+                    ? setShowPdfDuringShare(!reading)
+                    : setShowDocument(!reading)
+                }
+              >
+                {documentLabel}
+              </button>
+            )}
+            <DeviceControl
+              kind="mic"
+              text={text}
+              input={view.inputs.mic}
+              meter={
+                <AudioMeter
+                  activity={classroom.audioActivity}
+                  slot="local"
+                  label={text.inputLevel}
+                />
+              }
+              active={!view.muted}
+              disabled={view.phase !== "joined"}
+              toggle={() => void classroom.toggleMic()}
+              refresh={() => void classroom.refreshInputs()}
+              allowList={() => void classroom.allowInputList("mic")}
+              select={(id) => void classroom.selectInput("mic", id)}
+            />
+            <DeviceControl
+              kind="camera"
+              text={text}
+              input={view.inputs.camera}
+              active={!!view.camera}
+              disabled={view.phase !== "joined"}
+              toggleDisabled={mineSharing}
+              toggle={() => void classroom.toggleCamera()}
+              refresh={() => void classroom.refreshInputs()}
+              allowList={() => void classroom.allowInputList("camera")}
+              select={(id) => void classroom.selectInput("camera", id)}
+            />
+            {mineSharing ? (
+              <button
+                className={styles.primary}
+                onClick={() => void classroom.stopShare()}
+              >
+                {text.stopShare}
+              </button>
+            ) : (
+              <button
+                className={styles.primary}
+                disabled={!connected || peerSharing || view.picking}
+                onClick={() => void classroom.startShare()}
+              >
+                {view.picking ? text.picking : text.share}
+              </button>
+            )}
+            <RecordButton recorder={classroom.recording} text={text} />
+            <RecordingFolderButton recorder={classroom.recording} text={text} />
+            <button
+              className={styles.leave}
+              onClick={() => void classroom.leave()}
+            >
+              {text.leave}
+            </button>
+          </nav>
+        </div>
       </div>
       <aside className={styles.participants} aria-label={text.participants}>
         <div className={styles.statusLine}>
