@@ -163,6 +163,10 @@
       "verification": [
         "Run browser E2E; real Chrome screen picker, both roles, audio, direct/forced TURN and degraded-network checks where available",
         "Measure synthetic motion-to-remote-frame latency on Chrome with the first-release configuration and the candidate at equal bitrate cap."
+      ],
+      "evidence": [
+        "reports/020-monitor-capture.md",
+        "reports/036-g1-media-evidence.md"
       ]
     },
     {

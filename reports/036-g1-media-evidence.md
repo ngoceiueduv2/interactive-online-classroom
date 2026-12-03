@@ -12,8 +12,19 @@
 
 CI có 30 ca đạt và bỏ qua ca picker Windows. Workflow kiểm tra hợp đồng đạt. [First classroom](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/47054954684) · [Project contracts](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/47054954654)
 
+## Độ trễ chia sẻ trên cùng máy
+
+Hai phiên Chrome Windows nhận video WebRTC 1.280 × 720 từ cảnh chuyển động tổng hợp. Đo từ lúc đổi màu trên nguồn đến khung hình màu mới ở máy nhận, với cùng giới hạn 1,2 Mbps. Mỗi mức có 80 mẫu sau khởi động, theo thứ tự 12, 24, 24 rồi 12 fps. Âm thanh tiếp tục nhận thêm gói trong các lượt đo.
+
+| Nhịp nguồn | Trung vị | p95 |
+|---|---:|---:|
+| 12 fps | 113 ms | 160 ms |
+| 24 fps | 76 ms | 127 ms |
+
+Dữ liệu gốc nằm trong `.local/g1-proof/motion-reference.log`. Kết quả thuộc cảnh tổng hợp trên cùng máy, trong lúc bài ghi dài chạy song song.
+
 ## Ma trận còn mở
 
 - Hai thiết bị Chrome qua hai đường mạng độc lập. Xác nhận cặp ICE hai chiều ở chế độ tự chọn và bắt buộc TURN, mic/camera vật lý, mức rõ giọng khi mạng yếu và trình chọn toàn màn hình trên Windows và macOS.
-- Script đo trên mỗi thiết bị đã chạy thử giữa hai tiến trình Chrome với mic tổng hợp trên loopback. Cả hai phía chọn `host/host` và nhận thêm gói audio trong lượt đo. Script ghi số liệu WebRTC theo vai trò mà không ghi link ghế. [Cách chạy trên hai thiết bị](../docs/media-recording.md#p2p--turn)
+- Script đo trên mỗi thiết bị đã chạy thử giữa hai tiến trình Chrome với mic tổng hợp trên loopback. Cả hai phía chọn `host/host` và nhận thêm gói audio. Trong một số lượt, Chrome phát sự kiện kết thúc track camera tổng hợp sau khi track đã gắn vào kết nối. Script ghi số liệu WebRTC theo vai trò mà không ghi link ghế. [Cách chạy trên hai thiết bị](../docs/media-recording.md#p2p--turn)
 - ILW-012 còn kiểm thử staging có HTTPS/WSS và diễn tập chuyển phiên bản, migration và khôi phục trên môi trường được phép. Máy hiện tại có một kết nối Wi-Fi hoạt động. Cổng thử local dùng dữ liệu tổng hợp. [Điều kiện nghiệm thu](../docs/quality-and-testing.md)
