@@ -874,19 +874,20 @@
       "title": "Convert KET Units 13–14 and their review",
       "gate": "G4",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": ["ILW-036"],
       "requirements": ["FR-02", "FR-03", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],
       "acceptance": ["Review p093–p106 and record the interaction, teaching mode and grading evidence for each printed exercise."],
-      "verification": ["Apply the per-batch authoring and preview checks."]
+      "verification": ["Apply the per-batch authoring and preview checks."],
+      "evidence": ["reports/033-ket-units-13-14.md"]
     },
     {
       "id": "ILW-043",
       "title": "Convert KET front matter, practice banks and reference sections",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["ILW-036"],
       "requirements": ["FR-02", "FR-03", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],

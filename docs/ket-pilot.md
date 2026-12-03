@@ -1,5 +1,7 @@
 # Bản thử KET Student Book
 
+Trong quản trị local, mở lớp **KET – Unit 13–14 và ôn tập** để thử trang in **92–105**. Chọn **KET Student Book · Tiến độ Unit 1–14 · v10** trong **Tài liệu của lớp** để mở nội dung đã soạn thuộc đủ 14 Unit và bảy phần ôn tập. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 13–14](../reports/033-ket-units-13-14.md)
+
 Trong quản trị local, mở lớp **KET – Unit 11–12 và ôn tập** để thử trang in **78–91**. Chọn **KET Student Book · Tiến độ Unit 1–12 · v9** trong **Tài liệu của lớp** để mở nội dung của 12 Unit đầu cùng các trang tham chiếu. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 11–12](../reports/032-ket-units-11-12.md)
 
 Trong quản trị local, mở lớp **KET – Unit 9–10 và ôn tập** để thử trang in **64–77**. Chọn **KET Student Book · Tiến độ Unit 1–10 · v8** trong **Tài liệu của lớp** để mở nội dung của mười Unit đầu trong cùng sách. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 9–10](../reports/031-ket-units-09-10.md)
