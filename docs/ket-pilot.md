@@ -1,5 +1,7 @@
 # Bản thử KET Student Book
 
+Ở [quản trị bản local](http://localhost:5108/admin), lớp **KET – Unit 3–4 và ôn tập** có 14 trang in **22–35** đã soạn. Chọn `KET Student Book · Tiến độ Unit 1–4 · v5` trong **Tài liệu của lớp** để mở bốn Unit đầu trong cùng sách. [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md)
+
 Mở [quản trị bản local](http://localhost:5108/admin) và tìm lớp **KET – Unit 1–2 và ôn tập** để thử 14 trang in **8–21** đã soạn. Trong **Tài liệu của lớp**, chọn `KET Student Book · Tiến độ Unit 1–2 · v4` để mở cùng nội dung trong bản trọn sách và đến các trang tham chiếu. [Phạm vi và báo cáo Unit 1–2](../reports/027-ket-units-01-02.md)
 
 Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET – kiểm tra cả sách** rồi mở hai link của lớp. Lớp mở ba trang in **8–10** dưới dạng PDF. Chọn **KET Student Book · Trọn sách · v3** trong **Tài liệu của lớp** rồi dùng **Mục lục** để tới một trong 14 Unit, phần ôn tập hoặc phần tham chiếu. Tài liệu KET và phiếu chấm thật nằm trên máy local.

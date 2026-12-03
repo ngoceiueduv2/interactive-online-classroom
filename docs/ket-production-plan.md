@@ -2,7 +2,7 @@
 
 Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 điểm mục lục, 105 MP3 và 128 vị trí Play. Đã có 46 trường và 7 nút kiểm tra trên trang in 8–10. Đích của kế hoạch là một bản trọn sách đã duyệt, trong đó mỗi bài có cách làm rõ ràng và phần chấm phù hợp với nguồn. [Báo cáo bản nền](../reports/025-ket-exercise-and-book-pilot.md)
 
-Đã rà **14/154 trang**. Gói theo đợt `ket-units-01-02/v1` và bản trọn sách `ket-student-book/v4` đã mở được ở lớp local **KET – Unit 1–2 và ôn tập**. Bản v4 là mốc tích hợp để chuyển tiếp các đợt. [Báo cáo Unit 1–2](../reports/027-ket-units-01-02.md)
+Đã rà **28/154 trang**. Bản tích hợp `ket-student-book/v5` có 426 trường trả lời và 74 bài kiểm tra tại chỗ ở bốn Unit đầu và hai phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local. [Báo cáo Unit 1–2](../reports/027-ket-units-01-02.md) · [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md)
 
 ## Chia đợt theo mục lục
 
@@ -10,8 +10,8 @@ Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 �
 |---|---|---|---:|---|
 | ILW-035 | Quy tắc và mẫu trang in 10 | p011 | — | Hoàn tất · [Kiểm thử](../reports/026-ket-authoring-rules-and-plan.md) |
 | ILW-036 | Unit 1–2 và ôn tập, trang in 8–21 | p009–p022 | 63 | Hoàn tất · 73 bài, 199 trường · [Kiểm thử](../reports/027-ket-units-01-02.md) |
-| ILW-037 | Unit 3–4 và ôn tập, trang in 22–35 | p023–p036 | 80 | Kế tiếp |
-| ILW-038 | Unit 5–6 và ôn tập, trang in 36–49 | p037–p050 | 69 | Đã lên kế hoạch |
+| ILW-037 | Unit 3–4 và ôn tập, trang in 22–35 | p023–p036 | 80 | Hoàn tất · 84 bài, 227 trường · [Kiểm thử](../reports/028-ket-units-03-04.md) |
+| ILW-038 | Unit 5–6 và ôn tập, trang in 36–49 | p037–p050 | 69 | Kế tiếp, đã lập chỉ mục tư liệu |
 | ILW-039 | Unit 7–8 và ôn tập, trang in 50–63 | p051–p064 | 75 | Đã lên kế hoạch |
 | ILW-040 | Unit 9–10 và ôn tập, trang in 64–77 | p065–p078 | 67 | Đã lên kế hoạch |
 | ILW-041 | Unit 11–12 và ôn tập, trang in 78–91 | p079–p092 | 73 | Đã lên kế hoạch |
@@ -19,7 +19,7 @@ Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 �
 | ILW-043 | Phần đầu sách, ngữ pháp tham chiếu, từ vựng, Writing bank, Speaking bank và tài liệu bổ sung | p001–p008, p107–p154 | 144 | Đã lên kế hoạch |
 | ILW-034 | Nghiệm thu và chốt một phiên bản trọn sách | p001–p154 | 645 | Sau khi duyệt hết các đợt |
 
-Số điểm là thống kê `TAnnoHotSpots` từ bản xuất, dùng để ưu tiên tra cứu. Một điểm có thể mở nhiều ảnh hoặc gắn với một phần của bài. Đợt Unit 1–2 mất khoảng 24 phút từ trích tham chiếu đến hết lượt kiểm trình duyệt. Với 80 điểm tư liệu so với 63 của đợt trước, mốc sơ bộ cho Unit 3–4 là khoảng 30 phút với quy trình đã có. Loại bài và chất lượng nguồn có thể làm thay đổi thời gian rà.
+Số điểm là thống kê `TAnnoHotSpots` từ bản xuất, dùng để ưu tiên tra cứu. Một điểm có thể mở nhiều ảnh hoặc gắn với một phần của bài. Đợt Unit 1–2 mất khoảng 24 phút từ trích tham chiếu đến hết lượt kiểm trình duyệt. Với tham chiếu đã lập chỉ mục, đợt Unit 3–4 mất khoảng 13 phút từ chuẩn bị ảnh đến hết lượt kiểm cuối. Dùng các mốc này để ước lượng những đợt có khối lượng và loại bài tương tự.
 
 Khi một đợt chuyển sang **Đang biên soạn**, **Đang kiểm thử** hoặc **Hoàn tất**, cập nhật dòng tương ứng và task trong hàng đợi. Khi hoàn tất, ghi mã gói và phiên bản, số trang đã rà, số bài theo từng loại, mục còn dạy với giáo viên và link báo cáo kiểm thử. Tổng độ phủ tính theo danh mục bài trên trang, cùng với số trường và số track của gói.
 

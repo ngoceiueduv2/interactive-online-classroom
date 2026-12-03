@@ -809,12 +809,13 @@
       "title": "Convert KET Units 3–4 and their review",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-036"],
       "requirements": ["FR-02", "FR-03", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],
       "acceptance": ["Review p023–p036 and record the interaction, teaching mode and grading evidence for each printed exercise."],
-      "verification": ["Apply the per-batch authoring and preview checks."]
+      "verification": ["Apply the per-batch authoring and preview checks."],
+      "evidence": ["reports/028-ket-units-03-04.md"]
     },
     {
       "id": "ILW-038",
