@@ -21,6 +21,8 @@ G1's [room schema](../deploy/migrations/001_classroom.sql) can initialize a disp
 
 [Migration 002](../deploy/migrations/002_accounts.sql) adds the admin hash, participant profiles and encrypted copies of new invitation links. Provision a real administrator through the approved rollout and preserve the ASP.NET Core Data Protection key ring across runs and restores. The Development-only seed reads its admin password from User Secrets or environment and inserts only missing test profiles. Never use the test admin on an external deployment.
 
+For a Windows restore on the same host, restore the MariaDB backup and the configured `DataProtection:KeysPath` key ring together. Verify that the admin view can recover both existing links and that those links still open the saved classroom. The configured Windows key ring uses machine-bound DPAPI protection. Plan key portability separately before a move to another host.
+
 [Migration 004](../deploy/migrations/004_attendance.sql) adds paired teaching intervals and preserves older session rows. [Migration 005](../deploy/migrations/005_workspace_management.sql) adds optional class names and link availability. Existing invitation pairs start enabled. The application applies these migrations automatically only for configured Development databases.
 
 [Migration 006](../deploy/migrations/006_learning_state.sql) adds PDF assignments and learning objects. [Migration 007](../deploy/migrations/007_chat_anchors.sql) adds nullable PDF anchors to existing chat. Apply both in order before starting a release that expects them.

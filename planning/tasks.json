@@ -944,6 +944,9 @@
       ],
       "verification": [
         "CI; two-context full flow; real network/OS/recording matrix; quality budgets report"
+      ],
+      "evidence": [
+        "reports/037-windows-local-release-check.md"
       ]
     },
     {
