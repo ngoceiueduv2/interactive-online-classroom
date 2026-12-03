@@ -2,7 +2,7 @@
 
 Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 điểm mục lục, 105 MP3 và 128 vị trí Play. Đã có 46 trường và 7 nút kiểm tra trên trang in 8–10. Đích của kế hoạch là một bản trọn sách đã duyệt, trong đó mỗi bài có cách làm rõ ràng và phần chấm phù hợp với nguồn. [Báo cáo bản nền](../reports/025-ket-exercise-and-book-pilot.md)
 
-Đã rà **42/154 trang**. Bản tích hợp `ket-student-book/v6` có 636 trường trả lời và 111 bài kiểm tra tại chỗ ở sáu Unit đầu và ba phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local. [Báo cáo Unit 1–2](../reports/027-ket-units-01-02.md) · [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md) · [Báo cáo Unit 5–6](../reports/029-ket-units-05-06.md)
+Đã rà **56/154 trang**. Bản tích hợp `ket-student-book/v7` có 870 trường trả lời và 153 bài kiểm tra tại chỗ ở tám Unit đầu và bốn phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local. [Báo cáo Unit 1–2](../reports/027-ket-units-01-02.md) · [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md) · [Báo cáo Unit 5–6](../reports/029-ket-units-05-06.md) · [Báo cáo Unit 7–8](../reports/030-ket-units-07-08.md)
 
 ## Chia đợt theo mục lục
 
@@ -12,8 +12,8 @@ Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 �
 | ILW-036 | Unit 1–2 và ôn tập, trang in 8–21 | p009–p022 | 63 | Hoàn tất · 73 bài, 199 trường · [Kiểm thử](../reports/027-ket-units-01-02.md) |
 | ILW-037 | Unit 3–4 và ôn tập, trang in 22–35 | p023–p036 | 80 | Hoàn tất · 84 bài, 227 trường · [Kiểm thử](../reports/028-ket-units-03-04.md) |
 | ILW-038 | Unit 5–6 và ôn tập, trang in 36–49 | p037–p050 | 69 | Hoàn tất · 80 bài, 210 trường · [Kiểm thử](../reports/029-ket-units-05-06.md) |
-| ILW-039 | Unit 7–8 và ôn tập, trang in 50–63 | p051–p064 | 75 | Đã lập chỉ mục 86 ảnh tham chiếu |
-| ILW-040 | Unit 9–10 và ôn tập, trang in 64–77 | p065–p078 | 67 | Đã lên kế hoạch |
+| ILW-039 | Unit 7–8 và ôn tập, trang in 50–63 | p051–p064 | 75 | Hoàn tất · 90 bài, 234 trường · [Kiểm thử](../reports/030-ket-units-07-08.md) |
+| ILW-040 | Unit 9–10 và ôn tập, trang in 64–77 | p065–p078 | 67 | Đang kiểm thử · 80 ảnh tham chiếu |
 | ILW-041 | Unit 11–12 và ôn tập, trang in 78–91 | p079–p092 | 73 | Đã lên kế hoạch |
 | ILW-042 | Unit 13–14 và ôn tập, trang in 92–105 | p093–p106 | 74 | Đã lên kế hoạch |
 | ILW-043 | Phần đầu sách, ngữ pháp tham chiếu, từ vựng, Writing bank, Speaking bank và tài liệu bổ sung | p001–p008, p107–p154 | 144 | Đã lên kế hoạch |
