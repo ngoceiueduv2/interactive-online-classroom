@@ -2,7 +2,7 @@
 
 Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 điểm mục lục, 105 MP3 và 128 vị trí Play. Đã có 46 trường và 7 nút kiểm tra trên trang in 8–10. Đích của kế hoạch là một bản trọn sách đã duyệt, trong đó mỗi bài có cách làm rõ ràng và phần chấm phù hợp với nguồn. [Báo cáo bản nền](../reports/025-ket-exercise-and-book-pilot.md)
 
-Đã rà **70/154 trang**. Bản tích hợp `ket-student-book/v8` có 1.065 trường trả lời và 189 bài kiểm tra tại chỗ ở mười Unit đầu và năm phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local. [Báo cáo Unit 1–2](../reports/027-ket-units-01-02.md) · [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md) · [Báo cáo Unit 5–6](../reports/029-ket-units-05-06.md) · [Báo cáo Unit 7–8](../reports/030-ket-units-07-08.md) · [Báo cáo Unit 9–10](../reports/031-ket-units-09-10.md)
+Đã rà **84/154 trang**. Bản tích hợp `ket-student-book/v9` có 1.279 trường trả lời và 225 bài kiểm tra tại chỗ ở 12 Unit đầu và sáu phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local.
 
 ## Chia đợt theo mục lục
 
@@ -14,8 +14,8 @@ Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 �
 | ILW-038 | Unit 5–6 và ôn tập, trang in 36–49 | p037–p050 | 69 | Hoàn tất · 80 bài, 210 trường · [Kiểm thử](../reports/029-ket-units-05-06.md) |
 | ILW-039 | Unit 7–8 và ôn tập, trang in 50–63 | p051–p064 | 75 | Hoàn tất · 90 bài, 234 trường · [Kiểm thử](../reports/030-ket-units-07-08.md) |
 | ILW-040 | Unit 9–10 và ôn tập, trang in 64–77 | p065–p078 | 67 | Hoàn tất · 81 bài, 195 trường · [Kiểm thử](../reports/031-ket-units-09-10.md) |
-| ILW-041 | Unit 11–12 và ôn tập, trang in 78–91 | p079–p092 | 73 | Đang biên soạn · 83 ảnh tham chiếu |
-| ILW-042 | Unit 13–14 và ôn tập, trang in 92–105 | p093–p106 | 74 | Đã lên kế hoạch |
+| ILW-041 | Unit 11–12 và ôn tập, trang in 78–91 | p079–p092 | 73 | Hoàn tất · 83 bài, 214 trường · [Kiểm thử](../reports/032-ket-units-11-12.md) |
+| ILW-042 | Unit 13–14 và ôn tập, trang in 92–105 | p093–p106 | 74 | Đang kiểm thử · 85 ảnh tham chiếu |
 | ILW-043 | Phần đầu sách, ngữ pháp tham chiếu, từ vựng, Writing bank, Speaking bank và tài liệu bổ sung | p001–p008, p107–p154 | 144 | Đã lên kế hoạch |
 | ILW-034 | Nghiệm thu và chốt một phiên bản trọn sách | p001–p154 | 645 | Sau khi duyệt hết các đợt |
 
