@@ -15,4 +15,5 @@ CI có 30 ca đạt và bỏ qua ca picker Windows. Workflow kiểm tra hợp đ
 ## Ma trận còn mở
 
 - Hai thiết bị Chrome qua hai đường mạng độc lập. Xác nhận cặp ICE hai chiều ở chế độ tự chọn và bắt buộc TURN, mic/camera vật lý, mức rõ giọng khi mạng yếu và trình chọn toàn màn hình trên Windows và macOS.
+- Script đo trên mỗi thiết bị đã chạy thử giữa hai tiến trình Chrome với mic tổng hợp trên loopback. Cả hai phía chọn `host/host` và nhận thêm gói audio trong lượt đo. Script ghi số liệu WebRTC theo vai trò mà không ghi link ghế. [Cách chạy trên hai thiết bị](../docs/media-recording.md#p2p--turn)
 - ILW-012 còn kiểm thử staging có HTTPS/WSS và diễn tập chuyển phiên bản, migration và khôi phục trên môi trường được phép. Máy hiện tại có một kết nối Wi-Fi hoạt động. Cổng thử local dùng dữ liệu tổng hợp. [Điều kiện nghiệm thu](../docs/quality-and-testing.md)

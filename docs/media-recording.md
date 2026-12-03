@@ -18,6 +18,8 @@ Provide STUN and coturn UDP as preferred direct/relay candidates plus TCP/TLS fa
 
 The classroom workflow provides an isolated authenticated coturn instance for the browser relay test. The WebRTC fixture sets `iceTransportPolicy: "relay"` and checks the selected local and remote candidates on both browsers, inbound audio and the shared video. Run `ILW_FORCE_RELAY=1 npm test -- --grep "authenticated relay"` against a configured test host to repeat. Only candidate types, counters, RTT and video dimensions appear in test output. [Official coturn Docker documentation](https://github.com/coturn/coturn/blob/master/docker/coturn/README.md)
 
+For qualification on separate devices, install the client test dependencies with `npm ci --prefix src/client`. Set `ILW_TEST_ROOM_URL` locally on each device to its synthetic staging seat link. From the repository root, run `node scripts/probe_classroom_media.mjs --role teacher --mode normal` on one device and use `--role student` on the other. Grant the requested device permissions in Chrome, speak, and share an entire screen in turn. Repeat with `--mode relay` on both devices. The probe writes sanitized statistics to standard output and omits the room link, ICE addresses, SDP, and credentials. Use normal-mode results to identify direct versus fallback paths. The optional `--synthetic` flag is for loopback smoke tests. [Probe script](../scripts/probe_classroom_media.mjs)
+
 ## Adaptive quality
 Starting defaults (targets, not measurements):
 - Audio mono Opus, speech target ~24–48 kbps codec; keep echo cancellation/noise filtering, prioritize over all optional traffic. Built-in audio baseline; optional RNNoise WASM AudioWorklet only with A/B speech quality/latency/CPU evidence; do not stack noise suppression blindly.
