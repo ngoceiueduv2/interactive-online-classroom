@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $SettingsPath
+    [string] $SettingsPath,
+    [switch] $EnableStartupLog
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,14 @@ try {
         !(Test-Path (Join-Path $bundle 'app/lesson-content/lesson-001/v1/manifest.json'))) {
         throw 'The published frontend or sample PDF package is missing.'
     }
+    $site = Join-Path $bundle 'app'
+    if ($EnableStartupLog) {
+        $webConfig = Join-Path $site 'web.config'
+        [xml]$iisConfig = Get-Content -LiteralPath $webConfig -Raw
+        $iisConfig.SelectSingleNode('//aspNetCore').SetAttribute('stdoutLogEnabled', 'true')
+        $iisConfig.Save($webConfig)
+        New-Item -ItemType Directory -Path (Join-Path $site 'logs') | Out-Null
+    }
     $support = Join-Path $PSScriptRoot 'english.mathbook.vn'
     foreach ($file in 'Deploy-Iis.ps1', 'README.md', 'settings.example.json') {
         Copy-Item -LiteralPath (Join-Path $support $file) -Destination $bundle
@@ -54,8 +63,11 @@ try {
     }
     $archive = Join-Path $output ($name + '-iis.zip')
     Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
+    $siteArchive = Join-Path $output ($name + '-site.zip')
+    [IO.Compression.ZipFile]::CreateFromDirectory($site, $siteArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
     Write-Output "Folder: $bundle"
-    Write-Output "ZIP: $archive"
+    Write-Output "IIS script ZIP: $archive"
+    Write-Output "Website root ZIP: $siteArchive"
 }
 finally {
     Pop-Location

@@ -12,6 +12,8 @@ pwsh -NoProfile -File deploy/build-release.ps1
 
 Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration.
 
+Nếu hosting yêu cầu upload vào document root, dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
+
 Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại thư mục gói. Script IIS dùng `settings.local.json` đi kèm. Với gói build từ máy chưa có cấu hình cục bộ, dùng `-SettingsPath` hoặc đặt file tại `$env:ProgramData\ILW-English\settings.local.json`. Chuẩn bị lần đầu bằng một thư mục IIS hợp lệ để script có đường dẫn quay lại nếu bản mới lỗi.
 
 ## Triển khai
@@ -29,5 +31,11 @@ Nếu tên site trong IIS khác tên domain, dùng `-SiteName 'Tên site trong I
 Script tạo một thư mục riêng cho từng bản, điền cấu hình vào `web.config`, cấp quyền cho app pool và đổi đường dẫn site. Script kiểm tra đúng phiên bản, readiness và trang admin qua HTTPS. Nếu lỗi, script quay lại đường dẫn IIS trước đó. Khôi phục DB dùng bản sao lưu riêng. Giữ thư mục `keys` dưới `$root` khi cập nhật để các link đã cấp tiếp tục dùng được.
 
 Sau khi chạy, mở [trang quản trị](https://english.mathbook.vn/admin), đăng nhập và thử hai link trong Chrome để xác nhận WebSocket và chia sẻ màn hình. Lệnh `-Action Prepare` tạo thư mục triển khai để kiểm tra cấu hình trước, chưa đổi site IIS.
+
+## Kiểm tra khi IIS trả 503
+
+- Nếu cả `/health/live` và trang chính đều trả 503, kiểm tra trạng thái application pool, đường dẫn website và mã `sc-status` / `sc-substatus` trong log IIS. Xem thêm Application log trong Event Viewer.
+- Nếu `/health/live` trả 200 và `/health/ready` trả 503, kiểm tra máy chủ MariaDB, tài khoản và migration của database lớp học.
+- Có thể build với `-EnableStartupLog` để bật log khởi động ANCM. Cấp quyền ghi cho worker process tại thư mục `logs` của site khi dùng chế độ này. Tắt log khởi động sau khi lấy được lỗi.
 
 [Hosting ASP.NET Core trên IIS](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-10.0) · [WebSocket Protocol trong IIS](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/websocket)
