@@ -1,4 +1,6 @@
-# Bản thử KET Student Book
+# KET Student Book trên lớp thử
+
+Mở lớp **KET – Sách trọn bộ** trong quản trị local. Hai link của lớp mở mặc định **KET Student Book · Bản đầy đủ · v11** với 154 trang. Có thể chọn **KET Student Book · Ngữ pháp, viết và nói · v1** trong **Tài liệu của lớp** để đi thẳng vào phần luyện cuối sách. [Quản trị local](http://localhost:5108/admin) · [Nghiệm thu trọn sách](../reports/035-ket-complete-book.md)
 
 Trong quản trị local, mở lớp **KET – Unit 13–14 và ôn tập** để thử trang in **92–105**. Chọn **KET Student Book · Tiến độ Unit 1–14 · v10** trong **Tài liệu của lớp** để mở nội dung đã soạn thuộc đủ 14 Unit và bảy phần ôn tập. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 13–14](../reports/033-ket-units-13-14.md)
 
@@ -28,7 +30,7 @@ Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Họ
 | `meta/full_analysis.json` và các danh sách tệp | Đối chiếu số trang, track và tài sản liên quan. Sáu liên kết và một ảnh kèm cần được phân loại trước khi đưa vào bài. |
 | `meta/search_config.js` | Mảng có 154 phần tử và toàn bộ rỗng. Tìm theo nội dung cần OCR hoặc lớp văn bản đã được kiểm tra. |
 
-Đã dùng ảnh lời giải để xác nhận đáp án gạch chân, khoanh số, điền số và chọn hình ở trang 9. Cả gói có 46 trường và 7 bài có thể kiểm tra trên trang 8–10. Các trang còn lại đã dùng được để đọc, nghe, vẽ và trao đổi. [Kế hoạch theo dõi từng đợt chuyển đổi](ket-production-plan.md) · [Chuẩn hóa gói sách](book-package-workflow.md)
+Gói mẫu ban đầu dùng ảnh lời giải để xác nhận 46 trường và 7 bài kiểm tra tại chỗ trên trang in 8–10. Bản v11 đã duyệt 774 mục trong toàn sách. Học sinh dùng **Kiểm tra** cho các bài có đáp án xác định. Bài viết mở có vùng nhập và tiêu chí nhận xét khi phù hợp. Luyện nói thành cặp, đọc mẫu và tra bảng thực hiện ngay trên trang. [Kế hoạch theo dõi từng đợt chuyển đổi](ket-production-plan.md) · [Chuẩn hóa gói sách](book-package-workflow.md)
 
 ```powershell
 .venv/Scripts/python.exe scripts/prepare_ket.py --source D:/EIU/KETPET_Extensions/KET_SB_2020 --output .local/classroom-ket-content --lesson-id ket-student-book --version 3 --title 'KET Student Book · Trọn sách' --exercise-package .local/classroom-ket-content/ket-student-book/v1 --layout .local/ket-layout-verified.json
@@ -48,7 +50,7 @@ Lệnh dùng PDF nhiều trang hoặc thư mục ảnh JPEG đánh số `1.jpg`,
 
 ## Chấm bài sau khi học sinh hoàn tất
 
-Mỗi bản KET dùng phiếu chấm ở `<Content__RubricRoot>/<lessonId>/v<version>.json`. Bản thử local dùng `ket-unit1-pdf/v4` và `ket-student-book/v3`. Hai bên có thể bấm **Kiểm tra** cạnh bài. Giáo viên có thêm **Chấm bài** để xem tổng hợp và nhận xét bài mở. Ví dụ chạy script bên dưới dùng gói thử gốc `ket-a2-pilot` khi cần kiểm tra ngoài lớp.
+Mỗi bản KET dùng phiếu chấm ở `<Content__RubricRoot>/<lessonId>/v<version>.json`. Lớp trọn bộ dùng `ket-student-book/v11`. Hai bên có thể bấm **Kiểm tra** cạnh bài. Giáo viên có thêm **Chấm bài** để xem tổng hợp và nhận xét bài mở. Ví dụ chạy script bên dưới dùng gói thử gốc `ket-a2-pilot` khi cần kiểm tra ngoài lớp.
 
 Giáo viên kiểm tra trạng thái **Đã lưu** trước khi lấy bài. Phiếu chấm riêng gắn đúng phiên bản sách và mã từng field. Mỗi mục khai báo điểm tối đa và một trong hai dạng.
 

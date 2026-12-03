@@ -2,7 +2,7 @@
 
 Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 điểm mục lục, 105 MP3 và 128 vị trí Play. Đã có 46 trường và 7 nút kiểm tra trên trang in 8–10. Đích của kế hoạch là một bản trọn sách đã duyệt, trong đó mỗi bài có cách làm rõ ràng và phần chấm phù hợp với nguồn. [Báo cáo bản nền](../reports/025-ket-exercise-and-book-pilot.md)
 
-Đã rà **98/154 trang**. Bản tích hợp `ket-student-book/v10` có 1.503 trường trả lời và 264 bài kiểm tra tại chỗ ở đủ 14 Unit và bảy phần ôn tập. Có thể thử riêng gói 14 trang của từng đợt trong lớp local.
+Đã rà **154/154 trang**. Bản chính thức `ket-student-book/v11` có đủ 14 Unit, bảy phần ôn tập và các phần tham chiếu. Bản này có 2.049 trường trả lời, 349 nút **Kiểm tra**, 105 MP3, 128 vị trí Play và 32 mốc mục lục. Lớp **KET – Sách trọn bộ** mở bản v11 và có thêm gói riêng cho phần ngữ pháp, viết và nói. [Quản trị local](http://localhost:5108/admin) · [Nghiệm thu trọn sách](../reports/035-ket-complete-book.md)
 
 ## Chia đợt theo mục lục
 
@@ -16,8 +16,8 @@ Bản nền `ket-student-book/v3` có 154 trang, 14 Unit, 7 bài ôn tập, 32 �
 | ILW-040 | Unit 9–10 và ôn tập, trang in 64–77 | p065–p078 | 67 | Hoàn tất · 81 bài, 195 trường · [Kiểm thử](../reports/031-ket-units-09-10.md) |
 | ILW-041 | Unit 11–12 và ôn tập, trang in 78–91 | p079–p092 | 73 | Hoàn tất · 83 bài, 214 trường · [Kiểm thử](../reports/032-ket-units-11-12.md) |
 | ILW-042 | Unit 13–14 và ôn tập, trang in 92–105 | p093–p106 | 74 | Hoàn tất · 87 bài, 224 trường · [Kiểm thử](../reports/033-ket-units-13-14.md) |
-| ILW-043 | Phần đầu sách, ngữ pháp tham chiếu, từ vựng, Writing bank, Speaking bank và tài liệu bổ sung | p001–p008, p107–p154 | 144 | Đang biên soạn · 152 ảnh tham chiếu |
-| ILW-034 | Nghiệm thu và chốt một phiên bản trọn sách | p001–p154 | 645 | Sau khi duyệt hết các đợt |
+| ILW-043 | Phần đầu sách, ngữ pháp tham chiếu, từ vựng, Writing bank, Speaking bank và tài liệu bổ sung | p001–p008, p107–p154 | 144 | Hoàn tất · 195 mục, 546 trường · [Kiểm thử](../reports/034-ket-reference-and-banks.md) |
+| ILW-034 | Nghiệm thu và chốt một phiên bản trọn sách | p001–p154 | 645 | Hoàn tất · 774 mục, 2.049 trường · [Kiểm thử](../reports/035-ket-complete-book.md) |
 
 Số điểm là thống kê `TAnnoHotSpots` từ bản xuất, dùng để ưu tiên tra cứu. Một điểm có thể mở nhiều ảnh hoặc gắn với một phần của bài. Đợt Unit 1–2 mất khoảng 24 phút từ trích tham chiếu đến hết lượt kiểm trình duyệt. Với tham chiếu đã lập chỉ mục, đợt Unit 3–4 mất khoảng 13 phút từ chuẩn bị ảnh đến hết lượt kiểm cuối. Dùng các mốc này để ước lượng những đợt có khối lượng và loại bài tương tự.
 

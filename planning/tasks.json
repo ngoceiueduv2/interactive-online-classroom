@@ -768,7 +768,7 @@
       "title": "Qualify and publish the complete KET teaching package",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-036", "ILW-037", "ILW-038", "ILW-039", "ILW-040", "ILW-041", "ILW-042", "ILW-043"],
       "requirements": ["FR-02", "FR-03", "FR-04", "FR-05", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],
@@ -776,7 +776,8 @@
         "Release one immutable book version covering all 154 pages, 14 units, seven reviews and reference material, with a reviewed interaction or teaching mode for every exercise.",
         "Record coverage and verify navigation, playback, saved work and grading in a two-seat classroom. Preserve existing classes on their pinned book version."
       ],
-      "verification": ["Audit the whole package and combine the per-batch evidence with the final 154-page and two-seat smoke tests."]
+      "verification": ["Audit the whole package and combine the per-batch evidence with the final 154-page and two-seat smoke tests."],
+      "evidence": ["reports/035-ket-complete-book.md"]
     },
     {
       "id": "ILW-035",
@@ -887,12 +888,13 @@
       "title": "Convert KET front matter, practice banks and reference sections",
       "gate": "G4",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": ["ILW-036"],
       "requirements": ["FR-02", "FR-03", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],
       "acceptance": ["Classify p001–p008 and p107–p154, preserve reference navigation, and provide the appropriate interactions or review flow in the writing and speaking banks."],
-      "verification": ["Audit the front and reference sections and verify representative writing, speaking and listening exercises."]
+      "verification": ["Audit the front and reference sections and verify representative writing, speaking and listening exercises."],
+      "evidence": ["reports/034-ket-reference-and-banks.md"]
     },
     {
       "id": "ILW-012",
