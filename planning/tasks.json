@@ -98,7 +98,8 @@
         "Mock/unit negotiation tests; Chrome fake input selection, mute and failure tests; independent networks direct/force relay; inspect traffic and cleanup"
       ],
       "evidence": [
-        "reports/009-media-verification.md"
+        "reports/009-media-verification.md",
+        "reports/036-g1-media-evidence.md"
       ]
     },
     {
@@ -127,7 +128,8 @@
         "Quality controller deterministic tests; network throttling/physical calls; measure stream stats and A/V continuity"
       ],
       "evidence": [
-        "reports/009-media-verification.md"
+        "reports/009-media-verification.md",
+        "reports/036-g1-media-evidence.md"
       ]
     },
     {
