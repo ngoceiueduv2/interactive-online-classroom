@@ -1,5 +1,5 @@
 {
-  "ConnectionString": "Server=127.0.0.1;Port=3306;Database=mathbook_english1;User ID=mathbook_english1;Password=REPLACE_WITH_DATABASE_PASSWORD",
+  "ConnectionString": "Server=127.0.0.1;Port=3306;Database=mathbook65f3__english1;User ID=mathbook_english1;Password=REPLACE_WITH_DATABASE_PASSWORD",
   "StunUrl": "",
   "TurnUrl": "",
   "TurnSharedSecret": ""

@@ -13,7 +13,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $DeployRoot = [IO.Path]::GetFullPath($DeployRoot)
-if (!$SettingsPath) { $SettingsPath = Join-Path $DeployRoot 'settings.local.json' }
+if (!$SettingsPath) {
+    $bundledSettings = Join-Path $PSScriptRoot 'settings.local.json'
+    if (Test-Path -LiteralPath $bundledSettings -PathType Leaf) {
+        $SettingsPath = $bundledSettings
+    } else {
+        $SettingsPath = Join-Path $DeployRoot 'settings.local.json'
+    }
+}
 $settings = Get-Content -LiteralPath $SettingsPath -Raw | ConvertFrom-Json
 if (!$settings.ConnectionString -or $settings.ConnectionString.Contains('REPLACE_WITH_DATABASE_PASSWORD')) {
     throw "Fill in the MariaDB connection string in $SettingsPath."

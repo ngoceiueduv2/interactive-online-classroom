@@ -4,21 +4,15 @@ Gói IIS gồm frontend Vite, API ASP.NET Core .NET 10 và PDF mẫu. Phía serv
 
 ## Build và cấu hình
 
+Đặt `settings.local.json` tại `.local/english.mathbook.vn/` hoặc truyền `-SettingsPath` trỏ đến file cấu hình muốn dùng. Mẫu dùng database `mathbook65f3__english1`, user `mathbook_english1` và địa chỉ mặc định `127.0.0.1:3306`. Nếu MariaDB ở máy khác, sửa host và port trước khi build. Điền STUN/TURN nếu môi trường có phục vụ các dịch vụ này.
+
 ```powershell
 pwsh -NoProfile -File deploy/build-release.ps1
 ```
 
-Upload ZIP từ `.local/releases`, giải nén rồi mở PowerShell 7 với quyền quản trị tại thư mục gói. Tạo thư mục cấu hình một lần, giữ ACL của server nếu thư mục đã tồn tại.
+Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration.
 
-```powershell
-$root = Join-Path $env:ProgramData 'ILW-English'
-New-Item -ItemType Directory -Path $root -Force
-icacls.exe $root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)(F)' '*S-1-5-18:(OI)(CI)(F)'
-Copy-Item .\settings.example.json (Join-Path $root 'settings.local.json')
-notepad (Join-Path $root 'settings.local.json')
-```
-
-Điền mật khẩu DB vào connection string trong `settings.local.json`. Database và user mặc định là `mathbook_english1`. Đổi host và port nếu MariaDB ở máy khác. Nếu có STUN/TURN, điền các trường tương ứng. Chuẩn bị lần đầu bằng một thư mục IIS hợp lệ để script có đường dẫn quay lại nếu bản mới lỗi.
+Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại thư mục gói. Script IIS dùng `settings.local.json` đi kèm. Với gói build từ máy chưa có cấu hình cục bộ, dùng `-SettingsPath` hoặc đặt file tại `$env:ProgramData\ILW-English\settings.local.json`. Chuẩn bị lần đầu bằng một thư mục IIS hợp lệ để script có đường dẫn quay lại nếu bản mới lỗi.
 
 ## Triển khai
 
