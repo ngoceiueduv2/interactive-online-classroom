@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-03",
+  "environment": {
+    "os": "Windows 11",
+    "chrome": "158.0.8127.89",
+    "cpu": "Intel Core i5-12400",
+    "gpu": "Intel UHD Graphics 730",
+    "ramGiB": 31.7,
+    "browserContexts": 2,
+    "route": "loopback host/host",
+    "source": "Synthetic moving canvas, PDF, camera and two audio tones",
+    "recordingDestination": "Chrome origin-private filesystem",
+    "playbackChecked": "Decoded the start of the finalized recording and detected both test tones",
+    "cpuUnit": "Percent of one logical core across sampled Chrome processes",
+    "processIoScope": "Windows Chrome process I/O counters, including non-disk I/O"
+  },
+  "soak": {
+    "elapsedSeconds": 5400,
+    "recording": {
+      "kind": "passed",
+      "elapsedSeconds": 5403,
+      "pageActions": 119,
+      "annotations": 40,
+      "width": 1280,
+      "height": 720,
+      "bytes": 166773566,
+      "heard": [
+        370,
+        690
+      ],
+      "chunks": 5250
+    },
+    "samples": 119,
+    "lastAudioPacketTotals": [
+      270263,
+      270262
+    ],
+    "maxReportedAudioLost": 0,
+    "rttMs": {
+      "min": 0,
+      "median": 0.0,
+      "p95": 1,
+      "max": 2
+    },
+    "jitterMs": {
+      "min": 0,
+      "median": 0.0,
+      "p95": 1,
+      "max": 1
+    },
+    "receiveFps": {
+      "min": 8,
+      "median": 15.0,
+      "p95": 16,
+      "max": 16
+    },
+    "idle": {
+      "kind": "process",
+      "phase": "idle",
+      "workingSetMiB": 651,
+      "cpuCorePercent": 14.9,
+      "processCount": 9
+    },
+    "call": {
+      "kind": "process",
+      "phase": "call",
+      "workingSetMiB": 1171,
+      "cpuCorePercent": 69,
+      "processCount": 11
+    },
+    "recordingCpuOneCorePct": {
+      "min": 55.2,
+      "median": 58.7,
+      "p95": 71.8,
+      "max": 84.8
+    },
+    "recordingWorkingSetMiB": {
+      "min": 1035,
+      "median": 1146,
+      "p95": 1337,
+      "max": 1367
+    },
+    "recordingGpu3d": {
+      "min": 4.04,
+      "median": 6.045,
+      "p95": 6.6,
+      "max": 9.2
+    },
+    "recordingProcessIoWrite": {
+      "min": 109507.0,
+      "median": 156736.5,
+      "p95": 275030.0,
+      "max": 419968.0
+    },
+    "totalReceivedBytes": [
+      141610829,
+      141592890
+    ]
+  },
+  "postSoak": {
+    "pairedJoinLeaveCycles": 10,
+    "afterEveryLeaveBothSeats": {
+      "classroomWebSockets": 0,
+      "peerConnections": 0,
+      "openCaptureTracks": 0
+    }
+  }
+}
