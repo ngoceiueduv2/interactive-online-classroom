@@ -4,7 +4,7 @@ Mỗi bản sách là một gói phiên bản bất biến có `manifest.json`. 
 
 1. Lấy trang, mục lục, track và ảnh đáp án từ nguồn đã có. Lập `layout.json`. `pages[].sourcePage` là thứ tự trong nguồn, `label` là số in. Mỗi mục trong `sections` có `id`, `label` và `sourcePage` của trang bắt đầu.
 2. Để agent soạn metadata, cung cấp trang nguồn, ảnh đáp án gắn với bài và kích thước gốc. Yêu cầu đề xuất `fields`, `exercises` và vùng nghe trên ảnh. Giữ thể loại bài đúng với sách. Chỉ gắn đáp án cố định khi đối chiếu được; bài nói, bài mở và thao tác cần giáo viên quan sát dùng tiêu chí hoặc nhận xét.
-3. Kiểm tra xem vùng bấm khớp chỗ cần làm ở chế độ vừa trang và khi phóng to. Với audio, đối chiếu số in cạnh tai nghe và dùng lại một ID clip khi xuất hiện ở nhiều vị trí. Đặt `fieldIds` trên từng bài có nút **Kiểm tra**. Phiếu chấm dùng cùng ID trường và nằm ngoài thư mục nội dung phục vụ web.
+3. Duyệt vị trí, trạng thái lấy nét và chấm điểm theo [quy tắc biên soạn](book-authoring-rules.md). Với audio, đối chiếu số in cạnh tai nghe và dùng lại một ID clip khi xuất hiện ở nhiều vị trí. Đặt `fieldIds` trên từng bài có nút **Kiểm tra**. Phiếu chấm dùng cùng ID trường và nằm ngoài thư mục nội dung phục vụ web.
 4. Đóng gói phiên bản mới, chạy kiểm tra metadata và đọc báo cáo độ phủ theo mục. Mở lớp thử với hai link, làm một đáp án đúng, một đáp án sai, sửa đáp án và kiểm tra lại. Thử nhảy chương cùng giáo viên và giữ bài làm cũ ở phiên bản đã gắn trước đó.
 
 ```powershell

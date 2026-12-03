@@ -22,7 +22,7 @@
 .vectors canvas {
   pointer-events: none;
 }
-.input,
+.inputFrame,
 .ink,
 .option,
 .annotation {
@@ -30,6 +30,9 @@
 }
 .input {
   display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0 0.23rem;
   border: 0;
@@ -52,7 +55,7 @@ input.input {
   background: #f6f9ff;
   border-bottom-color: #1548a8;
   outline: 2px solid #356ec6;
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .input[aria-invalid="true"] {
   border-color: #a42e28;
@@ -131,6 +134,17 @@ input.input {
 }
 .answerGrade[data-grade="incorrect"] {
   background: #ad293f;
+}
+.input[data-grade] {
+  padding-inline-end: calc(min(1.45cqi, 0.9rem) + 0.3rem);
+}
+.inputFrame .answerGrade {
+  inset: 50% 2px auto auto;
+  width: auto;
+  height: min(82%, 1.05rem);
+  transform: translateY(-50%);
+  border: 0;
+  font-size: clamp(0.43rem, 1.2cqi, 0.76rem);
 }
 .exerciseCheck {
   position: absolute;

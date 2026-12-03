@@ -10,7 +10,7 @@ The canonical queue is [planning/tasks.json](../planning/tasks.json). Task IDs a
 | G1 First usable 1–1 classroom | ILW-006, 009, 010, 015–021, 011 | Provision two links, teach with audio, screen sharing and chat, and save recordings locally. Admin organizes named classes, controls link admission, reviews history and exports monthly attendance. | Review after local pilot |
 | G2 Learning core | ILW-002, 003, 004, 005 | Synthetic lesson, lesson binding, page loading, interactive metadata, persisted answers and annotation. | 3–6 days |
 | G3 Live PDF teaching | ILW-007, 008, 022 | Real-time focus, PDF anchors in chat and notes, reconnect and next-day restore, local book pilot with page audio and a private grading rubric. | 3–6 days |
-| G4 Everyday classroom use | ILW-023–034 | One-step entry, a compact stage, native book navigation, printed audio markers, saved-answer checks, recoverable chat, and a reusable book packaging and validation workflow. | Review with prepared local lessons |
+| G4 Everyday classroom use | ILW-023–043 | One-step entry, a compact stage, native book navigation, exercise checks, recoverable chat, and reusable book packaging, authoring and validation. | Review with prepared local lessons |
 | G5 Validate and ready | ILW-012 | E2E, real devices and networks, 90-minute soak, benchmark, staged rollout/rollback report. | 3–7 days |
 | After MVP | ILW-013, 014 | Metadata authoring and optional advanced interactions/noise suppression. | Evidence-driven |
 
@@ -24,7 +24,7 @@ The PDF reader depends on the served lesson package and the stored classroom bin
 
 For the usability pass, start with entry and recording, then book selection and classroom exercises, then chat and administration. Use the links, books and participants already in the system. Verify the full path from opening a link through revisiting a saved exercise, recording a short interruption, grading, and exporting the month. Keep the existing release qualification for deployed media and long-running sessions.
 
-ILW-032 verifies audio and fixed-answer interactions on the first KET sample. ILW-033 imports and navigates the entire KET source with a shared package format. ILW-034 extends checked exercises in unit order. For each batch, use the book page and its corresponding answer references, then review geometry, exercise membership and grading before publishing a new version. [Book workflow](book-package-workflow.md)
+ILW-032 verifies audio and fixed-answer interactions on the first KET sample. ILW-033 imports the entire KET source with a shared package format. ILW-035 establishes the authoring rules. ILW-036–043 convert the units, reviews and reference sections. ILW-034 qualifies the combined book for use. [KET conversion status](ket-production-plan.md)
 
 ## First handoff to coding agents
 Start with ILW-001, then follow the G1 dependency chain. If host context is unavailable, use disposable local infrastructure and keep deployment blocked. Requirements trace through the [product requirements](product.md).

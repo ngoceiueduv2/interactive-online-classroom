@@ -79,7 +79,6 @@ export function AnswerField({
             ? "Enter a valid number"
             : "Enter answer"
         : undefined,
-      style: placement(field.region),
       "aria-label": label + " · " + field.id,
       "aria-invalid": error,
       "data-field-id": field.id,
@@ -115,7 +114,7 @@ export function AnswerField({
       },
     };
     return (
-      <>
+      <div className={styles.inputFrame} style={placement(field.region)}>
         {field.type === "text" && field.multiline ? (
           <textarea {...props} />
         ) : (
@@ -124,17 +123,8 @@ export function AnswerField({
             inputMode={field.type === "number" ? "decimal" : "text"}
           />
         )}
-        {checked && (
-          <AnswerGrade
-            grade={checked}
-            language={language}
-            style={{
-              left: `${Math.min(0.99, field.region.x + field.region.width) * 100}%`,
-              top: `${field.region.y * 100}%`,
-            }}
-          />
-        )}
-      </>
+        {checked && <AnswerGrade grade={checked} language={language} />}
+      </div>
     );
   }
   if (field.type === "ink") {
@@ -195,11 +185,9 @@ export function AnswerField({
 function AnswerGrade({
   grade,
   language,
-  style,
 }: {
   grade: "correct" | "incorrect";
   language: "vi" | "en";
-  style?: CSSProperties;
 }) {
   const label =
     grade === "correct"
@@ -216,7 +204,6 @@ function AnswerGrade({
       role="img"
       aria-label={label}
       title={label}
-      style={style}
     >
       {grade === "correct" ? "✓" : "×"}
     </span>

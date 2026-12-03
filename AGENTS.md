@@ -7,6 +7,7 @@ Build a small, reliable, two-person PDF-first classroom. Optimize for learning q
 1. README and this file; docs/product.md is the accepted product scope.
 2. docs/decisions.md and docs/architecture.md establish architectural constraints.
 3. Relevant contracts, UX, state, protocol, media, deployment and quality documents.
+   For lesson or book content, read [book authoring rules](docs/book-authoring-rules.md) and the relevant conversion plan before changing metadata.
 4. planning/tasks.json is the work queue and dependency graph; docs/implementation-plan.md explains gates.
 5. Latest reports and existing source/tests. Read tracked changes before editing; never overwrite others' work.
 

@@ -14,7 +14,7 @@ Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Họ
 | `meta/full_analysis.json` và các danh sách tệp | Đối chiếu số trang, track và tài sản liên quan. Sáu liên kết và một ảnh kèm cần được phân loại trước khi đưa vào bài. |
 | `meta/search_config.js` | Mảng có 154 phần tử và toàn bộ rỗng. Tìm theo nội dung cần OCR hoặc lớp văn bản đã được kiểm tra. |
 
-Đã dùng ảnh lời giải để xác nhận đáp án gạch chân, khoanh số, điền số và chọn hình ở trang 9. Cả gói có 46 trường và 7 bài có thể kiểm tra trên trang 8–10. Các trang còn lại đã dùng được để đọc, nghe, vẽ và trao đổi. Task ILW-034 theo dõi từng đợt mở rộng ô tương tác và chấm bài. [Chuẩn hóa gói sách](book-package-workflow.md)
+Đã dùng ảnh lời giải để xác nhận đáp án gạch chân, khoanh số, điền số và chọn hình ở trang 9. Cả gói có 46 trường và 7 bài có thể kiểm tra trên trang 8–10. Các trang còn lại đã dùng được để đọc, nghe, vẽ và trao đổi. [Kế hoạch theo dõi từng đợt chuyển đổi](ket-production-plan.md) · [Chuẩn hóa gói sách](book-package-workflow.md)
 
 ```powershell
 .venv/Scripts/python.exe scripts/prepare_ket.py --source D:/EIU/KETPET_Extensions/KET_SB_2020 --output .local/classroom-ket-content --lesson-id ket-student-book --version 3 --title 'KET Student Book · Trọn sách' --exercise-package .local/classroom-ket-content/ket-student-book/v1 --layout .local/ket-layout-verified.json
