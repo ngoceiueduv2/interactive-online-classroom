@@ -20,8 +20,11 @@ type MediaSample = {
   remote: string;
   rttMs: number | null;
   audioPackets: number;
+  audioLost: number | null;
+  audioJitterMs: number | null;
   videoWidth: number | null;
   videoHeight: number | null;
+  videoFramesPerSecond: number | null;
   videoCap: number | null;
   sendingVideo: boolean;
 };
@@ -43,6 +46,10 @@ type FixtureWindow = Window & {
   testDropLearning?: () => void;
   testMediaSample?: () => Promise<MediaSample | null>;
   testIceDiagnostics?: () => Promise<unknown>;
+  testRejectedRelay?: () => Promise<{
+    completed: boolean;
+    allocations: number;
+  }>;
 };
 
 function adminCredentials() {
@@ -443,8 +450,14 @@ async function seat(
               ? Math.round(pair.currentRoundTripTime * 1000)
               : null,
           audioPackets: audio?.packetsReceived ?? 0,
+          audioLost: audio?.packetsLost ?? null,
+          audioJitterMs:
+            typeof audio?.jitter === "number"
+              ? Math.round(audio.jitter * 1000)
+              : null,
           videoWidth: video?.frameWidth ?? null,
           videoHeight: video?.frameHeight ?? null,
+          videoFramesPerSecond: video?.framesPerSecond ?? null,
           videoCap:
             videoSender?.getParameters().encodings[0]?.maxFramerate ?? null,
           sendingVideo: !!videoSender?.track,
@@ -471,6 +484,46 @@ async function seat(
           }),
         ),
       });
+      fixture.testRejectedRelay = async () => {
+        const connected = [...peers].find(
+          ({ connectionState }) => connectionState === "connected",
+        );
+        const iceServers = connected?.getConfiguration().iceServers ?? [];
+        const turnServers = iceServers.flatMap(({ urls }) => {
+          const turnUrls = [urls].flat().filter((url) => /^turns?:/.test(url));
+          return turnUrls.length
+            ? [
+                {
+                  urls: turnUrls,
+                  username: "1:relay-test",
+                  credential: "invalid",
+                },
+              ]
+            : [];
+        });
+        if (!turnServers.length) throw new Error("No test TURN server");
+        const probe = new NativePeer({
+          iceServers: turnServers,
+          iceTransportPolicy: "relay",
+        });
+        let allocations = 0;
+        let timer: number | undefined;
+        try {
+          const complete = new Promise<boolean>((resolve) => {
+            probe.onicecandidate = ({ candidate }) => {
+              if (candidate?.type === "relay") allocations++;
+              if (!candidate) resolve(true);
+            };
+            timer = window.setTimeout(() => resolve(false), 10_000);
+          });
+          probe.addTransceiver("audio");
+          await probe.setLocalDescription();
+          return { completed: await complete, allocations };
+        } finally {
+          window.clearTimeout(timer);
+          probe.close();
+        }
+      };
       let mode: "hold" | "reject" | "normal" | "window" = "normal";
       fixture.testPicker = (value) => {
         mode = value;
@@ -2792,7 +2845,7 @@ test("both roles transmit real WebRTC video in turn while audio keeps flowing", 
   }
 });
 
-test("uses authenticated relay for both room directions when forced", async ({
+test("uses authenticated relay for both room directions and rejects invalid credentials", async ({
   browser,
   baseURL,
   admin: request,
@@ -2802,7 +2855,7 @@ test("uses authenticated relay for both room directions when forced", async ({
     "Run against a test host configured with authenticated TURN.",
   );
   const shape = process.env.ILW_SHAPE_RELAY === "1";
-  if (shape) test.setTimeout(90_000);
+  if (shape) test.setTimeout(105_000);
   const links = await createRoom(request);
   const delayed = shape
     ? await delayLocalTurn(process.env.Turn__Urls__0!)
@@ -2853,6 +2906,10 @@ test("uses authenticated relay for both room directions when forced", async ({
       "Sanitized TURN samples",
       JSON.stringify(await Promise.all(peers.map(getSample))),
     );
+    const rejected = await teacher.page.evaluate(() =>
+      (window as FixtureWindow).testRejectedRelay!(),
+    );
+    expect(rejected).toEqual({ completed: true, allocations: 0 });
     if (delayed) {
       delayed.setDelay(220);
       await expect
