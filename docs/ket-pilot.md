@@ -1,5 +1,7 @@
 # Bản thử KET Student Book
 
+Mở [quản trị bản local](http://localhost:5108/admin) và tìm lớp **KET – Unit 1–2 và ôn tập** để thử 14 trang in **8–21** đã soạn. Trong **Tài liệu của lớp**, chọn `KET Student Book · Tiến độ Unit 1–2 · v4` để mở cùng nội dung trong bản trọn sách và đến các trang tham chiếu. [Phạm vi và báo cáo Unit 1–2](../reports/027-ket-units-01-02.md)
+
 Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET – kiểm tra cả sách** rồi mở hai link của lớp. Lớp mở ba trang in **8–10** dưới dạng PDF. Chọn **KET Student Book · Trọn sách · v3** trong **Tài liệu của lớp** rồi dùng **Mục lục** để tới một trong 14 Unit, phần ôn tập hoặc phần tham chiếu. Tài liệu KET và phiếu chấm thật nằm trên máy local.
 
 Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Bấm nút có số track ngay tại ký hiệu tai nghe. Trang in **9** có hai nút **03** của Bài 1 và Bài 2 điều khiển chung một đoạn nghe. Học sinh có thể bấm dưới phần từ ở Bài 1 để gạch chân, khoanh số ở Bài 3, nhập số ở Bài 4 hoặc chọn hình ở Bài 5 và 7. Bấm **Kiểm tra** cạnh bài sau khi nhập. Dấu ✓ hoặc × hiện ngay trên trường đã trả lời. Bài 2 là bài nghe và nói.

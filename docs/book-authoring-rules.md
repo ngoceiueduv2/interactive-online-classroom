@@ -21,6 +21,7 @@
 
 - **Play** nằm tại ký hiệu tai nghe in trong bài và có số track. Khi cùng một track xuất hiện ở nhiều bài, đặt các nút ở đúng ký hiệu, dùng chung ID và trạng thái phát.
 - **Kiểm tra** ưu tiên nằm ngay sau dòng hướng dẫn cuối, trong khoảng trắng của cùng cột và trước ô trả lời đầu tiên. Nếu cuối dòng đã chật, đặt ở hàng hành động ngay dưới phần hướng dẫn, canh với chữ. Một bài có một nút và tên truy cập gắn với số bài.
+- Dành đủ chiều rộng cho nút theo khoảng trắng thực tế. Khi vùng hẹp, giao diện hiện biểu tượng trước lúc chấm và điểm gọn sau khi chấm. Tên đầy đủ của bài có trong chú giải và nhãn truy cập.
 - Với bài nghe, có thể đặt **Kiểm tra** bên dưới **Play** khi cả hai ở cùng cụm hướng dẫn, trên câu trả lời đầu tiên và có đủ chỗ cho trạng thái đang chấm, tổng điểm và chấm tay. Khi ký hiệu tai nghe nằm ở lề hẹp, dùng hàng hành động của bài cho **Kiểm tra**.
 - Dấu ✓ hoặc × nằm cạnh chính đáp án vừa chấm và có nhãn văn bản cho trình đọc màn hình. Ô điền hiển thị dấu trong vùng của ô. Câu bỏ trống giữ trạng thái bỏ trống; sửa đáp án làm kết quả cũ của bài hết hiệu lực.
 

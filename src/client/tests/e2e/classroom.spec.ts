@@ -2123,6 +2123,23 @@ test("shares repeated audio markers and checks only saved answers for the select
       page.getByRole("button", { name: "Phát Track 003 · Bài 1", exact: true }),
     ).toHaveAttribute("aria-pressed", "false");
 
+    await page.setViewportSize({ width: 1100, height: 640 });
+    const zoom = { name: "Thu phóng", exact: true };
+    await teacher.page.getByRole("combobox", zoom).selectOption({ value: "1" });
+    await expect(page.getByRole("combobox", zoom)).toHaveValue("1");
+    await expect(check).toBeVisible();
+    await expect(
+      check.getByText("Kiểm tra", { exact: true }),
+    ).not.toBeVisible();
+    await expect
+      .poll(() =>
+        check.evaluate((button) => {
+          const region = button.parentElement!.getBoundingClientRect();
+          return button.getBoundingClientRect().right <= region.right + 0.5;
+        }),
+      )
+      .toBe(true);
+
     await choice("A").check();
     await check.click();
     await expect(incorrect).toBeVisible();
@@ -2131,6 +2148,7 @@ test("shares repeated audio markers and checks only saved answers for the select
     await expect(incorrect).toHaveCount(0);
     await check.click();
     await expect(correct).toBeVisible();
+    await expect(check.getByText("1/1", { exact: true })).toBeVisible();
     const response = page.getByRole("textbox", {
       name: "Câu q1 · q1-solution",
     });

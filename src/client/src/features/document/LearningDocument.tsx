@@ -469,6 +469,7 @@ function PageWorkbench({
         style={{
           left: `${exercise.region.x * 100}%`,
           top: `${exercise.region.y * 100}%`,
+          width: `${exercise.region.width * 100}%`,
         }}
       >
         <button
@@ -510,14 +511,24 @@ function PageWorkbench({
               );
           }}
         >
-          <ControlIcon name="check" />
-          {result === "pending"
-            ? language === "vi"
-              ? "Đang chấm…"
-              : "Checking…"
-            : current
-              ? `${count}/${checkable} ${language === "vi" ? "đúng" : "correct"}`
-              : action}
+          {current ? (
+            <span className={styles.compactCheck}>
+              {count}/{checkable}
+            </span>
+          ) : (
+            <ControlIcon name="check" />
+          )}
+          <span className={styles.checkLabel}>
+            {result === "pending"
+              ? language === "vi"
+                ? "Đang chấm…"
+                : "Checking…"
+              : current
+                ? language === "vi"
+                  ? "đúng"
+                  : "correct"
+                : action}
+          </span>
         </button>
         {current && (
           <output

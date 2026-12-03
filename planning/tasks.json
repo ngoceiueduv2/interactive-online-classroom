@@ -796,12 +796,13 @@
       "title": "Convert KET Units 1–2 and their review",
       "gate": "G4",
       "priority": "MVP",
-      "status": "planned",
+      "status": "completed",
       "dependsOn": ["ILW-035"],
       "requirements": ["FR-02", "FR-03", "FR-18"],
       "outputs": ["docs/ket-production-plan.md", "reports"],
       "acceptance": ["Review p009–p022, map the printed exercises and verify interactions and grading against the source. Use the batch measurement to estimate later units."],
-      "verification": ["Run the package audit and the visual, grading and listening checks in the authoring rules."]
+      "verification": ["Run the package audit and the visual, grading and listening checks in the authoring rules."],
+      "evidence": ["reports/027-ket-units-01-02.md"]
     },
     {
       "id": "ILW-037",

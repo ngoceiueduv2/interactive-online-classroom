@@ -151,6 +151,7 @@ input.input {
   display: flex;
   align-items: start;
   flex-direction: column;
+  container: exercise-check / inline-size;
   z-index: 3;
   gap: 0.13rem;
   color: #234c85;
@@ -160,8 +161,11 @@ input.input {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.18rem;
+  max-width: 100%;
   padding: 0.12rem 0.34rem;
+  overflow: hidden;
   border-color: #a6bee2;
   border-radius: 0.45rem;
   background: #f4f8ff;
@@ -173,6 +177,22 @@ input.input {
 .exerciseCheck svg {
   width: 0.8rem;
   height: 0.8rem;
+  flex-shrink: 0;
+}
+.compactCheck {
+  white-space: nowrap;
+}
+@container exercise-check (width < 4.7rem) {
+  .exerciseCheck button {
+    gap: 0;
+    padding-inline: 0.19rem;
+  }
+  .checkLabel {
+    display: none;
+  }
+  .compactCheck {
+    font-size: 0.62rem;
+  }
 }
 .exerciseCheck :is(output, span[role="status"]) {
   background: white;
