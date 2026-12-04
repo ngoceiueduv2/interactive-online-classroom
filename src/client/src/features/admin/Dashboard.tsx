@@ -927,7 +927,7 @@ function Invite({
           Sao chép
         </button>
       ) : (
-        <small>Chưa có link để sao chép.</small>
+        <small>Không đọc được link đã lưu.</small>
       )}
       {notice && <small role="status">{notice}</small>}
     </div>

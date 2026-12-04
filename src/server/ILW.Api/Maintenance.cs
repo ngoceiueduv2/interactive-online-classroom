@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 
@@ -7,7 +6,7 @@ internal static class Maintenance
     public static async Task<int> RunAsync(string[] args)
     {
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-        var store = new ClassroomStore(configuration, new EphemeralDataProtectionProvider());
+        var store = new ClassroomStore(configuration);
         using var stopping = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
         {

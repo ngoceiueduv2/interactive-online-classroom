@@ -27,7 +27,7 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |
 | FR-13 | Either participant can share an entire screen, with one active source per room. The other participant can share after the current one stops. Mic remains independent. Available in the first usable release. | MVP |
-| FR-14 | Admin signs in, manages teacher and student profiles, creates 1–1 classrooms, and retrieves both links from the mapping list. Participants enter by link. Development can seed demo profiles. | MVP |
+| FR-14 | Admin signs in, stays signed in for up to 365 days of admin inactivity, manages teacher and student profiles, creates 1–1 classrooms, and retrieves both links from the mapping list. Participants enter by link. Development can seed demo profiles. | MVP |
 | FR-15 | Admin reviews lesson history and chat per long-lived classroom. A lesson is counted when both seats were present together. A short interruption keeps the same lesson and contributes zero paired duration. | MVP |
 | FR-16 | Admin exports month-level classroom attendance in CSV, including paired duration by teacher and student. | MVP |
 | FR-17 | Admin searches and manages independent, optionally named classroom links, participant profiles and link availability. The same pair can have several classes. | MVP |

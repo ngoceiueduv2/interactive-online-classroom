@@ -108,6 +108,53 @@ async function createRoom(request: APIRequestContext, label?: string) {
   };
 }
 
+test("persists admin sign-in for a year of inactivity and renews it on admin requests", async ({
+  request,
+}) => {
+  const login = await request.post("/api/v1/login", {
+    data: adminCredentials(),
+  });
+  expect(login.status()).toBe(200);
+  const expiry = async () =>
+    (await request.storageState()).cookies.find(
+      ({ name }) => name === "ilw.account",
+    )?.expires ?? 0;
+  const firstExpiry = await expiry();
+  const yearInSeconds = 365 * 24 * 60 * 60;
+  expect(firstExpiry).toBeGreaterThan(
+    Math.floor(Date.now() / 1000) + yearInSeconds - 60,
+  );
+  expect(
+    Boolean((await request.get("/health/live")).headers()["set-cookie"]),
+  ).toBe(false);
+  await expect
+    .poll(async () => {
+      expect((await request.get("/api/v1/session")).status()).toBe(200);
+      return expiry();
+    })
+    .toBeGreaterThan(firstExpiry);
+  const renewed = (await request.storageState()).cookies.find(
+    ({ name }) => name === "ilw.account",
+  )!;
+  expect((await request.post("/api/v1/logout")).status()).toBe(204);
+  const signedOut = (await request.storageState()).cookies.find(
+    ({ name }) => name === "ilw.account.signed-out",
+  )!;
+  const delayed = await request.get("/api/v1/session", {
+    headers: {
+      Cookie: `${renewed.name}=${renewed.value}; ${signedOut.name}=${signedOut.value}`,
+    },
+  });
+  expect(delayed.status()).toBe(401);
+  expect(Boolean(delayed.headers()["set-cookie"])).toBe(false);
+  expect(
+    (
+      await request.post("/api/v1/login", { data: adminCredentials() })
+    ).status(),
+  ).toBe(200);
+  expect((await request.get("/api/v1/session")).status()).toBe(200);
+});
+
 test("admin adds passwordless profiles and recovers both room links after reload", async ({
   page,
   request,

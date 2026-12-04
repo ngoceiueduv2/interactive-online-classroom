@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -14,7 +15,7 @@ if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath
 {
     var keys = builder.Services.AddDataProtection()
         .SetApplicationName("ILW.English.Mathbook")
-        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(keysPath, AppContext.BaseDirectory)));
     if (OperatingSystem.IsWindows()) keys.ProtectKeysWithDpapi(protectToLocalMachine: true);
 }
 builder.Services.AddSingleton<ClassroomStore>();
@@ -34,8 +35,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromHours(8);
-    options.SlidingExpiration = false;
+    options.ExpireTimeSpan = AdminEndpoints.AdminIdleTimeout;
+    options.SlidingExpiration = true;
+    options.Events.OnCheckSlidingExpiration = context =>
+    {
+        context.ShouldRenew = !AdminEndpoints.WasSignedOut(context.HttpContext, context.Principal) &&
+            context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is not null;
+        return Task.CompletedTask;
+    };
+    options.Events.OnValidatePrincipal = context =>
+    {
+        if (AdminEndpoints.WasSignedOut(context.HttpContext, context.Principal))
+            context.RejectPrincipal();
+        return Task.CompletedTask;
+    };
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;

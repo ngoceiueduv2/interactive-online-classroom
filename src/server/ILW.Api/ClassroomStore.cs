@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
@@ -10,10 +9,9 @@ internal sealed record WorkspaceMapping(string WorkspaceId, string TeacherName, 
     string? Label, bool LinkEnabled, LessonReference? Document);
 internal sealed record WorkspacePage(IReadOnlyList<WorkspaceMapping> Rows, bool HasMore);
 
-internal sealed class ClassroomStore(IConfiguration configuration, IDataProtectionProvider protection)
+internal sealed class ClassroomStore(IConfiguration configuration)
 {
     private readonly string? connectionString = configuration.GetConnectionString("LearningDb");
-    private readonly IDataProtector invites = protection.CreateProtector("ILW.Workspace.Invite.v1");
 
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)
     {
@@ -56,13 +54,12 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
                 (workspace_id, student_id, teacher_name, teacher_account_id, teacher_capability, student_capability,
                  teacher_invite_protected, student_invite_protected, created_at, label)
             SELECT @workspace, s.student_id, t.display_name, t.account_id, @teacher, @studentToken,
-                   @teacherProtected, @studentProtected, UTC_TIMESTAMP(6), @label
+                   @teacherInvite, @studentInvite, UTC_TIMESTAMP(6), @label
             FROM accounts t JOIN accounts s ON s.account_id = @studentId AND s.role = 'student'
             WHERE t.account_id = @teacherId AND t.role = 'teacher'
             """, cancellationToken, ("@workspace", workspace), ("@studentId", studentId.ToString("D")), ("@teacherId", teacherId.ToString("D")),
             ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)), ("@label", (object?)label ?? DBNull.Value),
-            ("@teacherProtected", invites.CreateProtector(workspace, "teacher").Protect(teacherToken)),
-            ("@studentProtected", invites.CreateProtector(workspace, "student").Protect(studentToken)));
+            ("@teacherInvite", teacherToken), ("@studentInvite", studentToken));
         return inserted == 1 ? new(workspace, teacherToken, studentToken) : null;
     }
 
@@ -96,7 +93,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
             var workspace = reader.GetGuid(0).ToString("D");
             rows.Add(new(workspace, reader.GetString(1), ReadOptional(reader, 2), reader.GetString(3),
                 ReadOptional(reader, 4), DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Utc),
-                InvitePath(workspace, "teacher", ReadOptional(reader, 6)), InvitePath(workspace, "student", ReadOptional(reader, 7)),
+                InvitePath(ReadOptional(reader, 6)), InvitePath(ReadOptional(reader, 7)),
                 ReadOptional(reader, 8), reader.GetBoolean(9), ReadDocument(reader, 10)));
         }
         return new(rows, rows.Count == pageSize && await reader.ReadAsync(cancellationToken));
@@ -116,7 +113,7 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
 
     public async Task<Membership?> FindAsync(string token, CancellationToken cancellationToken)
     {
-        if (token.Length != 64 || !token.All(char.IsAsciiHexDigit)) return null;
+        if (!IsInviteToken(token)) return null;
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -249,12 +246,10 @@ internal sealed class ClassroomStore(IConfiguration configuration, IDataProtecti
 
     private static byte[] Digest(string token) => SHA256.HashData(Convert.FromHexString(token));
 
-    private string? InvitePath(string workspace, string role, string? protectedToken)
-    {
-        if (protectedToken is null) return null;
-        try { return $"/room#{invites.CreateProtector(workspace, role).Unprotect(protectedToken)}"; }
-        catch (CryptographicException) { return null; }
-    }
+    private static bool IsInviteToken(string? token) => token is { Length: 64 } && token.All(char.IsAsciiHexDigit);
+
+    private static string? InvitePath(string? savedToken) =>
+        IsInviteToken(savedToken) ? $"/room#{savedToken}" : null;
 
     private static string? ReadOptional(MySqlDataReader reader, int index) =>
         reader.IsDBNull(index) ? null : reader.GetString(index);

@@ -50,17 +50,24 @@ try {
     if ($SettingsPath) {
         $settings | ConvertTo-Json -Depth 10 |
             Set-Content -LiteralPath (Join-Path $bundle 'settings.local.json') -Encoding utf8
-        $productionFile = Join-Path $bundle 'app/appsettings.Production.json'
-        $production = if (Test-Path -LiteralPath $productionFile -PathType Leaf) {
-            Get-Content -LiteralPath $productionFile -Raw | ConvertFrom-Json -AsHashtable
-        } else {
-            @{}
-        }
+    }
+    $productionFile = Join-Path $site 'appsettings.Production.json'
+    $production = if (Test-Path -LiteralPath $productionFile -PathType Leaf) {
+        Get-Content -LiteralPath $productionFile -Raw | ConvertFrom-Json -AsHashtable
+    } else {
+        @{}
+    }
+    if (!$production.DataProtection) { $production.DataProtection = @{} }
+    if (!$production.DataProtection.KeysPath) {
+        $production.DataProtection.KeysPath = 'App_Data/ilw-keys'
+        New-Item -ItemType Directory -Path (Join-Path $site $production.DataProtection.KeysPath) -Force | Out-Null
+    }
+    if ($SettingsPath) {
         if (!$production.ConnectionStrings) { $production.ConnectionStrings = @{} }
         $production.ConnectionStrings.LearningDb = $settings.ConnectionString
-        $production | ConvertTo-Json -Depth 10 |
-            Set-Content -LiteralPath $productionFile -Encoding utf8
     }
+    $production | ConvertTo-Json -Depth 10 |
+        Set-Content -LiteralPath $productionFile -Encoding utf8
     $archive = Join-Path $output ($name + '-iis.zip')
     Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
     $siteArchive = Join-Path $output ($name + '-site.zip')
