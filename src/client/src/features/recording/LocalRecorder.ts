@@ -50,6 +50,7 @@ const formats = [
   },
 ];
 const maxQueuedBytes = 16 * 1024 * 1024;
+const maxWaitingChunks = 32;
 const exclusiveWrite: FileSystemCreateWritableOptions & { mode: "exclusive" } =
   {
     mode: "exclusive",
@@ -97,9 +98,11 @@ type Run = {
   mixer: AudioMix;
   recorder: MediaRecorder;
   writer: FileSystemWritableFileStream;
-  queued: number;
+  waiting: Blob[];
+  waitingBytes: number;
+  writingBytes: number;
   written: number;
-  writes: Promise<void>;
+  draining?: Promise<void>;
   error?: ErrorCode;
 };
 
@@ -285,9 +288,10 @@ export class LocalRecorder {
         mixer,
         writer,
         recorder,
-        queued: 0,
+        waiting: [],
+        waitingBytes: 0,
+        writingBytes: 0,
         written: 0,
-        writes: Promise.resolve(),
       };
       mixer.update(this.recordingInputs(run));
       video.onended = () => this.stop();
@@ -297,10 +301,7 @@ export class LocalRecorder {
         });
       }
       recorder.ondataavailable = ({ data }) => this.write(run, data);
-      recorder.onerror = () => {
-        run.error = "encoding";
-        this.stop();
-      };
+      recorder.onerror = () => this.fail(run, "encoding");
       recorder.onstop = () => void this.finish(run);
       recorder.start(1000);
       this.run = run;
@@ -360,8 +361,7 @@ export class LocalRecorder {
     try {
       run.mixer.update(this.recordingInputs(run));
     } catch {
-      run.error = "encoding";
-      this.stop();
+      this.fail(run, "encoding");
     }
   }
 
@@ -406,31 +406,45 @@ export class LocalRecorder {
 
   private write(run: Run, data: Blob) {
     if (!data.size || run.error) return;
-    if (run.queued + data.size > maxQueuedBytes) {
-      run.error = "write";
-      this.stop();
+    if (
+      run.waitingBytes + run.writingBytes + data.size > maxQueuedBytes ||
+      run.waiting.length >= maxWaitingChunks
+    ) {
+      this.fail(run, "write");
       return;
     }
-    run.queued += data.size;
-    run.writes = run.writes.then(async () => {
-      try {
-        if (!run.error) {
-          await run.writer.write(data);
-          run.written += data.size;
-        }
-      } catch {
-        run.error = "write";
-        this.stop();
-      } finally {
-        run.queued -= data.size;
+    run.waiting.push(data);
+    run.waitingBytes += data.size;
+    run.draining ??= Promise.resolve().then(() => this.drain(run));
+  }
+
+  private async drain(run: Run) {
+    try {
+      for (let data = run.waiting.shift(); data; data = run.waiting.shift()) {
+        run.waitingBytes -= data.size;
+        run.writingBytes = data.size;
+        await run.writer.write(data);
+        run.written += data.size;
       }
-    });
+    } catch {
+      this.fail(run, "write");
+    } finally {
+      run.writingBytes = 0;
+      run.draining = undefined;
+    }
+  }
+
+  private fail(run: Run, error: ErrorCode) {
+    run.error ??= error;
+    run.waiting.length = 0;
+    run.waitingBytes = 0;
+    this.stop();
   }
 
   private async finish(run: Run) {
     this.stop();
     run.mixer.dispose();
-    await run.writes;
+    await run.draining;
     try {
       if (!run.written || run.error) throw new Error("Recording incomplete");
       await run.writer.close();

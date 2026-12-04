@@ -3245,6 +3245,10 @@ type RecordingFixture = Window & {
   recordingSurface?: "browser" | "monitor";
   includeSystemAudio?: boolean;
   capturedRecording?: MediaStream;
+  mediaRecorder?: MediaRecorder;
+  blockRecordingWrite?: boolean;
+  unblockRecordingWrite?: () => void;
+  recordingAborts?: number;
 };
 
 test("keeps recording notifications scoped to the seat that started them", async ({
@@ -3400,6 +3404,13 @@ test("records a playable screen with microphone, system audio or classroom audio
       await context.addInitScript(
         ({ frequency, systemFrequency }) => {
           const fixture = window as RecordingFixture;
+          const NativeRecorder = window.MediaRecorder;
+          window.MediaRecorder = class extends NativeRecorder {
+            constructor(stream: MediaStream, options?: MediaRecorderOptions) {
+              super(stream, options);
+              fixture.mediaRecorder = this;
+            }
+          };
           const query = navigator.permissions.query.bind(navigator.permissions);
           navigator.permissions.query = async (descriptor) =>
             ["microphone", "camera"].includes(descriptor.name)
@@ -3516,6 +3527,10 @@ test("records a playable screen with microphone, system audio or classroom audio
                   fixture.writersOpened = (fixture.writersOpened ?? 0) + 1;
                   return {
                     write: async (data: Blob) => {
+                      if (fixture.blockRecordingWrite)
+                        await new Promise<void>((resolve) => {
+                          fixture.unblockRecordingWrite = resolve;
+                        });
                       if (fixture.failRecordingWrite)
                         throw new DOMException(
                           "Synthetic disk error",
@@ -3529,7 +3544,11 @@ test("records a playable screen with microphone, system audio or classroom audio
                       await writable.close();
                       fixture.recordingFile = await file.getFile();
                     },
-                    abort: () => writable.abort(),
+                    abort: async () => {
+                      await writable.abort();
+                      fixture.recordingAborts =
+                        (fixture.recordingAborts ?? 0) + 1;
+                    },
                   };
                 },
               });
@@ -3635,8 +3654,12 @@ test("records a playable screen with microphone, system audio or classroom audio
     ).toHaveCount(0);
     const sampleStarted = Date.now();
     await from.waitForFunction(
-      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+      () => ((window as RecordingFixture).recordingChunks ?? 0) >= 2,
     );
+    expect(
+      await from.evaluate(() => (window as RecordingFixture).recordingFile),
+    ).toBeUndefined();
+    await expect(stop).toBeEnabled();
     if (longSample) {
       await from.waitForFunction(
         (started) => Date.now() - started >= 90_000,
@@ -3855,6 +3878,56 @@ test("records a playable screen with microphone, system audio or classroom audio
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toHaveCount(0);
     await expect(peerIcon).toHaveCount(0);
     await connected(...seats);
+    for (const { blobBytes, waiting } of [
+      { blobBytes: 8 * 1024 * 1024, waiting: 1 },
+      { blobBytes: 1, waiting: 32 },
+    ]) {
+      const aborts = await from.evaluate(() => {
+        const fixture = window as RecordingFixture;
+        fixture.failRecordingWrite = false;
+        fixture.blockRecordingWrite = true;
+        return fixture.recordingAborts ?? 0;
+      });
+      await startRecording();
+      await from.waitForFunction(
+        () => !!(window as RecordingFixture).unblockRecordingWrite,
+      );
+      await from.evaluate(
+        ({ addBytes, addWaiting }) => {
+          const fixture = window as RecordingFixture;
+          const recorder = fixture.mediaRecorder!;
+          const data = new Blob([new Uint8Array(addBytes)]);
+          for (let i = 0; i < addWaiting; i++)
+            recorder.dispatchEvent(new BlobEvent("dataavailable", { data }));
+          if (recorder.state !== "recording")
+            throw new Error("Recording stopped before the backlog limit");
+          recorder.dispatchEvent(new BlobEvent("dataavailable", { data }));
+        },
+        { addBytes: blobBytes, addWaiting: waiting },
+      );
+      await expect(stop).toHaveCount(0);
+      await expect(peerIcon).toHaveCount(0);
+      expect(
+        await from.evaluate(() => {
+          const fixture = window as RecordingFixture;
+          fixture.blockRecordingWrite = false;
+          fixture.unblockRecordingWrite!();
+          fixture.unblockRecordingWrite = undefined;
+          return fixture.capturedRecording?.active;
+        }),
+      ).toBe(false);
+      await expect(from.getByText(/Không thể lưu bản ghi/)).toBeVisible();
+      expect(
+        await from.evaluate(() => {
+          const fixture = window as RecordingFixture;
+          return [
+            fixture.recordingChunks,
+            fixture.recordingAborts,
+            fixture.recordingFile,
+          ];
+        }),
+      ).toEqual([1, aborts + 1, undefined]);
+    }
     await from.evaluate(() => {
       (window as RecordingFixture).failRecordingWrite = false;
       (window as RecordingFixture).expireRecordingActivation = true;
