@@ -49,7 +49,7 @@
   color: #172942;
   font-size: 0.75rem;
 }
-.result[role="alert"] {
+.result:has([role="alert"]) {
   background: #fff0ee;
   color: #8b2632;
 }

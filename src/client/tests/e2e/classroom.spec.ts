@@ -3680,8 +3680,12 @@ test("records a playable screen with microphone, system audio or classroom audio
     await stop.click();
     await expect(peerIcon).toHaveCount(0);
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
-    const inspectRecording = (wanted: number[], unwanted: number[] = []) =>
-      from.evaluate(
+    const inspectRecording = (
+      wanted: number[],
+      unwanted: number[] = [],
+      page = from,
+    ) =>
+      page.evaluate(
         async ({ wanted, unwanted }) => {
           const clip = (window as RecordingFixture).recordingFile!;
           if (!clip.size) return null;
@@ -4027,6 +4031,29 @@ test("records a playable screen with microphone, system audio or classroom audio
     );
     await stop.click();
     await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+
+    await startRecording();
+    await from.waitForFunction(
+      () => ((window as RecordingFixture).recordingChunks ?? 0) >= 3,
+    );
+    const cdp = await teacher.newCDPSession(from);
+    const crash = from.waitForEvent("crash");
+    void cdp.send("Page.crash").catch(() => undefined);
+    await crash;
+    const reopened = await teacher.newPage();
+    await reopened.goto(links.teacherPath);
+    const recovery = reopened.getByRole("button", {
+      name: "Khôi phục bản ghi dở",
+    });
+    await expect(recovery).toBeVisible();
+    const suggested = await recovery.getAttribute("title");
+    await recovery.click();
+    await expect(reopened.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    expect(await inspectRecording([370], [], reopened)).toMatchObject({
+      width: 320,
+      height: 180,
+    });
+    await expect(recovery).not.toHaveAttribute("title", suggested!);
   } finally {
     await Promise.all([teacher.close(), student.close()]);
   }

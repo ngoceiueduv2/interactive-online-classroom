@@ -1,0 +1,10 @@
+export type Draft = { key: string; name: string; size: number };
+
+export type DraftAction =
+  | { kind: "open"; key: string }
+  | { kind: "append"; data: Blob }
+  | { kind: "close" }
+  | { kind: "find" };
+
+export const draftDirectory = "ilw-recording-drafts";
+export const maxQueuedBytes = 16 * 1024 * 1024;

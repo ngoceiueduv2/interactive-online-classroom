@@ -44,6 +44,7 @@ export const roomText = {
         "Chọn màn hình trong mục Toàn màn hình của Chrome. Bật chia sẻ âm thanh hệ thống nếu có.",
       continueScreen: "Bấm Tiếp tục chọn màn hình để mở hộp chọn của Chrome.",
       saving: "Đang lưu bản ghi…",
+      recover: "Khôi phục bản ghi dở",
       saved: "Đã lưu bản ghi trên máy.",
       legacyServer:
         "Máy chủ lớp đang chạy bản cũ. Cập nhật máy chủ để ghi hình.",
@@ -157,6 +158,7 @@ export const roomText = {
       continueScreen: "Choose Continue to select screen in Chrome's picker.",
       saving: "Saving recording…",
       saved: "Recording saved on this device.",
+      recover: "Recover unfinished recording",
       legacyServer: "This classroom server needs an update before recording.",
       peerRecording: (name: string) => name + " is recording",
       errors: {

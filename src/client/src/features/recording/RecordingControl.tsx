@@ -10,7 +10,7 @@ function useRecording(recorder: LocalRecorder) {
 }
 
 export function RecordButton({ recorder, text }: Props) {
-  const { phase, available, legacyServer } = useRecording(recorder);
+  const { phase, available, legacyServer, recovering } = useRecording(recorder);
   const words = text.recording;
   const active = phase === "recording";
   const busy =
@@ -36,7 +36,7 @@ export function RecordButton({ recorder, text }: Props) {
         legacyServer ? words.legacyServer : active ? undefined : words.details
       }
       aria-label={label}
-      disabled={!active && (!available || busy)}
+      disabled={!active && (!available || busy || recovering)}
       onClick={() => (active ? recorder.stop() : void recorder.record())}
     >
       <span className={styles.glyph} aria-hidden="true" />
@@ -67,7 +67,7 @@ export function PeerRecording({
 }
 
 export function RecordingResult({ recorder, text }: Props) {
-  const { phase, error } = useRecording(recorder);
+  const { phase, error, draft, recovering } = useRecording(recorder);
   const words = text.recording;
   const message = error
     ? words.errors[error]
@@ -80,9 +80,21 @@ export function RecordingResult({ recorder, text }: Props) {
           : phase === "starting"
             ? words.allowScreen
             : "";
-  return message ? (
-    <p className={styles.result} role={error ? "alert" : "status"}>
-      {message}
-    </p>
-  ) : null;
+  const canRecover = draft && ["idle", "saved", "failed"].includes(phase);
+  if (!message && !canRecover) return null;
+  return (
+    <div className={styles.result}>
+      {message && <div role={error ? "alert" : "status"}>{message}</div>}
+      {canRecover && (
+        <button
+          type="button"
+          onClick={() => void recorder.recover()}
+          disabled={recovering}
+          title={draft.name}
+        >
+          {recovering ? words.saving : words.recover}
+        </button>
+      )}
+    </div>
+  );
 }

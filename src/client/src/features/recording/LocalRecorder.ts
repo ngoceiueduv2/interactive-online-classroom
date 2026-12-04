@@ -1,5 +1,7 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
+import { readDraft, RecordingDrafts, removeDraft } from "./RecordingDraft";
+import { maxQueuedBytes, type Draft } from "./recordingDraftProtocol";
 
 type Role = "teacher" | "student";
 export type RecordingActivity = {
@@ -28,6 +30,8 @@ type Status = {
   available: boolean;
   legacyServer?: boolean;
   error?: ErrorCode;
+  draft?: Draft;
+  recovering?: boolean;
 };
 
 type BrowserPicker = (options: {
@@ -37,19 +41,11 @@ type BrowserPicker = (options: {
 }) => Promise<FileSystemFileHandle>;
 type FileWindow = Window & { showSaveFilePicker?: BrowserPicker };
 
-const formats = [
-  {
-    mime: "video/webm;codecs=vp8,opus",
-    type: "video/webm",
-    extension: ".webm",
-  },
-  {
-    mime: "video/mp4;codecs=avc1.42001E,mp4a.40.2",
-    type: "video/mp4",
-    extension: ".mp4",
-  },
-];
-const maxQueuedBytes = 16 * 1024 * 1024;
+const format = {
+  mime: "video/webm;codecs=vp8,opus",
+  type: "video/webm",
+  extension: ".webm",
+};
 const maxWaitingChunks = 32;
 const exclusiveWrite: FileSystemCreateWritableOptions & { mode: "exclusive" } =
   {
@@ -93,6 +89,8 @@ class AudioMix {
 
 type Run = {
   id: string;
+  draftKey: string;
+  draftWriter: RecordingDrafts;
   source: MediaStream;
   systemAudio?: MediaStreamTrack;
   mixer: AudioMix;
@@ -117,10 +115,7 @@ function filePart(label: string, limit: number) {
 export class LocalRecorder {
   private view: Status = { phase: "idle", available: false };
   private readonly listeners = new Set<() => void>();
-  private readonly format =
-    typeof MediaRecorder === "undefined"
-      ? undefined
-      : formats.find((item) => MediaRecorder.isTypeSupported(item.mime));
+  private readonly drafts = new RecordingDrafts();
   private readonly canCapture: boolean;
   private destination?: FileSystemFileHandle;
   private filenameParts: string[] = [];
@@ -138,8 +133,14 @@ export class LocalRecorder {
     this.canCapture = !!(
       typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
       this.filePicker &&
-      this.format
+      typeof navigator.storage?.getDirectory === "function" &&
+      typeof MediaRecorder !== "undefined" &&
+      MediaRecorder.isTypeSupported(format.mime)
     );
+    if (this.canCapture) {
+      void this.refreshDraft();
+      window.addEventListener("focus", () => void this.refreshDraft());
+    }
   }
 
   subscribe = (listener: () => void) => {
@@ -193,6 +194,7 @@ export class LocalRecorder {
       !this.view.available ||
       !this.role ||
       this.run ||
+      this.view.recovering ||
       this.view.phase === "choosing" ||
       this.view.phase === "starting"
     )
@@ -201,7 +203,6 @@ export class LocalRecorder {
       await this.capture(this.destination, this.revision);
       return;
     }
-    const format = this.format!;
     const role = this.role;
     const revision = ++this.revision;
     this.update({ phase: "choosing", error: undefined });
@@ -249,6 +250,8 @@ export class LocalRecorder {
     let writer: FileSystemWritableFileStream | undefined;
     let context: AudioContext | undefined;
     let mixer: AudioMix | undefined;
+    let draftKey: string | undefined;
+    const draftWriter = new RecordingDrafts();
     let failure: ErrorCode = "capture";
     try {
       context = new AudioContext();
@@ -266,13 +269,18 @@ export class LocalRecorder {
       failure = "file";
       writer = await file.createWritable(exclusiveWrite);
       if (revision !== this.revision) return;
+      failure = "write";
+      draftKey = `${Date.now()}-${id} ${filePart(file.name.slice(0, -5), 96) || "Recording"}.webm`;
+      await draftWriter.send({ kind: "open", key: draftKey });
+      if (revision !== this.revision) return;
+      void navigator.storage.persist().catch(() => undefined);
       failure = "encoding";
       const mixed = new MediaStream([
         video,
         mixer.output.stream.getAudioTracks()[0],
       ]);
       const recorder = new MediaRecorder(mixed, {
-        mimeType: this.format!.mime,
+        mimeType: format.mime,
         videoBitsPerSecond: 700_000,
         audioBitsPerSecond: 64_000,
       });
@@ -283,6 +291,8 @@ export class LocalRecorder {
       failure = "encoding";
       const run: Run = {
         id,
+        draftKey,
+        draftWriter,
         source: stream,
         systemAudio,
         mixer,
@@ -343,6 +353,11 @@ export class LocalRecorder {
         if (mixer) mixer.dispose();
         else if (context) void context.close().catch(() => undefined);
         if (writer) await writer.abort().catch(() => undefined);
+        if (draftKey) {
+          await draftWriter.send({ kind: "close" }).catch(() => undefined);
+          draftWriter.dispose();
+          await removeDraft(draftKey).catch(() => undefined);
+        }
       }
     }
   }
@@ -423,6 +438,7 @@ export class LocalRecorder {
       for (let data = run.waiting.shift(); data; data = run.waiting.shift()) {
         run.waitingBytes -= data.size;
         run.writingBytes = data.size;
+        await run.draftWriter.send({ kind: "append", data });
         await run.writer.write(data);
         run.written += data.size;
       }
@@ -445,17 +461,86 @@ export class LocalRecorder {
     this.stop();
     run.mixer.dispose();
     await run.draining;
+    let saved = false;
     try {
       if (!run.written || run.error) throw new Error("Recording incomplete");
       await run.writer.close();
-      this.update({ phase: "saved" });
+      saved = true;
     } catch {
       await run.writer.abort().catch(() => undefined);
-      this.update({ phase: "failed", error: run.error ?? "write" });
     } finally {
+      await run.draftWriter.send({ kind: "close" }).catch(() => undefined);
+      run.draftWriter.dispose();
+      if (saved) await removeDraft(run.draftKey).catch(() => undefined);
       window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
       this.destination = undefined;
+      this.update(
+        saved
+          ? { phase: "saved" }
+          : { phase: "failed", error: run.error ?? "write" },
+      );
+      await this.refreshDraft();
+    }
+  }
+
+  private async refreshDraft() {
+    if (this.run || this.view.recovering) return;
+    try {
+      const draft = await this.drafts.send({ kind: "find" });
+      if (!this.run && !this.view.recovering) this.update({ draft });
+    } catch {
+      // Draft discovery must not interrupt a lesson.
+    }
+  }
+
+  async recover() {
+    const { draft, recovering, phase } = this.view;
+    if (
+      !draft ||
+      !this.filePicker ||
+      recovering ||
+      this.run ||
+      phase === "choosing" ||
+      phase === "starting" ||
+      phase === "ready"
+    )
+      return;
+    this.update({ recovering: true, error: undefined });
+    let writer: FileSystemWritableFileStream | undefined;
+    try {
+      const file = await this.filePicker.call(window, {
+        suggestedName: draft.name,
+        excludeAcceptAllOption: true,
+        types: [
+          {
+            description: "Classroom recording",
+            accept: { [format.type]: [format.extension] },
+          },
+        ],
+      });
+      if (!file.name.toLowerCase().endsWith(format.extension))
+        throw new Error("Unexpected recording extension");
+      await navigator.locks.request(
+        `ilw-recording-recovery:${draft.key}`,
+        async () => {
+          const source = await readDraft(draft);
+          if (source.size !== draft.size)
+            throw new Error("Recording draft is incomplete");
+          writer = await file.createWritable(exclusiveWrite);
+          await writer.write(source);
+          await writer.close();
+          await removeDraft(draft.key).catch(() => undefined);
+        },
+      );
+      this.update({ phase: "saved", draft: undefined });
+    } catch (error) {
+      if (writer) await writer.abort().catch(() => undefined);
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        this.update({ phase: "failed", error: "write" });
+    } finally {
+      this.update({ recovering: false });
+      await this.refreshDraft();
     }
   }
 
