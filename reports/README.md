@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Khôi phục WebM và khóa link trên shared host | [Kiểm thử sau gián đoạn](041-recording-recovery-and-link-controls.md) |
 | Đối chiếu review kiến trúc, ghi hình và RAM | [Phản hồi cho agent review](040-expert-architecture-review.md) |
 | Kiểm kê tài liệu và refactor cấu trúc | [Rà soát repo](039-repository-review.md) |
 | Đăng nhập và link lớp trên shared host | [Bản cập nhật quản trị](038-shared-host-admin-links.md) |
