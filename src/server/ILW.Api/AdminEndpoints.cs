@@ -31,8 +31,8 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapPost("/workspaces", CreateWorkspaceAsync).RequireRateLimiting("provision");
-        admin.MapPatch("/workspaces/{workspace:guid}/links", async (Guid workspace, SetLinks request,
-            ClassroomStore store, CancellationToken cancellationToken) =>
+        admin.MapMethods("/workspaces/{workspace:guid}/links", [HttpMethods.Post, HttpMethods.Patch],
+            async (Guid workspace, SetLinks request, ClassroomStore store, CancellationToken cancellationToken) =>
         {
             if (request.Enabled is not bool enabled) return Results.BadRequest();
             try

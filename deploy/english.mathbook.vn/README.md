@@ -40,6 +40,7 @@ Sau khi chạy, mở [trang quản trị](https://english.mathbook.vn/admin), đ
 
 - Nếu cả `/health/live` và trang chính đều trả 503, kiểm tra trạng thái application pool, đường dẫn website và mã `sc-status` / `sc-substatus` trong log IIS. Xem thêm Application log trong Event Viewer.
 - Nếu `/health/live` trả 200 và `/health/ready` trả 503, kiểm tra máy chủ MariaDB, tài khoản và migration của database lớp học.
+- Nếu thao tác trong trang quản trị lỗi, mở **DevTools → Network**, chọn yêu cầu lỗi và xem mã HTTP. Đổi trạng thái link dùng `POST /api/v1/workspaces/{id}/links`. Với bản cũ gửi PATCH, mã IIS `404.6` trong access log cho biết host đã chặn phương thức đó. [Bộ lọc phương thức HTTP của IIS](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/verbs/)
 - Có thể build với `-EnableStartupLog` để bật log khởi động ANCM. Cấp quyền ghi cho worker process tại thư mục `logs` của site khi dùng chế độ này. Tắt log khởi động sau khi lấy được lỗi.
 
 [Hosting ASP.NET Core trên IIS](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-10.0) · [WebSocket Protocol trong IIS](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/websocket)

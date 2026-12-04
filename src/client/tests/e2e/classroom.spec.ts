@@ -293,7 +293,7 @@ test("keeps multiple links for one pair and controls new admissions independentl
     const update = `/api/v1/workspaces/${links.workspaceId}/links`;
     expect(
       (
-        await teacher.page.request.patch(update, { data: { enabled: false } })
+        await teacher.page.request.post(update, { data: { enabled: false } })
       ).status(),
     ).toBe(401);
     await page.context().addCookies((await request.storageState()).cookies);
@@ -306,6 +306,16 @@ test("keeps multiple links for one pair and controls new admissions independentl
     const before = await dialog
       .getByRole("textbox", { name: "Link giáo viên cho teacher1" })
       .inputValue();
+    let rejectOnce = true;
+    await page.route(`**${update}`, async (route) => {
+      expect(route.request().method()).toBe("POST");
+      if (rejectOnce) {
+        rejectOnce = false;
+        await route.fulfill({ status: 429 });
+      } else await route.continue();
+    });
+    await dialog.getByRole("button", { name: "Tạm khóa link" }).click();
+    await expect(dialog.getByText(/Có quá nhiều thao tác/)).toBeVisible();
     await dialog.getByRole("button", { name: "Tạm khóa link" }).click();
     await expect(
       dialog.getByRole("button", { name: "Bật lại link" }),

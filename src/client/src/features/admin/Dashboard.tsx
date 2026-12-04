@@ -289,16 +289,31 @@ export function Dashboard({
     try {
       const response = await sendAdminRequest(
         `workspaces/${links.workspaceId}/links`,
-        "PATCH",
+        "POST",
         { enabled },
       );
       if (response.status === 401) return expired();
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const messages: Record<number, string> = {
+          403: "Máy chủ từ chối yêu cầu đổi trạng thái link (HTTP 403).",
+          404: "Không tìm thấy lớp hoặc chức năng đổi trạng thái link (HTTP 404). Hãy tải lại trang.",
+          405: "Máy chủ chưa hỗ trợ thao tác đổi trạng thái link (HTTP 405). Hãy tải lại trang.",
+          429: "Có quá nhiều thao tác. Hãy đợi một phút rồi thử lại.",
+          503: "Dịch vụ lớp học tạm thời không thể lưu thay đổi (HTTP 503).",
+        };
+        setFormError(
+          messages[response.status] ??
+            `Chưa đổi được trạng thái link (HTTP ${response.status}).`,
+        );
+        return;
+      }
       setLinks({ ...links, linkEnabled: enabled });
       setRevision(revision + 1);
       setNotice(enabled ? "Đã bật cả hai link." : "Đã tạm khóa cả hai link.");
     } catch {
-      setFormError("Chưa đổi được trạng thái link. Hãy thử lại.");
+      setFormError(
+        "Không kết nối được với máy chủ. Hãy kiểm tra mạng và thử lại.",
+      );
     } finally {
       setPending(false);
     }
