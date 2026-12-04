@@ -152,15 +152,11 @@ function Room({ classroom }: { classroom: Classroom }) {
   const bookKey = book ? documentKey(book) : "";
   const lastPageKey = `${historyKey}.${bookKey}`;
   const tabTitle = room
-    ? [
-        classroomName(
-          room.workspaceId,
-          room.label,
-          language === "vi" ? "Lớp" : "Class",
-        ),
-        room.teacherName,
-        room.studentName,
-      ].join(" | ")
+    ? classroomName(
+        room.workspaceId,
+        room.label,
+        language === "vi" ? "Lớp" : "Class",
+      )
     : text.title;
   const changeLanguage = (next: RoomLanguage) => {
     setLanguage(next);

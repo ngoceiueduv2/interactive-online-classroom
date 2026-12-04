@@ -765,10 +765,10 @@ test("delivers durable chat only within its classroom and keeps a retried messag
     await Promise.all([join(teacher), join(student), join(other)]);
     await connected(teacher, student);
     await expect(teacher.page).toHaveTitle(
-      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} | teacher1 | student1`,
+      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()}`,
     );
     await expect(student.page).toHaveTitle(
-      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} | teacher1 | student1`,
+      `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()}`,
     );
     const sidebar = teacher.page.getByRole("complementary", {
       name: "Người tham gia",
@@ -1123,7 +1123,7 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
   baseURL,
   admin,
 }) => {
-  const label = "Lớp thử tài liệu";
+  const label = "Peter-Rosey Tue:17 Thur:18 Sun:17";
   const links = await createRoom(admin, label);
   const attached = await admin.post(
     `/api/v1/workspaces/${links.workspaceId}/documents`,
@@ -1145,7 +1145,8 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     side.page.getByRole("button", { name: "Ghi chú và nhận xét", exact: true });
   try {
     await Promise.all([join(teacher), join(student)]);
-    await expect(student.page).toHaveTitle(`${label} | teacher1 | student1`);
+    await expect(teacher.page).toHaveTitle(label);
+    await expect(student.page).toHaveTitle(label);
     await expect(
       paper(student, "pdf").locator("canvas[data-pdf-canvas]"),
     ).toBeVisible();
