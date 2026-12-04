@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -123,15 +124,16 @@ function Room({ classroom }: { classroom: Classroom }) {
   const [chosenDocument, setChosenDocument] = useState<string>();
   const [shownPdf, setShownPdf] = useState<string>();
   const [manifest, setManifest] = useState<Manifest>();
-  const openingChatAnchor = useRef(false);
   const publishViewport = useCallback(
-    (viewport: StudyViewport) => {
-      if (!openingChatAnchor.current) classroom.live.viewport(viewport);
-    },
+    (viewport: StudyViewport) => classroom.live.viewport(viewport),
     [classroom],
   );
-  const [following, setFollowing] = useState(true);
-  const [locationInBook, setLocation] = useState<Place & { bookKey: string }>();
+  const [locationInBook, setLocation] = useState<
+    Place & { bookKey: string; scrollToQuestion?: boolean }
+  >();
+  const [teacherViewport, setTeacherViewport] = useState<StudyViewport>();
+  const lastTeacherView = useRef<string | undefined>(undefined);
+  const hasSyncedTeacher = useRef(false);
   const [composing, setComposing] = useState(false);
   const text = roomText[language];
   const notice = describeRoomNotice(view.notice, text);
@@ -141,13 +143,10 @@ function Room({ classroom }: { classroom: Classroom }) {
   const books = room?.documents ?? (room?.document ? [room.document] : []);
   const historyKey = room ? `ilw.page.${room.workspaceId}.${room.role}` : "";
   const teacherPresent = room?.state.teacherOnline === true;
-  const follow =
-    room?.role === "student" && teacherPresent && following && !composing;
-  const focus = follow ? room?.state.focus : undefined;
+  const followsTeacher = room?.role === "student" && teacherPresent;
+  const focus = followsTeacher ? room?.state.focus : undefined;
   const preferredBook =
-    focus?.documentId ??
-    chosenDocument ??
-    (historyKey && rememberedPage(historyKey));
+    chosenDocument ?? (historyKey && rememberedPage(historyKey));
   const book =
     books.find((item) => documentKey(item) === preferredBook) ?? room?.document;
   const bookKey = book ? documentKey(book) : "";
@@ -178,9 +177,59 @@ function Room({ classroom }: { classroom: Classroom }) {
   useEffect(() => {
     setShowBookDuringShare(false);
   }, [owner]);
-  useEffect(() => {
-    if (!teacherPresent) setFollowing(true);
-  }, [teacherPresent]);
+  useLayoutEffect(() => {
+    if (!followsTeacher || view.phase !== "joined") {
+      if (lastTeacherView.current !== undefined) {
+        lastTeacherView.current = undefined;
+        setTeacherViewport(undefined);
+      }
+      return;
+    }
+    if (composing || !focus) return;
+    const selected = focus.documentId
+      ? books.find((item) => item.documentId === focus.documentId)
+      : room?.document;
+    if (!selected) return;
+    const key = documentKey(selected);
+    const publishedViewport = room?.state.viewport;
+    const viewport: StudyViewport =
+      publishedViewport?.pageId === focus.pageId &&
+      (publishedViewport.documentId ?? null) === (focus.documentId ?? null)
+        ? publishedViewport
+        : {
+            pageId: focus.pageId,
+            documentId: focus.documentId,
+            x: 0,
+            y: 0,
+            zoom: 0,
+          };
+    // Room snapshots also change for student activity. Apply only a new teacher view.
+    const command = JSON.stringify([
+      key,
+      focus.pageId,
+      focus.questionId,
+      viewport.x,
+      viewport.y,
+      viewport.zoom,
+    ]);
+    if (lastTeacherView.current === command) return;
+    const alreadyAtInitialPage =
+      !hasSyncedTeacher.current &&
+      bookKey === key &&
+      shownPdf === focus.pageId &&
+      viewport.x === 0 &&
+      viewport.y === 0 &&
+      viewport.zoom === 0;
+    lastTeacherView.current = command;
+    hasSyncedTeacher.current = true;
+    setChosenDocument(key);
+    setLocation({
+      bookKey: key,
+      pageId: focus.pageId,
+      questionId: focus.questionId,
+    });
+    setTeacherViewport(alreadyAtInitialPage ? undefined : viewport);
+  });
 
   const languagePicker = (
     <LanguagePicker
@@ -225,8 +274,7 @@ function Room({ classroom }: { classroom: Classroom }) {
   const peerSharing = !!owner && !mineSharing;
   const reading = !!book && (!sharing || showBookDuringShare);
   const previousPage = rememberedPage(lastPageKey);
-  const readTarget =
-    focus ??
+  const readTarget: (Place & { scrollToQuestion?: boolean }) | undefined =
     (locationInBook?.bookKey === bookKey ? locationInBook : undefined) ??
     (previousPage ? { pageId: previousPage, questionId: null } : undefined);
   const documentLabel = language === "vi" ? "Tài liệu" : "Document";
@@ -282,36 +330,27 @@ function Room({ classroom }: { classroom: Classroom }) {
                 onLessonAudio={classroom.onLessonAudio}
                 listening={
                   teacherPresent &&
-                  (room.role === "teacher" || following) &&
                   room.state.listening?.documentId === book.documentId
                     ? room.state.listening
                     : undefined
                 }
                 viewport={
-                  follow &&
-                  room.state.viewport &&
-                  (room.state.viewport.documentId ?? null) ===
+                  followsTeacher &&
+                  !composing &&
+                  teacherViewport &&
+                  (teacherViewport.documentId ?? null) ===
                     (book.documentId ?? null)
-                    ? room.state.viewport
+                    ? teacherViewport
                     : undefined
                 }
                 onViewport={
                   room.role === "teacher" ? publishViewport : undefined
                 }
-                onZoom={
-                  room.role === "student"
-                    ? () => {
-                        if (teacherPresent) setFollowing(false);
-                      }
-                    : undefined
-                }
                 pageId={readTarget?.pageId}
                 question={readTarget?.questionId}
+                scrollToQuestion={readTarget?.scrollToQuestion}
                 onComposition={setComposing}
                 onPage={(pageId) => {
-                  openingChatAnchor.current = false;
-                  if (room.role === "student" && teacherPresent)
-                    setFollowing(false);
                   setLocation({ bookKey, pageId, questionId: null });
                 }}
                 onShown={(pageId) => {
@@ -323,14 +362,22 @@ function Room({ classroom }: { classroom: Classroom }) {
                       ? current
                       : { bookKey, pageId, questionId: null },
                   );
-                  if (!openingChatAnchor.current || room.role === "student")
-                    classroom.live.visit(pageId);
+                  classroom.live.visit(
+                    pageId,
+                    room.role === "teacher" && readTarget?.pageId === pageId
+                      ? readTarget.questionId
+                      : null,
+                  );
                 }}
-                onFocus={(pageId, questionId, independent) => {
-                  openingChatAnchor.current = false;
-                  if (independent && room.role === "student" && teacherPresent)
-                    setFollowing(false);
-                  setLocation({ bookKey, pageId, questionId });
+                onFocus={(pageId, questionId, navigate) => {
+                  // Focusing a student's input must not scroll it away during a click.
+                  setLocation({
+                    bookKey,
+                    pageId,
+                    questionId,
+                    scrollToQuestion:
+                      room.role === "teacher" || navigate === true,
+                  });
                   classroom.live.visit(
                     pageId,
                     room.role === "teacher" ? questionId : null,
@@ -348,11 +395,8 @@ function Room({ classroom }: { classroom: Classroom }) {
                         value={bookKey}
                         title={book.title}
                         onChange={(event) => {
-                          openingChatAnchor.current = false;
                           setChosenDocument(event.currentTarget.value);
                           rememberPage(historyKey, event.currentTarget.value);
-                          if (room.role === "student" && teacherPresent)
-                            setFollowing(false);
                           setLocation(undefined);
                         }}
                       >
@@ -366,22 +410,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                         ))}
                       </select>
                     )}
-                    {room.role === "student" && teacherPresent ? (
-                      <button
-                        type="button"
-                        aria-pressed={following}
-                        onClick={() => setFollowing((value) => !value)}
-                      >
-                        {following
-                          ? language === "vi"
-                            ? "Đang theo giáo viên"
-                            : "Following teacher"
-                          : language === "vi"
-                            ? "Về trang giáo viên"
-                            : "Go to teacher's page"}
-                      </button>
-                    ) : (
-                      room.role === "teacher" &&
+                    {room.role === "teacher" &&
                       room.state.studentOnline &&
                       room.state.studentPage &&
                       room.state.studentPage !== shownPdf &&
@@ -393,8 +422,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                             : "Student is on page "}
                           {pageLabel(manifest, room.state.studentPage)}
                         </span>
-                      )
-                    )}
+                      )}
                   </>
                 )}
               />
@@ -596,12 +624,16 @@ function Room({ classroom }: { classroom: Classroom }) {
               ? books.find((item) => item.documentId === anchor.documentId)
               : room.document;
             if (!target) return;
-            openingChatAnchor.current = true;
-            if (room.role === "student" && teacherPresent) setFollowing(false);
+            const targetKey = documentKey(target);
             if (sharing) setShowBookDuringShare(true);
-            setChosenDocument(documentKey(target));
-            rememberPage(historyKey, documentKey(target));
-            setLocation({ ...anchor, bookKey: documentKey(target) });
+            setChosenDocument(targetKey);
+            rememberPage(historyKey, targetKey);
+            setLocation({ ...anchor, bookKey: targetKey });
+            if (targetKey === bookKey && shownPdf === anchor.pageId)
+              classroom.live.visit(
+                anchor.pageId,
+                room.role === "teacher" ? anchor.questionId : null,
+              );
           }}
         />
       </aside>

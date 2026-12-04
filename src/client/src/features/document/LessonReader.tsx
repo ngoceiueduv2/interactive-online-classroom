@@ -63,7 +63,6 @@ type Props = {
   onCursor?: (page: string, point: Point) => void;
   viewport?: StudyViewport;
   onViewport?: LiveStudy["viewport"];
-  onZoom?: () => void;
   overlay?: (frame: Frame) => ReactNode;
   panel?: (frame: Frame, manifest?: Manifest) => ReactNode;
   tools?: (manifest: Manifest) => ReactNode;
@@ -85,7 +84,6 @@ export default function LessonReader({
   onCursor,
   viewport,
   onViewport,
-  onZoom,
   overlay,
   panel,
   tools,
@@ -96,8 +94,8 @@ export default function LessonReader({
   const [manager, setManager] = useState<LessonPages>();
   const [frame, setFrame] = useState<Frame>();
   const [local, setLocal] = useState(0);
-  const [localZoom, setZoom] = useState(0);
-  const zoom = viewport?.zoom ?? localZoom;
+  const [zoom, setZoom] = useState(0);
+  const appliedViewport = useRef<StudyViewport | undefined>(undefined);
   const [bounds, setBounds] = useState({ width: 0, height: 0, density: 1 });
   const [failed, setFailed] = useState<"manifest" | "page">();
   const [manifestRetry, retryManifest] = useState(0);
@@ -192,17 +190,23 @@ export default function LessonReader({
     if (
       !active ||
       !element ||
-      !frame ||
       !viewport ||
-      frame.zoom !== zoom ||
-      viewport.pageId !== frame.metadata.pageId
+      appliedViewport.current === viewport ||
+      viewport.pageId !== pageId
     )
+      return;
+    if (zoom !== viewport.zoom) {
+      setZoom(viewport.zoom);
+      return;
+    }
+    if (frame?.zoom !== zoom || viewport.pageId !== frame.metadata.pageId)
       return;
     element.scrollTo(
       viewport.x * (element.scrollWidth - element.clientWidth),
       viewport.y * (element.scrollHeight - element.clientHeight),
     );
-  }, [active, frame, viewport, zoom]);
+    appliedViewport.current = viewport;
+  }, [active, frame, pageId, viewport, zoom]);
 
   const publishViewport = useCallback(
     (element: HTMLDivElement) => {
@@ -245,10 +249,6 @@ export default function LessonReader({
 
   const zoomSteps = [0.5, 1, 0, 1.5, 2];
   const zoomStep = zoomSteps.indexOf(zoom);
-  function changeZoom(value: number) {
-    setZoom(value);
-    onZoom?.();
-  }
 
   return (
     <div
@@ -320,14 +320,14 @@ export default function LessonReader({
             aria-label={text.zoomOut}
             title={text.zoomOut}
             disabled={zoomStep < 1}
-            onClick={() => changeZoom(zoomSteps[zoomStep - 1])}
+            onClick={() => setZoom(zoomSteps[zoomStep - 1])}
           >
             <ControlIcon name="minus" />
           </button>
           <select
             aria-label={text.zoom}
             value={zoom}
-            onChange={(event) => changeZoom(Number(event.target.value))}
+            onChange={(event) => setZoom(Number(event.target.value))}
           >
             <option value={0.5}>50%</option>
             <option value={1}>{text.fit}</option>
@@ -340,7 +340,7 @@ export default function LessonReader({
             aria-label={text.zoomIn}
             title={text.zoomIn}
             disabled={zoomStep === zoomSteps.length - 1}
-            onClick={() => changeZoom(zoomSteps[zoomStep + 1])}
+            onClick={() => setZoom(zoomSteps[zoomStep + 1])}
           >
             <ControlIcon name="plus" />
           </button>

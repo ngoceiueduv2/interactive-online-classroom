@@ -17,7 +17,7 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-01 | Stable student workspace and repeat sessions, separate teacher/student links, exactly two active seats. A room can start without a lesson. Once assigned, PDF interactions use a pinned lesson version. | MVP |
 | FR-02 | Static one-page PDF, raster image or SVG paired with page JSON in a versioned manifest. Render the current page, prefetch at most two later pages and bound the cache. | MVP |
 | FR-03 | Metadata-driven text, multiline, number, single choice, multiple choice, handwriting zone; free text, pen/highlighter/eraser/undo. | MVP |
-| FR-04 | Shared page and question focus, teacher zoom and scroll while following, and independent study. Use normalized geometry for viewport, live drafts, annotations and cursors. | MVP |
+| FR-04 | Students can navigate, zoom and scroll locally. Teacher navigation, question focus, zoom and scroll automatically synchronize the student view. Students retain full control when studying alone. Use normalized geometry for viewport, live drafts, annotations and cursors. | MVP |
 | FR-05 | Auto-save responses, annotations, feedback, notes, chat and progress per student workspace; restore after reload/day/host restart with explicit pending/saved labels. | MVP |
 | FR-06 | Teacher feedback independent of response, progress summary by question; teacher can't silently overwrite student's answer. | MVP |
 | FR-07 | Two-way mic, speaker and camera; permission preview, mute, camera controls, two thumbnails, enlarge remote camera. | MVP |

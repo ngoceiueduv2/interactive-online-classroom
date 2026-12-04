@@ -1187,15 +1187,40 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
         ),
       )
       .toBeCloseTo(0.65, 1);
-    await student.page
-      .getByRole("button", { name: "Đang theo giáo viên" })
-      .click();
+    await scroll(student).evaluate((node) => {
+      node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.2;
+    });
+    await expect
+      .poll(() =>
+        scroll(teacher).evaluate(
+          (node) =>
+            node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight),
+        ),
+      )
+      .toBeCloseTo(0.65, 1);
+    await expect(
+      student.page.getByRole("button", { name: /theo giáo viên/i }),
+    ).toHaveCount(0);
+    await zoom(student).selectOption("1");
+    await expect(zoom(student)).toHaveValue("1");
+    await expect(zoom(teacher)).toHaveValue("2");
     await zoom(teacher).selectOption("1.5");
-    await expect(zoom(student)).toHaveValue("0");
-    await student.page
-      .getByRole("button", { name: "Về trang giáo viên" })
-      .click();
     await expect(zoom(student)).toHaveValue("1.5");
+    await pageChooser(student).selectOption("2");
+    await expect(paper(student, "svg")).toBeVisible();
+    await expect(paper(teacher, "pdf")).toBeVisible();
+    await scroll(teacher).evaluate((node) => {
+      node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.4;
+    });
+    await expect(paper(student, "pdf")).toBeVisible();
+    await expect
+      .poll(() =>
+        scroll(student).evaluate(
+          (node) =>
+            node.scrollTop / Math.max(1, node.scrollHeight - node.clientHeight),
+        ),
+      )
+      .toBeCloseTo(0.4, 1);
     await zoom(teacher).selectOption("1");
     await pageChooser(teacher).selectOption("1");
     await expect(paper(student, "image").locator("img")).toBeVisible();
@@ -1246,6 +1271,19 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await expect(
       student.page.getByText("Ghi chú trên hình học", { exact: true }),
     ).toBeVisible();
+    await teacher.page
+      .getByRole("button", { name: "Rời phòng", exact: true })
+      .click();
+    await expect(
+      student.page.getByText("Đang chờ người còn lại", { exact: true }),
+    ).toBeVisible();
+    await pageChooser(student).selectOption("0");
+    await expect(paper(student, "pdf")).toBeVisible();
+    await zoom(student).selectOption("2");
+    await expect(zoom(student)).toHaveValue("2");
+    await join(teacher);
+    await expect(paper(teacher, "svg")).toBeVisible();
+    await expect(paper(student, "svg")).toBeVisible();
   } finally {
     await Promise.all([teacher.context.close(), student.context.close()]);
   }
@@ -1680,14 +1718,10 @@ test("follows teacher focus without interrupting IME and recovers an unacknowled
     await answer(student).dispatchEvent("compositionend");
     await expect(paper(student, 2)).toBeVisible();
     await selectPage(student, 2);
-    const follow = student.page.getByRole("button", {
-      name: /theo giáo viên|về trang giáo viên/i,
-    });
-    await expect(follow).toHaveAttribute("aria-pressed", "false");
+    await expect(paper(student, 3)).toBeVisible();
+    await expect(paper(teacher, 2)).toBeVisible();
     await selectPage(teacher, 0);
     await expect(paper(teacher, 1)).toBeVisible();
-    await expect(paper(student, 3)).toBeVisible();
-    await follow.click();
     await expect(paper(student, 1)).toBeVisible();
     await expect(answer(teacher)).toHaveValue("Bản nháp tiếng Việt");
 
@@ -1868,20 +1902,15 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     await expect(
       student.page.locator("[data-study-question=q1]"),
     ).toBeVisible();
-    const follow = student.page.getByRole("button", {
-      name: /theo giáo viên|về trang giáo viên/i,
-    });
-    await expect(follow).toHaveAttribute("aria-pressed", "false");
     await expect(
       teacher.page.getByRole("button", { name: "Dừng chia sẻ", exact: true }),
     ).toBeVisible();
-    await follow.click();
-    await expect(paper(student, 2)).toBeVisible();
     await teacher.page
       .getByRole("button", { name: "Dừng chia sẻ", exact: true })
       .click();
-    await selectPage(teacher, 0);
-    await linkedPage(student).click();
+    await expect(paper(teacher, 2)).toBeVisible();
+    await linkedPage(teacher).click();
+    await expect(paper(teacher, 1)).toBeVisible();
     await expect(
       student.page.locator("[data-study-question=q1]"),
     ).toBeVisible();
@@ -1937,11 +1966,16 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     );
     await Promise.all([teacher.page.reload(), student.page.reload()]);
     await Promise.all([join(teacher), join(student)]);
+    await selectPage(teacher, 1);
+    await expect(paper(student, 2)).toBeVisible();
     await expect(linkedPage(student)).toHaveCount(1);
     await linkedPage(student).click();
     await expect(
       student.page.locator("[data-study-question=q1]"),
     ).toBeVisible();
+    await expect(paper(teacher, 2)).toBeVisible();
+    await linkedPage(teacher).click();
+    await expect(paper(teacher, 1)).toBeVisible();
     await Promise.all([
       conversation(student).click(),
       conversation(teacher).click(),
@@ -2082,6 +2116,7 @@ test("plays a lesson track on both devices and grades saved answers as the teach
       );
     }
     await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
     await student.page.getByRole("radio", { name: "Câu q1 · B" }).check();
     const answer = student.page.getByRole("textbox", {
       name: "Câu q1 · q1-solution",
@@ -2167,9 +2202,6 @@ test("plays a lesson track on both devices and grades saved answers as the teach
     await teacher.page
       .getByRole("button", { name: "Rời phòng", exact: true })
       .click();
-    await expect(
-      student.page.getByRole("button", { name: "Đang theo giáo viên" }),
-    ).toHaveCount(0);
     await student.page
       .getByRole("button", {
         name: "Phát Synthetic listening sample",

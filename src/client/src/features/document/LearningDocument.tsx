@@ -92,11 +92,8 @@ type Props = {
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (page: string) => void;
-  onFocus?: (
-    page: string,
-    question: string | null,
-    independent?: boolean,
-  ) => void;
+  onFocus?: (page: string, question: string | null, navigate?: boolean) => void;
+  scrollToQuestion?: boolean;
   question?: string | null;
   onShown: (page: string) => void;
   onManifest?: (manifest: Manifest) => void;
@@ -104,7 +101,6 @@ type Props = {
   listening?: ListeningCue | null;
   viewport?: StudyViewport;
   onViewport?: LiveStudy["viewport"];
-  onZoom?: () => void;
   onComposition: (active: boolean) => void;
   extra?: (manifest: Manifest) => React.ReactNode;
 };
@@ -124,6 +120,7 @@ export default function LearningDocument(props: Props) {
     pageId,
     onPage,
     onFocus,
+    scrollToQuestion,
     question,
     onShown,
     onManifest,
@@ -131,7 +128,6 @@ export default function LearningDocument(props: Props) {
     listening,
     viewport,
     onViewport,
-    onZoom,
     onComposition,
     extra,
   } = props;
@@ -203,7 +199,6 @@ export default function LearningDocument(props: Props) {
       listening={listening}
       viewport={viewport}
       onViewport={onViewport}
-      onZoom={onZoom}
       onListen={
         role === "teacher" && lesson.documentId && page.online
           ? live.listen.bind(live)
@@ -334,6 +329,7 @@ export default function LearningDocument(props: Props) {
           record={record}
           focus={onFocus}
           question={question}
+          scrollToQuestion={scrollToQuestion}
           onShown={onShown}
           canCheck={!!lesson.documentId}
         />
@@ -385,6 +381,7 @@ function PageWorkbench({
   record,
   focus,
   question,
+  scrollToQuestion = true,
   onShown,
   canCheck,
 }: {
@@ -397,6 +394,7 @@ function PageWorkbench({
   tool: Tool;
   record: (stroke: Stroke, removed: boolean) => void;
   focus?: Props["onFocus"];
+  scrollToQuestion?: boolean;
   question?: string | null;
   onShown: Props["onShown"];
   canCheck: boolean;
@@ -418,8 +416,9 @@ function PageWorkbench({
     shown.current(pageId);
   }, [pageId, workspace]);
   useEffect(() => {
-    focusBox.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [question]);
+    if (scrollToQuestion)
+      focusBox.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [question, scrollToQuestion]);
   const objects = state.page === pageId ? state.objects : [];
   const drafts = useMemo(
     () => state.drafts.filter((draft) => draft.page === pageId),

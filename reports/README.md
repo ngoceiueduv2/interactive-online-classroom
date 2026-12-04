@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Đồng bộ trang, thu phóng và cuộn | [Điều khiển tài liệu trong lớp](042-teacher-viewport-sync.md) |
 | Khôi phục WebM và khóa link trên shared host | [Kiểm thử sau gián đoạn](041-recording-recovery-and-link-controls.md) |
 | Đối chiếu review kiến trúc, ghi hình và RAM | [Phản hồi cho agent review](040-expert-architecture-review.md) |
 | Kiểm kê tài liệu và refactor cấu trúc | [Rà soát repo](039-repository-review.md) |

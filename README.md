@@ -30,7 +30,7 @@ Trước lần khởi chạy đầu tiên trên database thử nghiệm, đặt 
 
 Mở `http://localhost:5078/admin` bằng Chrome và đăng nhập. Chọn **Tạo lớp**, sau đó mở **Quản lý link** để sao chép hai link đúng vai trò hoặc tạm khóa lớp. Mục **Lịch sử** hiển thị buổi học và chat. Mục **Báo cáo** xuất CSV theo tháng. Trong phòng, mỗi bên có thể chia sẻ lần lượt và yêu cầu ghi hình cục bộ. `/health/live` kiểm tra tiến trình, `/health/ready` kiểm tra kết nối và migration phòng học.
 
-Để thử tài liệu, vào **Quản lý link → Tài liệu của lớp**, chọn **Tài liệu tương tác mẫu** và bấm **Gắn tài liệu**. Sau đó mở hai link. Mẫu có một trang PDF, một ảnh PNG và một trang SVG. Học sinh mặc định theo trang, độ thu phóng và vị trí cuộn của giáo viên. Hai bên dùng **Bút** và **Ghi chú và nhận xét** ngay trên trang đang mở. [Thư mục mẫu](contracts/examples/lesson-surfaces/v1/manifest.json) · [Schema manifest](contracts/schemas/lesson-manifest.schema.json) · [Schema tương tác từng trang](contracts/schemas/page-metadata.schema.json)
+Để thử tài liệu, vào **Quản lý link → Tài liệu của lớp**, chọn **Tài liệu tương tác mẫu** và bấm **Gắn tài liệu**. Sau đó mở hai link. Mẫu có một trang PDF, một ảnh PNG và một trang SVG. Học sinh có thể tự đổi trang, phóng to hoặc cuộn. Khi giáo viên đổi tài liệu, chuyển trang, thay đổi mức phóng to hoặc cuộn, màn hình tài liệu của học sinh tự đồng bộ theo. Hai bên dùng **Bút** và **Ghi chú và nhận xét** ngay trên trang đang mở. [Thư mục mẫu](contracts/examples/lesson-surfaces/v1/manifest.json) · [Schema manifest](contracts/schemas/lesson-manifest.schema.json) · [Schema tương tác từng trang](contracts/schemas/page-metadata.schema.json)
 
 ## Kiểm thử
 

@@ -4,7 +4,7 @@ Mở lớp **KET – Sách trọn bộ** trong quản trị local. Hai link củ
 
 Trên host đã cài lớp học, chọn **KET Student Book · Bản đầy đủ · v11** trong **Quản lý link → Tài liệu của lớp**. Nếu gói chưa xuất hiện, đặt thư mục sách tại `lesson-content/ket-student-book/v11/` và phiếu chấm tại `private-rubrics/ket-student-book/v11.json`, tính từ thư mục website. Gói v11 có 154 ảnh trang, 154 JSON từng trang, 105 MP3 và `manifest.json`. [Các phiên bản theo đợt](ket-production-plan.md)
 
-Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Bấm nút có số track ngay tại ký hiệu tai nghe. Trang in **9** có hai nút **03** của Bài 1 và Bài 2 điều khiển chung một đoạn nghe. Học sinh có thể bấm dưới phần từ ở Bài 1 để gạch chân, khoanh số ở Bài 3, nhập số ở Bài 4 hoặc chọn hình ở Bài 5 và 7. Bấm **Kiểm tra** cạnh bài sau khi nhập. Dấu ✓ hoặc × hiện ngay trên trường đã trả lời. Bài 2 là bài nghe và nói.
+Học sinh có thể tự xem trang khác, phóng to hoặc cuộn. Khi giáo viên chuyển trang, phóng to hoặc cuộn, màn hình học sinh tự theo lại. Khi học một mình, học sinh tự điều khiển toàn bộ tài liệu. Bấm nút có số track ngay tại ký hiệu tai nghe. Trang in **9** có hai nút **03** của Bài 1 và Bài 2 điều khiển chung một đoạn nghe. Học sinh có thể bấm dưới phần từ ở Bài 1 để gạch chân, khoanh số ở Bài 3, nhập số ở Bài 4 hoặc chọn hình ở Bài 5 và 7. Bấm **Kiểm tra** cạnh bài sau khi nhập. Dấu ✓ hoặc × hiện ngay trên trường đã trả lời. Bài 2 là bài nghe và nói.
 
 ## Dữ liệu KET có thể dùng
 
