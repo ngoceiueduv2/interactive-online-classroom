@@ -32,7 +32,7 @@ Sao lưu DB trước nếu đã có dữ liệu. Sau khi duyệt thay đổi sch
 
 Nếu tên site trong IIS khác tên domain, dùng `-SiteName 'Tên site trong IIS'`. Kiểm tra luôn dùng HTTPS hostname `english.mathbook.vn`. Nếu binding HTTPS dùng IP cụ thể, truyền `-ProbeAddress 'IP cục bộ của binding'` cho lệnh Deploy.
 
-Script tạo một thư mục riêng cho từng bản, điền cấu hình vào `web.config`, cấp quyền cho app pool và đổi đường dẫn site. Script kiểm tra đúng phiên bản, readiness và trang admin qua HTTPS. Nếu lỗi, script quay lại đường dẫn IIS trước đó. Khôi phục DB dùng bản sao lưu riêng. Giữ thư mục `keys` dưới `$root` khi cập nhật để các link đã cấp tiếp tục dùng được.
+Script tạo một thư mục riêng cho từng bản, điền cấu hình vào `web.config`, cấp quyền cho app pool và đổi đường dẫn site. Script kiểm tra đúng phiên bản, readiness và trang admin qua HTTPS. Nếu lỗi, script quay lại đường dẫn IIS trước đó. Khôi phục DB dùng bản sao lưu riêng. Giữ thư mục `keys` dưới `$root` để duy trì đăng nhập quản trị qua các lần cập nhật. Link vào lớp được lưu trong DB.
 
 Sau khi chạy, mở [trang quản trị](https://english.mathbook.vn/admin), đăng nhập và thử hai link trong Chrome để xác nhận WebSocket và chia sẻ màn hình. Lệnh `-Action Prepare` tạo thư mục triển khai để kiểm tra cấu hình trước, chưa đổi site IIS.
 
