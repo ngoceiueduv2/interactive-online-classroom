@@ -9,7 +9,11 @@ if (args is ["migrate-db"] or ["create-admin", _])
     return await Maintenance.RunAsync(args);
 
 var builder = WebApplication.CreateBuilder(args);
-if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+var bundledKeysPath = Path.Combine(AppContext.BaseDirectory, "App_Data", "ilw-keys");
+if (string.IsNullOrWhiteSpace(keysPath) && Directory.Exists(bundledKeysPath))
+    keysPath = bundledKeysPath;
+if (!string.IsNullOrWhiteSpace(keysPath))
 {
     var keys = builder.Services.AddDataProtection()
         .SetApplicationName("ILW.English.Mathbook")

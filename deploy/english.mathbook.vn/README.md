@@ -14,7 +14,7 @@ Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app
 
 Nếu hosting yêu cầu upload vào document root, dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
 
-Với shared host dùng `*-site.zip`, bản build đặt `DataProtection:KeysPath` là `App_Data/ilw-keys`, tương đối so với thư mục chứa `ILW.Api.dll`. Giữ thư mục này qua các lần upload và cấp quyền ghi cho tài khoản chạy website qua Plesk hoặc bên hosting. Giữ kiểm soát truy cập HTTP mặc định của IIS đối với `App_Data`. Sau lần đăng nhập đầu, thư mục có tệp `key-*.xml`. Nếu cấu hình `DataProtection__KeysPath` đã được đặt trên IIS, đường dẫn đó vẫn được ưu tiên.
+Với shared host dùng `*-site.zip`, bản build đặt `DataProtection:KeysPath` là `App_Data/ilw-keys`, tương đối so với thư mục chứa `ILW.Api.dll`. Nếu máy chủ chạy với tên môi trường khác và thư mục đóng gói này có sẵn, API cũng tự chọn nó. Giữ thư mục này qua các lần upload và cấp quyền ghi cho tài khoản chạy website qua Plesk hoặc bên hosting. Giữ kiểm soát truy cập HTTP mặc định của IIS đối với `App_Data`. Sau lần đăng nhập đầu, thư mục có tệp `key-*.xml`. Nếu cấu hình `DataProtection__KeysPath` đã được đặt trên IIS, đường dẫn đó vẫn được ưu tiên.
 
 Cookie quản trị hết hạn sau 365 ngày không sử dụng chức năng quản trị. Thư mục khóa giữ cookie qua lần IIS khởi động lại. Link tạo từ bản này lưu nguyên token vào MariaDB và đọc được sau khi đổi bộ khóa. Với các lớp thử đã lưu bằng định dạng mã hóa cũ, tạo lớp thử mới để nhận link theo định dạng hiện tại. Có thể giữ nguyên schema và dữ liệu trong DB.
 
