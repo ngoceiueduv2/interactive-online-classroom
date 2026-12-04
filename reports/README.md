@@ -1,5 +1,15 @@
 # Báo cáo cho chủ dự án
 
+| Chủ đề | Báo cáo |
+|---|---|
+| Kiểm kê tài liệu và refactor cấu trúc | [Rà soát repo](039-repository-review.md) |
+| Đăng nhập và link lớp trên shared host | [Bản cập nhật quản trị](038-shared-host-admin-links.md) |
+| Ghi hình dài và khôi phục trên Windows | [Kiểm thử Windows local](037-windows-local-release-check.md) |
+| WebRTC, TURN và độ trễ chia sẻ | [Kiểm thử media](036-g1-media-evidence.md) |
+| Sách KET v11 | [Nghiệm thu 154 trang](035-ket-complete-book.md) |
+
+[Danh mục hướng dẫn hiện hành](../docs/README.md) · [Tiến độ theo task](../planning/tasks.json)
+
 Mỗi milestone tạo file `NNN-gate-name.md` (tiếng Việt, ngắn gọn). Không ghi dữ liệu học sinh thật hoặc thông tin bí mật.
 
 Mẫu:

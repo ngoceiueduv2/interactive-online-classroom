@@ -34,10 +34,17 @@ internal sealed class ClassroomStore(IConfiguration configuration)
 
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
+        var assembly = typeof(ClassroomStore).Assembly;
+        var migrations = assembly.GetManifestResourceNames()
+            .Where(name => name.StartsWith("ILW.Migrations.", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (migrations.Length == 0) throw new InvalidOperationException("No database migrations were published.");
+
         await using var connection = await OpenAsync(cancellationToken);
-        foreach (var migration in new[] { "001_classroom.sql", "002_accounts.sql", "003_chat.sql", "004_attendance.sql", "005_workspace_management.sql", "006_learning_state.sql", "007_chat_anchors.sql", "008_workspace_documents.sql" })
+        foreach (var migration in migrations)
         {
-            await using var stream = typeof(ClassroomStore).Assembly.GetManifestResourceStream(migration)!;
+            await using var stream = assembly.GetManifestResourceStream(migration)!;
             using var reader = new StreamReader(stream);
             await ExecuteAsync(connection, null, await reader.ReadToEndAsync(cancellationToken), cancellationToken);
         }

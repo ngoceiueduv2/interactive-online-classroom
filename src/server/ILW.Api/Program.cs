@@ -1,6 +1,4 @@
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -29,38 +27,7 @@ builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>()
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<Rooms>();
 builder.Services.AddHostedService(services => services.GetRequiredService<Rooms>());
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
-{
-    options.Cookie.Name = "ilw.account";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = AdminEndpoints.AdminIdleTimeout;
-    options.SlidingExpiration = true;
-    options.Events.OnCheckSlidingExpiration = context =>
-    {
-        context.ShouldRenew = !AdminEndpoints.WasSignedOut(context.HttpContext, context.Principal) &&
-            context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is not null;
-        return Task.CompletedTask;
-    };
-    options.Events.OnValidatePrincipal = context =>
-    {
-        if (AdminEndpoints.WasSignedOut(context.HttpContext, context.Principal))
-            context.RejectPrincipal();
-        return Task.CompletedTask;
-    };
-    options.Events.OnRedirectToLogin = context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return Task.CompletedTask;
-    };
-    options.Events.OnRedirectToAccessDenied = context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return Task.CompletedTask;
-    };
-});
-builder.Services.AddAuthorizationBuilder().AddPolicy("admin", policy => policy.RequireRole("admin"));
+AdminSession.Add(builder);
 builder.Services.AddSignalR(options =>
 {
     options.MaximumReceiveMessageSize = 72 * 1024;

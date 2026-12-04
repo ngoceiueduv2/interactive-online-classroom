@@ -940,7 +940,7 @@
       "outputs": [
         "tests",
         "deploy",
-        "reports/005-release.md"
+        "reports/037-windows-local-release-check.md"
       ],
       "acceptance": [
         "All MVP acceptance criteria traced to executed tests; real-vs-mocked clearly labeled",

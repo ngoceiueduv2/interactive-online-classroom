@@ -2,21 +2,7 @@
 
 Mở lớp **KET – Sách trọn bộ** trong quản trị local. Hai link của lớp mở mặc định **KET Student Book · Bản đầy đủ · v11** với 154 trang. Có thể chọn **KET Student Book · Ngữ pháp, viết và nói · v1** trong **Tài liệu của lớp** để đi thẳng vào phần luyện cuối sách. [Quản trị local](http://localhost:5108/admin) · [Nghiệm thu trọn sách](../reports/035-ket-complete-book.md)
 
-Trong quản trị local, mở lớp **KET – Unit 13–14 và ôn tập** để thử trang in **92–105**. Chọn **KET Student Book · Tiến độ Unit 1–14 · v10** trong **Tài liệu của lớp** để mở nội dung đã soạn thuộc đủ 14 Unit và bảy phần ôn tập. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 13–14](../reports/033-ket-units-13-14.md)
-
-Trong quản trị local, mở lớp **KET – Unit 11–12 và ôn tập** để thử trang in **78–91**. Chọn **KET Student Book · Tiến độ Unit 1–12 · v9** trong **Tài liệu của lớp** để mở nội dung của 12 Unit đầu cùng các trang tham chiếu. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 11–12](../reports/032-ket-units-11-12.md)
-
-Trong quản trị local, mở lớp **KET – Unit 9–10 và ôn tập** để thử trang in **64–77**. Chọn **KET Student Book · Tiến độ Unit 1–10 · v8** trong **Tài liệu của lớp** để mở nội dung của mười Unit đầu trong cùng sách. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 9–10](../reports/031-ket-units-09-10.md)
-
-Trong quản trị local, mở lớp **KET – Unit 7–8 và ôn tập** để thử trang in **50–63**. Chọn **KET Student Book · Tiến độ Unit 1–8 · v7** trong **Tài liệu của lớp** để mở nội dung đã soạn của tám Unit đầu và đến các trang tham chiếu. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 7–8](../reports/030-ket-units-07-08.md)
-
-Trong quản trị local, mở lớp **KET – Unit 5–6 và ôn tập** để thử 14 trang in **36–49**. Trong **Tài liệu của lớp**, chọn `KET Student Book · Tiến độ Unit 1–6 · v6` để mở sáu Unit đầu và đến các trang tham chiếu trong cùng sách. [Quản trị local](http://localhost:5108/admin) · [Báo cáo Unit 5–6](../reports/029-ket-units-05-06.md)
-
-Ở [quản trị bản local](http://localhost:5108/admin), lớp **KET – Unit 3–4 và ôn tập** có 14 trang in **22–35** đã soạn. Chọn `KET Student Book · Tiến độ Unit 1–4 · v5` trong **Tài liệu của lớp** để mở bốn Unit đầu trong cùng sách. [Báo cáo Unit 3–4](../reports/028-ket-units-03-04.md)
-
-Mở [quản trị bản local](http://localhost:5108/admin) và tìm lớp **KET – Unit 1–2 và ôn tập** để thử 14 trang in **8–21** đã soạn. Trong **Tài liệu của lớp**, chọn `KET Student Book · Tiến độ Unit 1–2 · v4` để mở cùng nội dung trong bản trọn sách và đến các trang tham chiếu. [Phạm vi và báo cáo Unit 1–2](../reports/027-ket-units-01-02.md)
-
-Mở [quản trị bản local](http://localhost:5108/admin), tìm **KET – kiểm tra cả sách** rồi mở hai link của lớp. Lớp mở ba trang in **8–10** dưới dạng PDF. Chọn **KET Student Book · Trọn sách · v3** trong **Tài liệu của lớp** rồi dùng **Mục lục** để tới một trong 14 Unit, phần ôn tập hoặc phần tham chiếu. Tài liệu KET và phiếu chấm thật nằm trên máy local.
+Trên host đã cài lớp học, chọn **KET Student Book · Bản đầy đủ · v11** trong **Quản lý link → Tài liệu của lớp**. Nếu gói chưa xuất hiện, đặt thư mục sách tại `lesson-content/ket-student-book/v11/` và phiếu chấm tại `private-rubrics/ket-student-book/v11.json`, tính từ thư mục website. Gói v11 có 154 ảnh trang, 154 JSON từng trang, 105 MP3 và `manifest.json`. [Các phiên bản theo đợt](ket-production-plan.md)
 
 Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Học sinh dùng **Về trang giáo viên** để theo lại sau khi đọc riêng. Bấm nút có số track ngay tại ký hiệu tai nghe. Trang in **9** có hai nút **03** của Bài 1 và Bài 2 điều khiển chung một đoạn nghe. Học sinh có thể bấm dưới phần từ ở Bài 1 để gạch chân, khoanh số ở Bài 3, nhập số ở Bài 4 hoặc chọn hình ở Bài 5 và 7. Bấm **Kiểm tra** cạnh bài sau khi nhập. Dấu ✓ hoặc × hiện ngay trên trường đã trả lời. Bài 2 là bài nghe và nói.
 
@@ -30,13 +16,7 @@ Giáo viên đổi trang, cuộn, phóng to, vẽ hoặc chọn câu hỏi. Họ
 | `meta/full_analysis.json` và các danh sách tệp | Đối chiếu số trang, track và tài sản liên quan. Sáu liên kết và một ảnh kèm cần được phân loại trước khi đưa vào bài. |
 | `meta/search_config.js` | Mảng có 154 phần tử và toàn bộ rỗng. Tìm theo nội dung cần OCR hoặc lớp văn bản đã được kiểm tra. |
 
-Gói mẫu ban đầu dùng ảnh lời giải để xác nhận 46 trường và 7 bài kiểm tra tại chỗ trên trang in 8–10. Bản v11 đã duyệt 774 mục trong toàn sách. Học sinh dùng **Kiểm tra** cho các bài có đáp án xác định. Bài viết mở có vùng nhập và tiêu chí nhận xét khi phù hợp. Luyện nói thành cặp, đọc mẫu và tra bảng thực hiện ngay trên trang. [Kế hoạch theo dõi từng đợt chuyển đổi](ket-production-plan.md) · [Chuẩn hóa gói sách](book-package-workflow.md)
-
-```powershell
-.venv/Scripts/python.exe scripts/prepare_ket.py --source D:/EIU/KETPET_Extensions/KET_SB_2020 --output .local/classroom-ket-content --lesson-id ket-student-book --version 3 --title 'KET Student Book · Trọn sách' --exercise-package .local/classroom-ket-content/ket-student-book/v1 --layout .local/ket-layout-verified.json
-```
-
-Dùng `--first 9 --last 11` nếu cần gói ba trang. Dùng `--pdf` cùng `--exercise-package` trỏ đến gói PDF có sẵn để giữ nguyên từng trang PDF. Khi đóng gói lại một tài liệu đã xuất bản, chọn `--version` mới.
+Học sinh dùng **Kiểm tra** cho bài có đáp án xác định. Bài viết mở dùng vùng nhập và tiêu chí nhận xét khi phù hợp. Luyện nói, đọc mẫu và tra bảng thực hiện ngay trên trang. [Kế hoạch chuyển đổi](ket-production-plan.md)
 
 ## Chuẩn bị phiên bản
 

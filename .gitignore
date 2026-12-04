@@ -4,6 +4,8 @@
 !.env.example
 appsettings.*.local.json
 appsettings.Local.json
+settings.local.json
+**/App_Data/ilw-keys/
 *.pfx
 *.key
 *.pem

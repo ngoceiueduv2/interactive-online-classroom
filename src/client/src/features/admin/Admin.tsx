@@ -1,23 +1,18 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ui from "../../classroom.module.css";
 import { Dashboard } from "./Dashboard";
+import { sendAdminRequest } from "./adminRequest";
 
 type Session = { username: string };
-
-function post(path: string, data?: object) {
-  return fetch("/api/v1/" + path, {
-    method: "POST",
-    ...(data && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }),
-  });
-}
 
 export function Admin() {
   const [session, setSession] = useState<Session | null>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const expireSession = useCallback(() => {
+    setSession(null);
+    setNotice("Phiên quản trị đã hết. Hãy đăng nhập lại.");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,7 +33,7 @@ export function Admin() {
     setBusy(true);
     setNotice("");
     try {
-      const response = await post("login", {
+      const response = await sendAdminRequest("login", "POST", {
         username: input.get("username"),
         password: input.get("password"),
       });
@@ -64,7 +59,7 @@ export function Admin() {
     setBusy(true);
     setNotice("");
     try {
-      const response = await post("logout");
+      const response = await sendAdminRequest("logout", "POST");
       if (!response.ok) throw new Error();
       setSession(null);
     } catch {
@@ -81,10 +76,7 @@ export function Admin() {
         busy={busy}
         notice={notice}
         signOut={() => void signOut()}
-        expired={() => {
-          setSession(null);
-          setNotice("Phiên quản trị đã hết. Hãy đăng nhập lại.");
-        }}
+        expired={expireSession}
       />
     );
   return (

@@ -30,30 +30,26 @@ flowchart LR
 | Recording | Entire-screen capture, audio mix, MediaRecorder, stream-to-disk | Send video to server |
 | Server | Room admission, single share reservation, API, protocol validation, persistence, timestamps, STUN/TURN configuration | Decode/record/mix audio or video |
 
-## Proposed repository layout (materialize at ILW-001, not placeholder files)
+## Repository layout
 
 ```
 src/
-  server/ILW.Api/             # endpoints, hub, room registry, DI, persistence
+  server/ILW.Api/             # endpoints, admin sessions, hub, room registry, persistence
   client/
     src/
-      features/classroom/
-      features/document/
-      features/interactions/
-      features/annotations/
-      features/workspace/
-      features/notes-chat/
-      features/media/
-      features/recording/
-      shared/
+      features/admin/         # profiles, classroom links, history and reports
+      features/chat/          # chat and its outbox
+      features/classroom/     # room entry and coordination
+      features/document/      # reader, overlays, practice and collaboration
+      features/media/         # WebRTC, capture and input selection
+      features/recording/     # local recording
     tests/e2e/                  # Playwright two-context tests
-tests/
-  server/                     # unit + integration
-contracts/                    # canonical JSON schemas + examples
-deploy/                       # example local/coturn/reverse-proxy configuration
-docs/
-planning/
-reports/
+contracts/                    # canonical JSON schemas and synthetic examples
+deploy/                       # IIS packaging and versioned MariaDB migrations
+docs/                         # product and engineering documentation
+planning/                     # task queue and dependencies
+reports/                      # dated test evidence
+scripts/                      # package authoring and repository verification
 ```
 
 Create projects only when they have behavior/tests; avoid unnecessary library projects, layered CQRS/mediator scaffolding, Redux by default, or one microservice per module.

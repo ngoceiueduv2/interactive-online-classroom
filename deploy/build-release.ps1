@@ -10,6 +10,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $name = 'english-mathbook-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 $output = Join-Path $repo '.local/releases'
 $bundle = Join-Path $output $name
+$site = Join-Path $bundle 'app'
 $localSettings = Join-Path $repo '.local/english.mathbook.vn/settings.local.json'
 if (!$SettingsPath -and (Test-Path -LiteralPath $localSettings -PathType Leaf)) {
     $SettingsPath = $localSettings
@@ -29,13 +30,12 @@ try {
     & $npm --prefix src/client run build
     $project = 'src/server/ILW.Api/ILW.Api.csproj'
     dotnet restore $project --locked-mode
-    dotnet publish $project -c Release --no-restore --no-self-contained -p:UseAppHost=false -p:AspNetCoreHostingModel=InProcess -o (Join-Path $bundle 'app')
-    if (!(Test-Path (Join-Path $bundle 'app/wwwroot/index.html')) -or
-        !(Test-Path (Join-Path $bundle 'app/web.config')) -or
-        !(Test-Path (Join-Path $bundle 'app/lesson-content/lesson-001/v1/manifest.json'))) {
-        throw 'The published frontend or sample PDF package is missing.'
+    dotnet publish $project -c Release --no-restore --no-self-contained -p:UseAppHost=false -p:AspNetCoreHostingModel=InProcess -o $site
+    foreach ($file in 'ILW.Api.dll', 'web.config', 'wwwroot/index.html', 'lesson-content/lesson-001/v1/manifest.json') {
+        if (!(Test-Path -LiteralPath (Join-Path $site $file) -PathType Leaf)) {
+            throw "Missing published file: $file"
+        }
     }
-    $site = Join-Path $bundle 'app'
     if ($EnableStartupLog) {
         $webConfig = Join-Path $site 'web.config'
         [xml]$iisConfig = Get-Content -LiteralPath $webConfig -Raw
@@ -69,7 +69,7 @@ try {
     $production | ConvertTo-Json -Depth 10 |
         Set-Content -LiteralPath $productionFile -Encoding utf8
     $archive = Join-Path $output ($name + '-iis.zip')
-    Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive
+    [IO.Compression.ZipFile]::CreateFromDirectory($bundle, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
     $siteArchive = Join-Path $output ($name + '-site.zip')
     [IO.Compression.ZipFile]::CreateFromDirectory($site, $siteArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
     Write-Output "Folder: $bundle"

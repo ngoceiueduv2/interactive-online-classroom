@@ -7,6 +7,7 @@ import {
 } from "react";
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
+import { sendAdminRequest } from "./adminRequest";
 import type { LessonReference } from "../document/contracts";
 import { classroomName } from "../classroom/className";
 import styles from "./admin.module.css";
@@ -192,7 +193,7 @@ export function Dashboard({
     setFormError("");
     setPending(true);
     try {
-      const response = await send(
+      const response = await sendAdminRequest(
         isProfile ? "accounts" : "workspaces",
         "POST",
         values,
@@ -258,7 +259,7 @@ export function Dashboard({
     setFormError("");
     setPending(true);
     try {
-      const response = await send(
+      const response = await sendAdminRequest(
         `workspaces/${links.workspaceId}/documents`,
         "POST",
         { lessonId: chosen.id, version: chosen.version },
@@ -286,7 +287,7 @@ export function Dashboard({
     setPending(true);
     const enabled = !links.linkEnabled;
     try {
-      const response = await send(
+      const response = await sendAdminRequest(
         `workspaces/${links.workspaceId}/links`,
         "PATCH",
         { enabled },
@@ -770,14 +771,6 @@ export function Dashboard({
       )}
     </div>
   );
-}
-
-function send(path: string, method: string, values: object) {
-  return fetch("/api/v1/" + path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(values),
-  });
 }
 
 function LoadError({ retry }: { retry: () => void }) {

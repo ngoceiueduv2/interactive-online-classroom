@@ -1,45 +1,23 @@
 using System.Security.Claims;
 using System.Text;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using MySqlConnector;
 
 internal static class AdminEndpoints
 {
-    private const string SignedOutCookie = "ilw.account.signed-out";
-    internal static readonly TimeSpan AdminIdleTimeout = TimeSpan.FromDays(365);
-
-    internal static bool WasSignedOut(HttpContext context, ClaimsPrincipal? principal) =>
-        context.Request.Cookies[SignedOutCookie] == (principal?.FindFirstValue(ClaimTypes.Sid) ?? "legacy");
-
     public static void MapAdmin(this WebApplication app)
     {
         var api = app.MapGroup("/api/v1");
         api.MapPost("/login", LoginAsync).RequireRateLimiting("login");
         api.MapGet("/session", (HttpContext context) =>
             Results.Ok(new { Username = context.User.Identity?.Name, Role = context.User.FindFirstValue(ClaimTypes.Role) }))
-            .RequireAuthorization("admin");
+            .RequireAuthorization(AdminSession.Policy);
         api.MapPost("/logout", async (HttpContext context) =>
         {
-            if (context.User.Identity?.IsAuthenticated == true)
-            {
-                // A response already in flight may still renew the authentication cookie.
-                context.Response.Cookies.Append(SignedOutCookie,
-                    context.User.FindFirstValue(ClaimTypes.Sid) ?? "legacy",
-                    new CookieOptions
-                    {
-                        HttpOnly = true,
-                        Secure = context.Request.IsHttps,
-                        SameSite = SameSiteMode.Strict,
-                        Expires = DateTimeOffset.UtcNow.Add(AdminIdleTimeout),
-                        Path = "/"
-                    });
-            }
-            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await AdminSession.SignOutAsync(context);
             return Results.NoContent();
         });
 
-        var admin = api.MapGroup("").RequireAuthorization("admin");
+        var admin = api.MapGroup("").RequireAuthorization(AdminSession.Policy);
         admin.MapGet("/accounts", async (AccountStore store, CancellationToken cancellationToken) =>
         {
             try { return Results.Ok(await store.ListParticipantsAsync(cancellationToken)); }
@@ -125,16 +103,7 @@ internal static class AdminEndpoints
         catch (MySqlException) { return Results.StatusCode(503); }
         if (account is null) return Results.Unauthorized();
 
-        var identity = new ClaimsIdentity(
-            [
-                new(ClaimTypes.NameIdentifier, account.Id.ToString("D")),
-                new(ClaimTypes.Name, account.Username),
-                new(ClaimTypes.Role, account.Role),
-                new(ClaimTypes.Sid, Guid.NewGuid().ToString("N"))
-            ],
-            CookieAuthenticationDefaults.AuthenticationScheme);
-        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = true });
+        await AdminSession.SignInAsync(context, account);
         return Results.Ok(new { account.Username, account.Role });
     }
 
