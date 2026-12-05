@@ -1,6 +1,6 @@
 # Interactive Online Classroom — Interactive Learning Workspace (ILW)
 
-Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và học sinh cùng đọc tài liệu, viết tay, trả lời câu hỏi, trao đổi và tiếp tục bài học qua nhiều buổi; âm thanh và camera truyền P2P khi có thể. Bản ghi buổi học chỉ lưu trên thiết bị người dùng.
+Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và học sinh cùng đọc tài liệu, viết tay, trả lời câu hỏi, trao đổi và tiếp tục bài học qua nhiều buổi. Âm thanh và camera truyền P2P khi có thể. Lớp bật ghi có thể lưu bản ghi vào Google Drive riêng của đơn vị vận hành.
 
 ## Bắt đầu
 
@@ -10,7 +10,7 @@ Phòng học trực tuyến 1–1 xoay quanh PDF tương tác. Giáo viên và h
 - [Tiến độ và bằng chứng kiểm thử](reports/README.md)
 - [Quy trình làm việc trong repo](AGENTS.md)
 
-Backend ASP.NET Core phục vụ frontend Vite trên cùng website. MariaDB lưu lớp, chat và bài làm. WebRTC truyền âm thanh và hình giữa hai người. Trình duyệt lưu bản ghi cục bộ.
+Backend ASP.NET Core phục vụ frontend Vite trên cùng website. MariaDB lưu lớp, chat và bài làm. WebRTC truyền âm thanh và hình giữa hai người. Trình duyệt duy trì bản ghi tạm để phục hồi tải lên. Cấu hình dự phòng cho phép xuất bản ghi cục bộ.
 
 ## Chạy trên máy local
 

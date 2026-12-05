@@ -89,8 +89,12 @@ class DriveMock(BaseHTTPRequestHandler):
                     return self.reply(404)
                 self.fixture_sizes[item[0]] = fixture["bytes"]
             return self.reply(204)
-        if path == "/token" and parse_qs(data.decode()).get("refresh_token") == ["fixture-refresh"]:
-            return self.reply(200, {"access_token": "fixture-access", "expires_in": 3600})
+        if path == "/token":
+            refresh = parse_qs(data.decode()).get("refresh_token")
+            if refresh == ["fixture-refresh"]:
+                return self.reply(200, {"access_token": "fixture-access", "expires_in": 3600})
+            if refresh == ["fixture-revoked"]:
+                return self.reply(400, {"error": "invalid_grant", "error_description": "Fixture diagnostic stays on the server."})
         if self.headers.get("Authorization") != "Bearer fixture-access":
             return self.reply(401)
         metadata = json.loads(data)

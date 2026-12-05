@@ -137,6 +137,13 @@ jobs:
           trap 'kill "$app_pid" "$drive_pid"' EXIT
           curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 "$ILW_TEST_URL/health/ready"
           npm --prefix src/client test -- --grep "Drive checkpoint" || { cat "$RUNNER_TEMP/ilw-drive.log" "$RUNNER_TEMP/drive-fixture.log"; exit 1; }
+          export ILW_TEST_URL=http://localhost:5157 Recording__PublicOrigin=http://localhost:5157
+          export ILW_TEST_DRIVE_REVOKED=1 Recording__GoogleDrive__RefreshToken=fixture-revoked
+          dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls "$ILW_TEST_URL" > "$RUNNER_TEMP/ilw-drive-revoked.log" 2>&1 &
+          revoked_pid=$!
+          trap 'kill "$revoked_pid" "$app_pid" "$drive_pid"' EXIT
+          curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 "$ILW_TEST_URL/health/ready"
+          npm --prefix src/client test -- --grep "Drive requires renewed authorization" || { cat "$RUNNER_TEMP/ilw-drive-revoked.log" "$RUNNER_TEMP/drive-fixture.log"; exit 1; }
       - name: Stop isolated TURN
         if: always()
         run: |

@@ -17,6 +17,7 @@ internal static class RecordingEndpoints
         recordings.AddEndpointFilter(async (invocation, next) =>
         {
             try { return await next(invocation); }
+            catch (DriveAuthorizationRequiredException) { return Results.StatusCode(503); }
             catch (Exception error) when (error is HttpRequestException or MySqlException or IOException or JsonException
                 or CryptographicException or KeyNotFoundException)
             {
@@ -45,8 +46,7 @@ internal static class RecordingEndpoints
             var uploading = policy.Enabled && classes.Count > 0 ? await library.UploadingAsync(cancellation) : null;
             return Results.Ok(new { classes, uploading, configured = policy.Enabled });
         });
-        admin.MapGet("/quota", async (RecordingPolicy policy, IRecordingCloudStore cloud, CancellationToken cancellation) =>
-            policy.Enabled ? Results.Ok(await cloud.QuotaAsync(cancellation)) : Results.NoContent());
+        admin.MapGet("/quota", QuotaAsync);
         admin.MapGet("/workspaces/{workspace:guid}/settings", async (Guid workspace, RecordingPolicy policy,
             RecordingLibrary library, CancellationToken cancellation) =>
             Results.Ok(new { configured = policy.Enabled, enabled = await library.AllowedAsync(workspace, cancellation) }));
@@ -64,6 +64,16 @@ internal static class RecordingEndpoints
             await library.RevokeAsync(workspace, session, cancellation);
             return Results.NoContent();
         });
+    }
+
+    private static async Task<IResult> QuotaAsync(RecordingPolicy policy, IRecordingCloudStore cloud, CancellationToken cancellation)
+    {
+        if (!policy.Enabled) return Results.NoContent();
+        try { return Results.Ok(await cloud.QuotaAsync(cancellation)); }
+        catch (DriveAuthorizationRequiredException)
+        {
+            return Results.Json(new { status = "authorization_required" }, statusCode: 503);
+        }
     }
 
     private static async Task<IResult> PolicyAsync(HttpContext context, ClassroomStore database, RecordingPolicy policy,

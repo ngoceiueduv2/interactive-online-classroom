@@ -110,6 +110,106 @@ async function createRoom(request: APIRequestContext, label?: string) {
   };
 }
 
+test("serves public MathBook English pages without login or JavaScript", async ({
+  browser,
+  baseURL,
+  page,
+}) => {
+  const publicContext = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+  });
+  try {
+    const publicPage = await publicContext.newPage();
+    const home = await publicPage.goto("/");
+    expect(home?.status()).toBe(200);
+    await expect(
+      publicPage.getByRole("heading", { name: "MathBook English" }),
+    ).toBeVisible();
+    await expect(
+      publicPage.getByRole("heading", { name: "Cần link vào phòng" }),
+    ).toBeVisible();
+    await expect(
+      publicPage.getByRole("link", { name: "Chính sách quyền riêng tư" }),
+    ).toHaveAttribute("href", "/privacy");
+    await expect(
+      publicPage.getByRole("link", { name: "Điều khoản sử dụng" }),
+    ).toHaveAttribute("href", "/terms");
+    for (const [path, heading] of [
+      ["/privacy", "Chính sách quyền riêng tư"],
+      ["/terms", "Điều khoản sử dụng"],
+    ]) {
+      const response = await publicPage.goto(path);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()["content-type"]).toContain("text/html");
+      await expect(
+        publicPage.getByRole("heading", { name: heading, level: 1 }),
+      ).toBeVisible();
+      await expect(publicPage.locator("body")).toContainText(
+        "ngoceiuedu@gmail.com",
+      );
+    }
+    await publicPage.goto("/privacy");
+    await expect(
+      publicPage.getByText("Google API Services User Data Policy").first(),
+    ).toBeVisible();
+    await expect(publicPage.locator("body")).toContainText(
+      "Limited Use requirements",
+    );
+    await page.goto("/room");
+    await expect(
+      page.getByRole("heading", { name: "Cần link vào phòng" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Quyền riêng tư" }),
+    ).toHaveAttribute("href", "/privacy");
+    await page.goto("/admin");
+    await expect(page).toHaveTitle("MathBook English · Quản trị lớp học");
+    await expect(
+      page.getByRole("heading", { name: "Đăng nhập quản trị" }),
+    ).toBeVisible();
+  } finally {
+    await publicContext.close();
+  }
+});
+
+test("keeps the classroom available when Drive requires renewed authorization", async ({
+  admin,
+  page,
+}) => {
+  test.skip(
+    process.env.ILW_TEST_DRIVE_REVOKED !== "1",
+    "Needs the revoked OAuth fixture.",
+  );
+  const path = "/api/v1/recordings/admin/quota";
+  expect((await page.request.get(path)).status()).toBe(401);
+  const response = await admin.get(path);
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toEqual({ status: "authorization_required" });
+  const room = await createRoom(admin, "Fixture OAuth");
+  await page.goto(room.studentPath);
+  const notice = page.getByRole("link", { name: "Quyền riêng tư" });
+  await expect(notice).toHaveAttribute("href", "/privacy");
+  await page.getByRole("button", { name: "Vào phòng", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Rời phòng" })).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+  await page.getByRole("button", { name: "Rời phòng" }).click();
+  const operator = await page
+    .context()
+    .browser()!
+    .newContext({ storageState: await admin.storageState() });
+  try {
+    const dashboard = await operator.newPage();
+    await dashboard.goto(new URL("/admin", page.url()).href);
+    await expect(
+      dashboard.getByText(/Kho Google Drive cần cấp lại quyền/),
+    ).toBeVisible();
+    await expect(dashboard).toHaveTitle("MathBook English · Quản trị lớp học");
+  } finally {
+    await operator.close();
+  }
+});
+
 test("persists admin sign-in for a year of inactivity and renews it on admin requests", async ({
   request,
 }) => {

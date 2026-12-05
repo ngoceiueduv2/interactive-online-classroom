@@ -25,6 +25,7 @@ export function LiveRecordingOverview() {
   const [now, setNow] = useState(Date.now);
   const [live, setLive] = useState<Live>();
   const [quota, setQuota] = useState<{ used: number; limit: number | null }>();
+  const [driveNeedsAuthorization, setDriveNeedsAuthorization] = useState(false);
   const [error, setError] = useState(false);
   useEffect(() => {
     let active = true;
@@ -44,9 +45,20 @@ export function LiveRecordingOverview() {
     const readQuota = async () => {
       try {
         const response = await recordingRequest(undefined, "/admin/quota");
-        if (response.status !== 200) return;
-        const result = await response.json();
-        if (active) setQuota(result);
+        if (response.status === 200) {
+          const result = await response.json();
+          if (active) {
+            setQuota(result);
+            setDriveNeedsAuthorization(false);
+          }
+        } else if (response.status === 503) {
+          const detail = await response.json().catch(() => null);
+          if (active) {
+            setQuota(undefined);
+            if (detail?.status === "authorization_required")
+              setDriveNeedsAuthorization(true);
+          }
+        }
       } catch {
         if (active) setQuota(undefined);
       }
@@ -57,7 +69,9 @@ export function LiveRecordingOverview() {
       if (!document.hidden) void read();
     }, 10_000);
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
-    const capacity = window.setInterval(() => void readQuota(), 15 * 60_000);
+    const capacity = window.setInterval(() => {
+      if (!document.hidden) void readQuota();
+    }, 60_000);
     return () => {
       active = false;
       window.clearInterval(refresh);
@@ -71,6 +85,13 @@ export function LiveRecordingOverview() {
       {error && <p role="status">Chưa cập nhật được trạng thái lớp.</p>}
       {live?.classes.length === 0 && <p>Hiện chưa có lớp đang mở.</p>}
       {live && !live.configured && <p>Kho Google Drive chưa bật.</p>}
+      {driveNeedsAuthorization && (
+        <p role="status">
+          Kho Google Drive cần cấp lại quyền. Phòng học vẫn hoạt động. Quản trị
+          viên hãy cấp lại quyền cho tài khoản lưu trữ và cập nhật refresh
+          token.
+        </p>
+      )}
       {quota && (
         <p>
           Kho Drive đã dùng {mib(quota.used)} MiB

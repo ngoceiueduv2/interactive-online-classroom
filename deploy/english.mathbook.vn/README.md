@@ -24,6 +24,8 @@ Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại
 
 ## Triển khai
 
+Trước khi bật ghi Drive cho lớp, công bố và kiểm tra trang chủ `/`, chính sách `/privacy` và điều khoản `/terms` trên domain đã xác minh. Khối `Brand` trong cấu hình máy chủ điều khiển tên, đơn vị vận hành, origin hiển thị và email hỗ trợ. Trường `Recording.PublicOrigin` vẫn là origin HTTPS được kiểm tra khi cấp URL tải. [Quy trình Google OAuth Production](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/google-oauth-production.md)
+
 Ghi lên Drive cần OAuth Desktop và một thư mục riêng của tài khoản lưu trữ. Dùng `python scripts/setup_google_drive_oauth.py <desktop-client.json> <private-output.json>` trên máy có trình duyệt. Công cụ chỉ xin quyền `drive.file`. Đặt các khóa `Recording__GoogleDrive__ClientId`, `Recording__GoogleDrive__ClientSecret`, `Recording__GoogleDrive__RefreshToken` và `Recording__GoogleDrive__RootFolderId` vào cấu hình bí mật trên máy chủ. Đặt `Recording__PublicOrigin` đúng origin HTTPS và giữ khóa Data Protection qua các lần khởi động lại. Cấu hình Drive được đưa vào máy chủ qua môi trường hoặc cấu hình riêng của ASP.NET Core. Mẫu JSON mô tả các trường cần đặt.
 
 Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Kế hoạch ghi hình](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/cloud-recording-plan.md)

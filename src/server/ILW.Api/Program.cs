@@ -30,6 +30,7 @@ builder.Services.AddSingleton<TutorContent>();
 builder.Services.AddHttpClient<TutorProvider>();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<RecordingPolicy>();
+builder.Services.AddSingleton<BrandProfile>();
 builder.Services.AddHttpClient("RecordingDrive", client => client.Timeout = TimeSpan.FromSeconds(15))
     .RemoveAllLoggers()
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
@@ -118,7 +119,7 @@ app.MapAdmin();
 app.MapLearning();
 app.MapRecordings();
 app.MapLessonContent();
-app.MapGet("/", () => Results.Redirect("/admin"));
+app.MapBrand();
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 app.MapFallbackToFile("index.html");
 await app.RunAsync();

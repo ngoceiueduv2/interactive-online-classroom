@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| MathBook English và Google OAuth Production | [Trang công khai, lỗi OAuth và cổng phát hành](051-oauth-production-readiness.md) |
 | Drive thật và gói thử nghiệm máy chủ | [Kết quả Chrome, Drive và IIS Prepare](050-google-drive-live-qa.md) |
 | Ghi hình lên Drive ILW-051 đến ILW-055 | [Kết quả và các biên cần review](049-google-drive-recording.md) |
 | Triển khai ILW-045 đến ILW-050 | [Kết quả và ca cho agent review](048-tutor-implementation.md) |

@@ -173,6 +173,7 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
         classroom={classroom}
         view={view}
         text={text}
+        language={language}
         notice={notice}
         languagePicker={languagePicker}
       />

@@ -1,19 +1,22 @@
 import type { ReactNode } from "react";
 import type { Classroom } from "./Classroom";
-import type { RoomWords } from "./roomLanguage";
+import type { RoomLanguage, RoomWords } from "./roomLanguage";
 import { RecordingResult } from "../recording/RecordingControl";
 import { RecordingHistory } from "../recording/RecordingHistory";
+import { BrandFooter } from "../brand/Brand";
 import styles from "../../classroom.module.css";
 export function RoomEntry({
   classroom,
   view,
   text,
+  language,
   notice,
   languagePicker,
 }: {
   classroom: Classroom;
   view: ReturnType<Classroom["snapshot"]>;
   text: RoomWords;
+  language: RoomLanguage;
   notice: string;
   languagePicker: ReactNode;
 }) {
@@ -51,6 +54,7 @@ export function RoomEntry({
         {view.recordingPolicy?.configured && (
           <RecordingHistory token={classroom.recordingHistoryToken()} />
         )}
+        <BrandFooter language={language} />
       </section>
     </main>
   );

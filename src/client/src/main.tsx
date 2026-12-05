@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { Admin } from "./features/admin/Admin";
+import { BrandFooter } from "./features/brand/Brand";
 import { Classroom } from "./features/classroom/Classroom";
 import { RoomView } from "./features/classroom/RoomView";
 import { readRoomLanguage, roomText } from "./features/classroom/roomLanguage";
@@ -35,7 +36,8 @@ if (location.pathname === "/room") {
     void activeRoom?.leave();
     activeToken = token;
     activeRoom = token ? makeClassroom(token) : undefined;
-    const invitationText = roomText[readRoomLanguage()];
+    const language = readRoomLanguage();
+    const invitationText = roomText[language];
     root.render(
       activeRoom ? (
         <RoomView key={++navigation} classroom={activeRoom} />
@@ -44,6 +46,7 @@ if (location.pathname === "/room") {
           <section className={styles.panel}>
             <h1>{invitationText.missingTitle}</h1>
             <p>{invitationText.missingHelp}</p>
+            <BrandFooter language={language} />
           </section>
         </main>
       ),

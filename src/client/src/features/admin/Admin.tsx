@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ui from "../../classroom.module.css";
 import { Dashboard } from "./Dashboard";
 import { sendAdminRequest } from "./adminRequest";
+import { BrandFooter, useBrand } from "../brand/Brand";
 
 type Session = { username: string };
 
 export function Admin() {
+  const brand = useBrand();
   const [session, setSession] = useState<Session | null>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,6 +15,12 @@ export function Admin() {
     setSession(null);
     setNotice("Phiên quản trị đã hết. Hãy đăng nhập lại.");
   }, []);
+
+  useEffect(() => {
+    document.title = brand
+      ? `${brand.name} · Quản trị lớp học`
+      : "Quản trị lớp học";
+  }, [brand]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,6 +81,7 @@ export function Admin() {
     return (
       <Dashboard
         username={session.username}
+        brandName={brand?.name}
         busy={busy}
         notice={notice}
         signOut={() => void signOut()}
@@ -116,6 +125,7 @@ export function Admin() {
             {notice}
           </p>
         )}
+        <BrandFooter language="vi" />
       </section>
     </main>
   );

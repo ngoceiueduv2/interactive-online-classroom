@@ -3,6 +3,12 @@
   "StunUrl": "",
   "TurnUrl": "",
   "TurnSharedSecret": "",
+  "Brand": {
+    "Name": "MathBook English",
+    "OperatorName": "",
+    "HomeUrl": "https://english.mathbook.vn",
+    "SupportEmail": "ngoceiuedu@gmail.com"
+  },
   "Recording": {
     "Mode": "google_drive",
     "LegacyLocalFileSaveEnabled": false,

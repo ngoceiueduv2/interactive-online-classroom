@@ -1141,6 +1141,19 @@
       ]
     },
     {
+      "id": "ILW-056",
+      "title": "Prepare public branding and Google Drive OAuth production configuration",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-046"],
+      "requirements": ["FR-21"],
+      "outputs": ["src/server/ILW.Api/BrandEndpoints.cs", "docs/google-oauth-production.md"],
+      "acceptance": ["Serve the homepage, privacy policy and terms without login or JavaScript. Report OAuth reauthorization to the administrator while keeping classroom admission available."],
+      "verification": ["Verify public HTML in Chrome, run the invalid_grant fixture and record remaining Google Console and live deployment gates."],
+      "evidence": ["reports/051-oauth-production-readiness.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

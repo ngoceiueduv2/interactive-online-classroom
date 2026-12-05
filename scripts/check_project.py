@@ -193,6 +193,7 @@ def main() -> None:
         "docs/document-contract.md", "docs/state-and-data.md", "docs/realtime-protocol.md",
         "docs/media-recording.md", "docs/deployment.md", "docs/quality-and-testing.md",
         "docs/decisions.md", "docs/implementation-plan.md", "reports/README.md", "reports/000-bootstrap.md",
+        "docs/google-oauth-production.md", "src/server/ILW.Api/BrandEndpoints.cs", "src/client/public/public-brand.css",
     ]
     for filename in required:
         require((ROOT / filename).is_file(), f"missing {filename}")

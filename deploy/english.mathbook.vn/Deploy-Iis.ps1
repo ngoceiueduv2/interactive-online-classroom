@@ -89,6 +89,10 @@ $values = @{
     Turn__Urls__0 = $settings.TurnUrl
     Turn__SharedSecret = $settings.TurnSharedSecret
 }
+foreach ($name in 'Name','OperatorName','HomeUrl','SupportEmail') {
+    $field = $settings.Brand.$name
+    if ($field) { $values["Brand__${name}"] = $field }
+}
 if ($settings.Recording) {
     $values.Recording__PublicOrigin = $PublicOrigin
     foreach ($name in 'Mode','LegacyLocalFileSaveEnabled','AutoStartOnTeacherJoin','SessionMergeGapMinutes',

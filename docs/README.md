@@ -1,5 +1,7 @@
 # Hướng dẫn dự án
 
+[Branding và quy trình Google OAuth Production](google-oauth-production.md)
+
 | Việc cần làm | Tài liệu chính |
 |---|---|
 | Chạy bản local và chạy kiểm thử | [README dự án](../README.md) |

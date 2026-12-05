@@ -5,6 +5,8 @@ using System.Text.Json;
 
 internal sealed record DriveFile(long Bytes, string? Mime, bool Trashed);
 internal sealed record DriveQuota(long Used, long? Limit);
+internal sealed class DriveAuthorizationRequiredException() :
+    HttpRequestException("Google Drive authorization must be renewed.", null, HttpStatusCode.BadRequest);
 
 internal interface IRecordingCloudStore
 {
@@ -19,14 +21,17 @@ internal interface IRecordingCloudStore
 }
 
 internal sealed class GoogleDriveRecordingStore(
-    IHttpClientFactory factory, RecordingPolicy policy, IConfiguration configuration, IWebHostEnvironment environment)
+    IHttpClientFactory factory, RecordingPolicy policy, IConfiguration configuration, IWebHostEnvironment environment,
+    ILogger<GoogleDriveRecordingStore> logger)
     : IRecordingCloudStore
 {
     private readonly SemaphoreSlim credentials = new(1);
     private readonly SemaphoreSlim months = new(1);
     private readonly Dictionary<string, string> folders = new(StringComparer.Ordinal);
     private (string Value, DateTimeOffset Expires) token;
-    private (DriveQuota Value, DateTimeOffset Expires)? quota;
+    private sealed record CachedQuota(DriveQuota Value, DateTimeOffset Expires);
+    private volatile CachedQuota? quota;
+    private long checkAuthorizationAfter;
     private readonly Uri? testEndpoint = environment.IsDevelopment() &&
         Uri.TryCreate(configuration["Recording:GoogleDrive:TestEndpoint"], UriKind.Absolute, out var endpoint) &&
         endpoint.IsLoopback && endpoint.Scheme == "http" ? endpoint : null;
@@ -109,12 +114,13 @@ internal sealed class GoogleDriveRecordingStore(
 
     public async Task<DriveQuota> QuotaAsync(CancellationToken cancellation)
     {
+        RequireDriveAuthorization();
         if (quota is { } previous && previous.Expires > DateTimeOffset.UtcNow) return previous.Value;
         using var response = await RequestAsync(HttpMethod.Get, "/drive/v3/about?fields=storageQuota", cancellation);
         using var body = await JsonAsync(response, cancellation);
         var storage = body.RootElement.GetProperty("storageQuota");
         var value = new DriveQuota(Number(storage, "usage") ?? 0, Number(storage, "limit"));
-        quota = (value, DateTimeOffset.UtcNow.AddMinutes(15));
+        quota = new(value, DateTimeOffset.UtcNow.AddMinutes(15));
         return value;
     }
 
@@ -157,7 +163,11 @@ internal sealed class GoogleDriveRecordingStore(
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             await credentials.WaitAsync(cancellation);
-            try { token = default; }
+            try
+            {
+                token = default;
+                quota = null;
+            }
             finally { credentials.Release(); }
         }
         return response;
@@ -168,6 +178,7 @@ internal sealed class GoogleDriveRecordingStore(
         await credentials.WaitAsync(cancellation);
         try
         {
+            RequireDriveAuthorization();
             if (token.Expires > DateTimeOffset.UtcNow) return token.Value;
             var values = new Dictionary<string, string>
             {
@@ -177,14 +188,43 @@ internal sealed class GoogleDriveRecordingStore(
             var endpoint = testEndpoint is null ? new Uri("https://oauth2.googleapis.com/token") : new Uri(testEndpoint, "/token");
             using var form = new FormUrlEncodedContent(values);
             using var response = await factory.CreateClient("RecordingDrive").PostAsync(endpoint, form, cancellation);
+            if (response.StatusCode == HttpStatusCode.BadRequest && await IsInvalidGrantAsync(response, cancellation))
+            {
+                quota = null;
+                Interlocked.Exchange(ref checkAuthorizationAfter, DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
+                logger.LogWarning("Google Drive OAuth requires reauthorization (invalid_grant).");
+                throw new DriveAuthorizationRequiredException();
+            }
             using var body = await JsonAsync(response, cancellation);
             var value = body.RootElement.GetProperty("access_token").GetString();
             if (string.IsNullOrWhiteSpace(value)) throw new InvalidDataException("The OAuth response was incomplete.");
             var ttl = body.RootElement.GetProperty("expires_in").GetInt32();
-            token = (value, DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(ttl - 120, 0, 3600)));
+            if (ttl <= 0) throw new InvalidDataException("The OAuth lifetime was invalid.");
+            var lifetime = Math.Min(ttl, 3600);
+            token = (value, DateTimeOffset.UtcNow.AddSeconds(lifetime - Math.Min(300, lifetime / 10)));
+            Interlocked.Exchange(ref checkAuthorizationAfter, 0);
             return value;
         }
         finally { credentials.Release(); }
+    }
+
+    private void RequireDriveAuthorization()
+    {
+        if (Interlocked.Read(ref checkAuthorizationAfter) > DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            throw new DriveAuthorizationRequiredException();
+    }
+
+    private static async Task<bool> IsInvalidGrantAsync(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
+            using var error = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
+            return error.RootElement.ValueKind == JsonValueKind.Object &&
+                error.RootElement.TryGetProperty("error", out var code) &&
+                code.ValueKind == JsonValueKind.String && code.GetString() == "invalid_grant";
+        }
+        catch (JsonException) { return false; }
     }
 
     private Uri Api(string path) => new(testEndpoint ?? new Uri("https://www.googleapis.com"), path);

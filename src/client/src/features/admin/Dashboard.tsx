@@ -31,12 +31,14 @@ function fold(value: string) {
 
 export function Dashboard({
   username,
+  brandName,
   expired,
   signOut,
   busy,
   notice: sessionNotice,
 }: {
   username: string;
+  brandName?: string;
   expired: () => void;
   signOut: () => void;
   busy: boolean;
@@ -71,10 +73,6 @@ export function Dashboard({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-
-  useEffect(() => {
-    document.title = menu[section] + " | Quản trị lớp học";
-  }, [section]);
 
   useEffect(() => {
     if (!linksWorkspace) return;
@@ -319,7 +317,9 @@ export function Dashboard({
   return (
     <div className={styles.admin}>
       <aside className={styles.rail}>
-        <div className={styles.product}>Quản trị lớp học</div>
+        <div className={styles.product}>
+          {brandName ? `${brandName} · Quản trị lớp học` : "Quản trị lớp học"}
+        </div>
         <nav aria-label="Quản trị">
           {(Object.keys(menu) as Section[]).map((item) => (
             <button
