@@ -40,9 +40,9 @@ Lưu nguồn đối chiếu, phạm vi rà và kết quả theo từng Unit tron
 
 | Sách | Bản thử local | Việc tiếp theo |
 | --- | --- | --- |
-| KET | `v12` có mục tiêu, ví dụ và ít nhất một câu vận dụng cho mỗi Unit. Các cụm đã có nút Kiểm tra đều có hướng dẫn kỹ năng. | Đối chiếu lời giải và ví dụ theo từng câu ở các mục ưu tiên. Duyệt lại Writing/Speaking với giáo viên. Giữ v11 cho lớp đã gắn. |
-| Reading Explorer 1 | `v8` có Tutor theo Read A và Read B, phần Video và hướng dẫn cho các cụm đã có Kiểm tra. Giữ các ca đã nghiệm thu ở Unit 1. | Duyệt thêm nguồn dẫn chứng chi tiết cho từng câu và nội dung video. Kiểm thử câu vận dụng mới ở lớp thực tế. |
-| Fun for Movers | `v3` đọc đủ 50 Unit, có tương tác và Tutor đã biên soạn ở Unit 1–2. | Tiếp tục từng Unit từ 3. Đối chiếu Teacher’s Book và audio script trước khi thêm đáp án nghe. [Teacher’s Book](https://shop.cambridge.org/english/product/2700183150) |
-| Fun for Flyers | `v3` đọc đủ 56 Unit, có tương tác và Tutor đã biên soạn ở Unit 1–2. | Tiếp tục từng Unit từ 3. Rà bài kể chuyện, nối tranh và bài nghe theo hướng dẫn chính thức. [Teacher’s Book](https://shop.cambridge.org/english/product/2700183157) |
+| KET | `v13` giữ độ phủ toàn sách ở v12, bổ sung giải thích cụ thể cho 5 cụm Unit 1–2 và sửa đáp án một câu hiện tại đơn. | Duyệt sâu từng đợt, đi tiếp Unit 3 rồi các Unit sau. Duyệt Writing/Speaking với giáo viên. |
+| Reading Explorer 1 | `v9` giữ độ phủ v8 và bổ sung dẫn chứng hoặc tiêu chí cho 6 cụm Unit 1–2. | Duyệt sâu từ Unit 3, đối chiếu video và bài vận dụng theo từng kỹ năng. |
+| Fun for Movers | `v4` đọc đủ 50 Unit. Đã biên soạn các bài được đối chiếu trong Unit 1–6. | Tiếp tục từ Unit 7. Hai hoạt động nghe Unit 6 cần tìm lại track. Đối chiếu Teacher’s Book hoặc lời thoại trước khi thêm chấm tự động bài nghe. [Teacher’s Book](https://shop.cambridge.org/english/product/2700183150) |
+| Fun for Flyers | `v6` đọc đủ 56 Unit. Đã biên soạn các bài được đối chiếu trong Unit 1–6. | Tiếp tục từ Unit 7. Rà bài kể chuyện, nối tranh và bài nghe theo hướng dẫn chính thức. [Teacher’s Book](https://shop.cambridge.org/english/product/2700183157) |
 
-Bắt đầu mỗi Unit Movers/Flyers với hai trang chính và trang Pairwork nếu Unit tham chiếu tới đó. Hai đợt kế tiếp là Movers Unit 3 ở trang in 10–11 và Flyers Unit 3 ở trang in 10–11. Duyệt theo nhóm kỹ năng trong Unit, rồi ghi lại bài luyện cùng giáo viên và lý do. [Báo cáo thử bốn sách](../reports/054-four-book-tutor-pilot.md)
+Bắt đầu mỗi Unit Movers/Flyers với hai trang chính và trang Pairwork nếu Unit tham chiếu tới đó. Đợt kế tiếp bắt đầu ở trang in 18–19 của mỗi sách. Trong từng đợt, hoàn thành các mục đã có nguồn của Movers rồi áp dụng kết quả rà cho Flyers. Ghi từng hoạt động dùng bút, làm cùng giáo viên hoặc chờ đối chiếu audio. [Báo cáo bản đầu](../reports/054-four-book-tutor-pilot.md) · [Báo cáo Unit 3–6 và vòng duyệt Tutor](../reports/055-book-unit-followup.md)

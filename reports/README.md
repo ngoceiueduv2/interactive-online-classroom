@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Duyệt Tutor theo câu và Movers/Flyers Unit 3–6 | [Kết quả và ca Chrome](055-book-unit-followup.md) |
 | Nâng cấp Tutor theo Unit và thử bốn sách | [Kết quả KET, Reading Explorer 1, Movers và Flyers](054-four-book-tutor-pilot.md) |
 | Giao diện MathBook English và bản thử Plesk | [Nghiệm thu và mục cần review](053-mathbook-site-and-test-release.md) |
 | Cập nhật Plesk và giữ cấu hình MariaDB | [Kiểm tra cấu hình và gói cập nhật](052-safe-plesk-update.md) |
