@@ -8,27 +8,41 @@ Gói dùng schema và trình đọc đã dùng cho KET. ID sách là `reading-ex
 - **Student Book Level 3** có 208 trang, ảnh 2.189 × 2.800 px. Gói này dùng nội dung Level 1.
 - **KEY** có 72 trang và lớp văn bản, dùng để đối chiếu theo Unit, phần A/B, chuyên mục và số câu. Thư mục video có 12 MP4, 12 tệp lời thoại và hai danh sách từ vựng. Lớp học dùng các trang bài Video trong sách và có thể mở video từ nguồn local khi dạy. Schema hiện tại phục vụ MP3 theo trang.
 
-## Thứ tự thực hiện
+## Rà và nghiệm thu từng Unit
 
-| Đợt | Phạm vi | Kết quả bản local |
+V4 là bản nền có đủ trang, mục lục và audio. Mỗi đợt chỉ biên soạn một Unit. Khi Unit đạt tiêu chí, ghi kết quả rồi chuyển sang Unit kế. Trang đầu và phần tham chiếu được rà khi nghiệm thu bản trọn sách. [Bằng chứng bản nền v4](../reports/043-reading-explorer-1.md)
+
+| Đợt | Trang nguồn | Trạng thái |
 |---|---|---|
-| Nguồn và bản đọc | Trang 1–176, đầu sách, 12 Unit, phần sau sách | 176 JPEG giữ nguyên dữ liệu ảnh, 54 mốc mục lục, 24 MP3 theo phần A/B |
-| Mẫu tương tác | Unit 1, trang 7–20 | Bài chọn, điền, gắn nhãn hình, đánh dấu từ vựng và câu hỏi mở theo schema KET |
-| Các đợt đơn vị | Unit 2–4, 5–7, 8–10 và 11–12 | Bài Reading Comprehension A ở cả 24 phần đọc. Bài khác được thêm trường theo tọa độ và đáp án đối chiếu được. |
-| Nghiệm thu | Gói trọn sách trên lớp thử | Đã mở toàn bộ trang, đọc thông tin 24 MP3, thử điều hướng, phát/dừng, chấm, sửa và mở lại bài trên Chrome bằng hai vai trò |
+| Unit 1 · Amazing Animals | p007–p020 | Đã nghiệm thu riêng · `reading-explorer-1-unit-01/v1` |
+| Unit 2 · Travel and Adventure | p021–p034 | Đã nghiệm thu riêng · `reading-explorer-1-unit-02/v2` |
+| Unit 3 · The Power of Music | p035–p048 | Đã nghiệm thu riêng · `reading-explorer-1-unit-03/v2` |
+| Unit 4 · Into Space | p049–p062 | Đã nghiệm thu riêng · `reading-explorer-1-unit-04/v2` |
+| Unit 5 · City Life | p063–p076 | Đã nghiệm thu riêng · `reading-explorer-1-unit-05/v1` |
+| Unit 6 · Backyard Discoveries | p077–p090 | Đã nghiệm thu riêng · `reading-explorer-1-unit-06/v2` |
+| Unit 7 · When Dinosaurs Ruled | p091–p104 | Đã nghiệm thu riêng · `reading-explorer-1-unit-07/v1` |
+| Unit 8 · Stories and Storytellers | p105–p116 | Đã nghiệm thu riêng · `reading-explorer-1-unit-08/v2` |
+| Unit 9 · Unusual Jobs | p117–p130 | Đã nghiệm thu riêng · `reading-explorer-1-unit-09/v2` |
+| Unit 10 · Uncovering the Past | p131–p144 | Đã nghiệm thu riêng · `reading-explorer-1-unit-10/v1` |
+| Unit 11 · Plastic Planet | p145–p158 | Đã nghiệm thu riêng · `reading-explorer-1-unit-11/v2` |
+| Unit 12 · Vanished! | p159–p172 | Đã nghiệm thu riêng · `reading-explorer-1-unit-12/v1` |
+| Bản trọn sách | p001–p176 | Đã nghiệm thu local · `reading-explorer-1/v5` |
 
-Bài nối, sắp xếp, đánh dấu trên đoạn đọc hoặc hoạt động nhóm có thể dùng bút, ghi chú và nhận xét. Chỉ thêm nút **Kiểm tra** khi đủ đáp án và tọa độ theo từng trường của bài. Danh mục local ghi các mục đang dùng phần in để tiếp tục rà từng Unit. [Nghiệm thu v4](../reports/043-reading-explorer-1.md)
+1. Rà từng trang, từ Warm Up đến Vocabulary Review. Đối chiếu hướng dẫn, câu, đáp án Teacher’s Guide, vùng bấm và audio A/B. Ghi cách làm cho từng mục.
+2. Sửa metadata và phiếu chấm của Unit. Giữ ID của trường có cùng ý nghĩa. Dùng bút, ghi chú hoặc nhận xét cho bài nối, đánh dấu trên đoạn đọc hay thảo luận khi phù hợp. Chỉ đưa nút **Kiểm tra** vào bài có đủ đáp án và vùng nhập đã xác nhận.
+3. Đóng gói và kiểm tra riêng Unit. Mở từng trang trong lớp Chrome hai vai trò, thử hai track, đáp án đúng, sai và trống, sửa sau khi chấm và mở lại bài đã lưu. Xem vị trí trường ở Vừa trang, Vừa chiều ngang và 200%. Ghi kết quả, số trường và các mục làm cùng giáo viên.
+4. Tích hợp metadata đã duyệt sau khi hoàn thành cả 12 Unit. Đối chiếu mục lục, trang tham chiếu, toàn bộ tệp và màn hình chấm của bản trọn sách.
 
-## Gắn bản v4 vào lớp local
+## Gắn bản v5 vào lớp local
 
-Gói nằm trong `.local/reading-explorer-1/lesson-content/reading-explorer-1/v4/`. Chép thư mục phiên bản vào `<Content__Root>/reading-explorer-1/v4/`. Chép phiếu chấm từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/v4.json` vào `<Content__RubricRoot>/reading-explorer-1/v4.json`. Thư mục phiếu chấm nằm ngoài web root và cây nội dung.
+Gói nằm trong `.local/reading-explorer-1/lesson-content/reading-explorer-1/v5/`. Chép thư mục phiên bản vào `<Content__Root>/reading-explorer-1/v5/`. Chép phiếu chấm từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/v5.json` vào `<Content__RubricRoot>/reading-explorer-1/v5.json`. Thư mục phiếu chấm nằm ngoài web root và cây nội dung.
 
-Trong quản trị, mở **Quản lý link → Tài liệu của lớp**, chọn **Reading Explorer 1 · Third Edition · Bản tương tác** phiên bản 4 và bấm **Gắn tài liệu**. Mục lục có lối vào đầu mỗi Unit, từng phần đọc A/B và từng phần Video. Audio bài đọc nằm ở thanh đầu trang mở đầu phần đọc. Các tệp MP4, lời thoại và danh sách từ vựng bổ trợ nằm trong thư mục nguồn.
+Trong quản trị, mở **Quản lý link → Tài liệu của lớp**, chọn **Reading Explorer 1 · Third Edition · Bản tương tác** phiên bản 5 và bấm **Gắn tài liệu**. Mỗi phiên bản và mỗi gói Unit có phần bài làm riêng. Mục lục có lối vào đầu mỗi Unit, từng phần đọc A/B và từng phần Video. Audio bài đọc nằm ở thanh đầu trang mở đầu phần đọc. Giáo viên mở MP4 từ thư mục nguồn khi dạy. [Báo cáo nghiệm thu từng Unit và bản trọn sách](../reports/044-reading-explorer-1-units.md)
 
-Có thể tái tạo gói từ `layout.json`, `images/` và `audio/` trong cùng thư mục local. Dùng một thư mục đầu ra mới để giữ phiên bản đã gắn.
+Có thể tái tạo v5 từ `layout-v5.json`, `images/` và `audio/` trong cùng thư mục local. Dùng một thư mục đầu ra mới để giữ phiên bản đã gắn.
 
 ```powershell
 $book = '.local/reading-explorer-1'
-.venv/Scripts/python.exe scripts/pack_lesson.py --source "$book/images" --layout "$book/layout.json" --audio-source "$book/audio" --keep-images --output "$book/rebuild"
-.venv/Scripts/python.exe scripts/audit_lesson_pack.py --manifest "$book/rebuild/reading-explorer-1/v4/manifest.json" --rubric "$book/private-rubrics/reading-explorer-1/v4.json"
+.venv/Scripts/python.exe scripts/pack_lesson.py --source "$book/images" --layout "$book/layout-v5.json" --audio-source "$book/audio" --keep-images --output "$book/rebuild"
+.venv/Scripts/python.exe scripts/audit_lesson_pack.py --manifest "$book/rebuild/reading-explorer-1/v5/manifest.json" --rubric "$book/private-rubrics/reading-explorer-1/v5.json"
 ```
