@@ -20,6 +20,10 @@ import {
   LocalRecorder,
   type RecordingActivity,
 } from "../recording/LocalRecorder";
+import {
+  recordingRequest,
+  type RecordingPolicy,
+} from "../recording/DriveChunkUploader";
 import type { RoomNotice } from "./roomLanguage";
 import { classroomName } from "./className";
 import {
@@ -74,6 +78,7 @@ export type View = {
   picking: boolean;
   notice: RoomNotice;
   inputs: Record<InputKind, InputChoice>;
+  recordingPolicy?: RecordingPolicy | null;
 };
 
 const idle: View = {
@@ -101,12 +106,16 @@ export class Classroom {
   readonly chat = new ChatThread(this.hub);
   readonly learning = new LearningWorkspace(this.hub);
   readonly live = new LiveStudy(this.hub);
-  readonly recording = new LocalRecorder(this.hub, () => [
-    this.mic,
-    this.view.remoteAudio?.getAudioTracks()[0] ?? null,
-    this.lessonAudio,
-    this.lessonVideoAudio,
-  ]);
+  readonly recording = new LocalRecorder(
+    this.hub,
+    () => [
+      this.mic,
+      this.view.remoteAudio?.getAudioTracks()[0] ?? null,
+      this.lessonAudio,
+      this.lessonVideoAudio,
+    ],
+    () => !this.view.constrained,
+  );
   private peer?: Peer;
   private configuring?: number;
   private pendingSignals: Signal[] = [];
@@ -173,16 +182,42 @@ export class Classroom {
 
   snapshot = () => this.view;
 
+  private policyLoad?: Promise<void>;
+  private loadRecordingPolicy() {
+    return (this.policyLoad ??= (async () => {
+      let policy: RecordingPolicy | null = null;
+      try {
+        const response = await recordingRequest(this.token, "/policy");
+        if (response.ok) policy = await response.json();
+      } catch {
+        // Recording may be disabled without interrupting the classroom.
+      }
+      if (policy) this.recording.configure(policy, this.token, this.resumeKey);
+      this.update({ recordingPolicy: policy });
+    })());
+  }
+
+  recordingHistoryToken() {
+    return this.token;
+  }
+
   resume() {
+    void this.loadRecordingPolicy();
     if (sessionStorage.getItem(this.tabKey) === "joined") void this.join(true);
   }
 
   async join(resuming = false) {
     if (this.view.phase !== "idle") return;
     const generation = this.generation;
+    const source =
+      !resuming && this.view.recordingPolicy?.autoStart
+        ? this.recording.requestSource()
+        : undefined;
+    let usedSource = false;
     this.audioActivity.enable();
     this.update({ phase: "joining", notice: "" });
     try {
+      await this.loadRecordingPolicy();
       await this.hub.start();
       for (let attempt = 0; generation === this.generation; attempt++) {
         try {
@@ -195,13 +230,24 @@ export class Classroom {
       }
       if (generation !== this.generation) return;
       sessionStorage.setItem(this.tabKey, "joined");
-      if (!resuming) void this.recording.recoverOnJoin();
       void this.startJoinInput("mic", generation, resuming);
       void this.startJoinInput("camera", generation, resuming);
+      if (source) {
+        usedSource = true;
+        await this.recording.record(source);
+      }
+      if (!resuming || this.view.recordingPolicy?.cloud)
+        void this.recording.recoverOnJoin();
     } catch (error) {
       if (generation !== this.generation) return;
       this.reset(this.joinError(error));
       await this.hub.stop();
+    } finally {
+      if (source && !usedSource)
+        void source.then((capture) => {
+          if (!("error" in capture))
+            capture.stream.getTracks().forEach((track) => track.stop());
+        });
     }
   }
 
@@ -764,7 +810,12 @@ export class Classroom {
     this.camera?.stop();
     this.mic = this.camera = null;
     this.pendingState = undefined;
-    this.view = { ...idle, phase, notice };
+    this.view = {
+      ...idle,
+      phase,
+      notice,
+      recordingPolicy: this.view.recordingPolicy,
+    };
     this.listeners.forEach((listener) => listener());
   }
 

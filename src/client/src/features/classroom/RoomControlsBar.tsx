@@ -80,7 +80,9 @@ export function RoomControlsBar({
             <ControlIcon name="share" />
           </button>
         )}
-        <RecordButton recorder={classroom.recording} text={text} />
+        {view.recordingPolicy?.legacyLocal && (
+          <RecordButton recorder={classroom.recording} text={text} />
+        )}
         <button
           className={styles.leave}
           aria-label={text.leave}

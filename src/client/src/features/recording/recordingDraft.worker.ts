@@ -44,7 +44,7 @@ async function find(
   let newest: Draft | undefined;
   for (const key of keys) {
     const match =
-      /^\d{13}-[a-f0-9-]{36} (?:(?<scope>[a-f0-9-]{36}\.(?:teacher|student)) )?(?<name>.+\.webm)$/u.exec(
+      /^\d{13}-[a-f0-9-]{36} (?:(?<scope>[a-f0-9-]{36}\.(?:teacher-drive|teacher|student)) )?(?<name>.+\.webm)$/u.exec(
         key,
       );
     if (
@@ -76,7 +76,13 @@ async function find(
           break;
         size = next;
       }
-      if (size) newest = { key, name: match.groups.name, size };
+      if (size)
+        newest = {
+          key,
+          name: match.groups.name,
+          size,
+          lastCheckpoint: journal.lastModified,
+        };
     } catch {
       // Locked by an active recording or removed by another tab.
     }

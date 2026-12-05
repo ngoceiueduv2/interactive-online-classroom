@@ -3778,6 +3778,295 @@ test("keeps Record unavailable when the classroom server uses the old recording 
   }
 });
 
+test("uploads a teacher recording directly and recovers its Drive checkpoint after reload", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  test.skip(
+    !process.env.ILW_TEST_DRIVE_MOCK,
+    "Use the loopback Drive fixture.",
+  );
+  test.setTimeout(65_000);
+  const index = "/api/v1/recordings";
+  const room = await createRoom(admin, "Drive fixture");
+  const other = await createRoom(admin, "Other Drive fixture");
+  const settings = await admin.put(
+    `${index}/admin/workspaces/${room.workspaceId}/settings`,
+    { data: { enabled: true } },
+  );
+  expect(settings.status()).toBe(204);
+  const teacher = await browser.newContext({ baseURL });
+  const student = await browser.newContext({ baseURL });
+  const operator = await browser.newContext({
+    baseURL,
+    storageState: await admin.storageState(),
+  });
+  try {
+    const token = (link: string) => ({
+      Authorization: "Bearer " + link.split("#")[1],
+    });
+    const start = (headers: Record<string, string>) =>
+      admin.post(index + "/segments/start", {
+        headers,
+        data: { segment: crypto.randomUUID(), seat: crypto.randomUUID() },
+      });
+    expect((await start(token(room.studentPath))).status()).toBe(403);
+    expect((await start(token(room.teacherPath))).status()).toBe(403);
+    await teacher.addInitScript(() => {
+      const NativeRecorder = window.MediaRecorder;
+      window.MediaRecorder = class extends NativeRecorder {
+        start() {
+          super.start(350);
+          Object.assign(window, {
+            fixturePadRecording: () =>
+              this.dispatchEvent(
+                new BlobEvent("dataavailable", {
+                  data: new Blob([new Uint8Array(8 * 1024 * 1024 + 1024)]),
+                }),
+              ),
+          });
+        }
+      };
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        if (!navigator.userActivation.isActive)
+          throw new Error("Missing teacher gesture");
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 180;
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = "#126c56";
+        context.fillRect(0, 0, 320, 180);
+        const stream = canvas.captureStream(10);
+        const track = stream.getVideoTracks()[0];
+        const settings = track.getSettings.bind(track);
+        track.getSettings = () => ({
+          ...settings(),
+          displaySurface: "monitor",
+        });
+        let ticks = 0;
+        const paint = window.setInterval(() => {
+          if (track.readyState === "ended") {
+            clearInterval(paint);
+            return;
+          }
+          context.fillRect((ticks++ % 50) + 2, 10, 5, 50);
+        }, 100);
+        return stream;
+      };
+    });
+    const from = await teacher.newPage();
+    const to = await student.newPage();
+    from.setDefaultTimeout(8000);
+    to.setDefaultTimeout(8000);
+    let downloads = 0;
+    from.on("download", () => downloads++);
+    await Promise.all([from.goto(room.teacherPath), to.goto(room.studentPath)]);
+    await Promise.all([
+      from
+        .getByRole("button", { name: "Vào phòng & tự động ghi buổi dạy" })
+        .click(),
+      to.getByRole("button", { name: "Vào phòng", exact: true }).click(),
+    ]);
+    await expect(
+      to.getByRole("button", { name: "Ghi hình", exact: true }),
+    ).toHaveCount(0);
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+    await expect
+      .poll(async () => {
+        const response = await admin.get(index + "/admin/live");
+        const live = await response.json();
+        return live.classes.some(
+          (entry: {
+            workspaceId: string;
+            teacherOnline: boolean;
+            studentOnline: boolean;
+          }) =>
+            entry.workspaceId === room.workspaceId &&
+            entry.teacherOnline &&
+            entry.studentOnline,
+        );
+      })
+      .toBe(true);
+    const dashboardPage = await operator.newPage();
+    await dashboardPage.goto("/admin");
+    const overview = dashboardPage.getByRole("region", {
+      name: "Lớp đang học ngay lúc này",
+    });
+    await expect(
+      overview.getByText("Drive fixture", { exact: true }),
+    ).toBeVisible();
+    await expect(overview.getByText(/5120 MiB.*10240 MiB/)).toBeVisible();
+    const liveRow = overview
+      .getByRole("listitem")
+      .filter({ hasText: "Drive fixture" });
+    const earlierClock = await liveRow.innerText();
+    await expect.poll(() => liveRow.innerText()).not.toBe(earlierClock);
+    const failedChunk = from.waitForResponse(
+      (response) =>
+        response.url().includes("upload_id=") &&
+        response.request().method() === "PUT" &&
+        response.status() === 503,
+      { timeout: 15_000 },
+    );
+    await from.evaluate(() =>
+      (
+        window as Window & { fixturePadRecording?: () => void }
+      ).fixturePadRecording?.(),
+    );
+    await failedChunk;
+    from.once("dialog", (dialog) => void dialog.accept());
+    await from.reload();
+    await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
+      timeout: 20_000,
+    });
+    await from.getByRole("button", { name: "Bật lại tự động ghi" }).click();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+    const seat = await from.evaluate(() =>
+      sessionStorage.getItem(
+        "ilw.seat." + sessionStorage.getItem("ilw.invite"),
+      ),
+    );
+    const extraSegment = crypto.randomUUID();
+    const teacherAccess = token(room.teacherPath);
+    const issued = await from.request.post(index + "/segments/start", {
+      headers: teacherAccess,
+      data: { segment: extraSegment, seat },
+    });
+    expect(issued.status()).toBe(200);
+    const ticket = await issued.json();
+    expect(Object.keys(ticket).sort()).toEqual([
+      "maxBytes",
+      "ready",
+      "segmentId",
+      "sessionId",
+      "uploadUri",
+    ]);
+    const mock = "http://127.0.0.1:5156";
+    const initialDeletes = (await (await admin.get(mock + "/stats")).json())
+      .deletes;
+    expect(
+      (
+        await admin.post(mock + "/oversize", {
+          data: {
+            ticket: new URL(ticket.uploadUri).searchParams.get("upload_id"),
+          },
+        })
+      ).status(),
+    ).toBe(204);
+    expect(
+      (
+        await from.request.post(`${index}/segments/${extraSegment}/complete`, {
+          headers: teacherAccess,
+          data: { bytes: 601 * 1024 * 1024, seconds: 1 },
+        })
+      ).status(),
+    ).toBe(409);
+    expect((await (await admin.get(mock + "/stats")).json()).deletes).toBe(
+      initialDeletes + 1,
+    );
+    await from.waitForTimeout(1400);
+    await from.getByRole("button", { name: "Rời phòng" }).click();
+    await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
+      timeout: 15_000,
+    });
+    console.log("Both recording parts were uploaded");
+    expect(downloads).toBe(0);
+    const history = await admin.get(index + "/history", {
+      headers: token(room.studentPath),
+    });
+    expect(history.status()).toBe(200);
+    const sessions = await history.json();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].parts).toHaveLength(2);
+    expect(sessions[0].parts[0].bytes).toBeGreaterThan(8 * 1024 * 1024);
+    expect(
+      sessions[0].parts.every(
+        (part: { status: string }) => part.status === "ready",
+      ),
+    ).toBe(true);
+    const resource = `${index}/segments/${sessions[0].parts[1].id}`;
+    const outsider = await admin.post(resource + "/play", {
+      headers: token(other.studentPath),
+      data: {},
+    });
+    // Use the student browser for the cross-workspace check, without an administrator cookie.
+    expect(
+      (
+        await student.request.post(resource + "/play", {
+          headers: token(other.studentPath),
+          data: {},
+        })
+      ).status(),
+    ).toBe(404);
+    expect(outsider.status()).toBe(204);
+    const play = await student.request.post(resource + "/play", {
+      headers: token(room.studentPath),
+      data: {},
+    });
+    expect(play.status()).toBe(204);
+    const bytes = await student.request.get(resource + "/stream", {
+      headers: { Range: "bytes=0-15" },
+      timeout: 8_000,
+    });
+    expect(bytes.status()).toBe(206);
+    expect((await bytes.body()).subarray(0, 4)).toEqual(
+      Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+    );
+    console.log("Private playback range verified");
+    await to.getByText("Các buổi học gần đây (30 ngày)").click();
+    await to.getByRole("button", { name: "Xem lại buổi học" }).click();
+    await to.getByRole("combobox", { name: "Phần bản ghi" }).selectOption("1");
+    await expect
+      .poll(() =>
+        to
+          .locator("video[src*='/stream']:visible")
+          .evaluate((video: HTMLVideoElement) => video.videoWidth),
+      )
+      .toBe(320);
+    expect(
+      (
+        await admin.delete(
+          `${index}/admin/workspaces/${room.workspaceId}/history/${sessions[0].id}`,
+        )
+      ).status(),
+    ).toBe(204);
+    expect((await student.request.get(resource + "/stream")).status()).toBe(
+      404,
+    );
+    await to.getByRole("button", { name: "Đóng bản ghi" }).click();
+    await to.getByRole("button", { name: "Rời phòng" }).click();
+    await expect
+      .poll(async () => {
+        const dashboard = await (await admin.get(index + "/admin/live")).json();
+        return dashboard.classes.some(
+          (entry: { workspaceId: string }) =>
+            entry.workspaceId === room.workspaceId,
+        );
+      })
+      .toBe(false);
+    await from.evaluate(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        throw new DOMException("Picker cancelled", "AbortError");
+      };
+    });
+    await from
+      .getByRole("button", { name: "Vào phòng & tự động ghi buổi dạy" })
+      .click();
+    await expect(
+      from.getByText("Buổi dạy chưa được ghi tự động."),
+    ).toBeVisible();
+    await expect(
+      from.getByRole("button", { name: "Bật lại tự động ghi" }),
+    ).toBeEnabled();
+    await from.getByRole("button", { name: "Rời phòng" }).click();
+  } finally {
+    await teacher.close();
+    await student.close();
+    await operator.close();
+  }
+});
+
 test("records a playable screen with microphone, system audio or classroom audio", async ({
   browser,
   baseURL,

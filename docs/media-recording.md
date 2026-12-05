@@ -1,4 +1,6 @@
-# Audio-first 1:1 communications and local video recording
+# Audio-first 1:1 communications and classroom recording
+
+Teacher cloud recording is a separately configured classroom feature. The browser keeps the same OPFS journal and sends committed blocks directly to Google Drive. Authorized playback uses private Range responses through ASP.NET Core. Local export remains available behind the legacy configuration flag. [Drive recording plan](cloud-recording-plan.md)
 
 ## Native media
 Use one RTCPeerConnection per live pair and independent mic and video transceivers. Chrome Windows/macOS only. Explicit Join, permission error UI, mute/camera controls, speaker playback. Use native WebRTC/Chrome encoding, Opus and capture constraints for echo cancellation, noise suppression, automatic gain control and mono speech. The teacher alone offers, the student answers, and queued ICE candidates apply after the remote description. Reconnect uses signaling and a new media epoch when needed. Release tracks, handlers and timers on leave.

@@ -53,10 +53,41 @@
   background: #fff0ee;
   color: #8b2632;
 }
+.result button {
+  pointer-events: auto;
+}
 .draftActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
   pointer-events: auto;
+}
+.history {
+  max-height: 14rem;
+  overflow: auto;
+  padding-inline-start: 1.25rem;
+}
+.history li {
+  margin-block: 0.5rem;
+}
+.player {
+  position: fixed;
+  z-index: 50;
+  inset: 7vh max(1rem, 14vw) auto;
+  padding: 1rem;
+  border: 1px solid #b8c6da;
+  border-radius: 0.6rem;
+  background: white;
+  color: #172942;
+  box-shadow: 0 0.5rem 2rem #17294255;
+}
+.player video {
+  display: block;
+  width: 100%;
+  max-height: 73vh;
+  background: #121820;
+}
+.player video[hidden] {
+  display: none;
 }

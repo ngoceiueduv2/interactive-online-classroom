@@ -1,5 +1,6 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
+import { DriveChunkUploader, type RecordingPolicy } from "./DriveChunkUploader";
 import {
   RecordingDownloads,
   RecordingDrafts,
@@ -36,6 +37,8 @@ type Status = {
   draft?: Draft;
   backupLink?: { url: string; name: string };
   recovering?: boolean;
+  cloud?: boolean;
+  cloudBytes?: number;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
@@ -92,6 +95,10 @@ type Run = {
   written: number;
   draining?: Promise<void>;
   error?: ErrorCode;
+  startedAt: number;
+  maxBytes?: number;
+  uploader?: DriveChunkUploader;
+  uploading?: Promise<boolean | undefined>;
 };
 
 function filePart(label: string, limit: number) {
@@ -115,10 +122,13 @@ export class LocalRecorder {
   private statusOnline = false;
   private announced?: { run: Run };
   private revision = 0;
+  private policy?: RecordingPolicy;
+  private cloudCredentials?: { token: string; seat: string };
 
   constructor(
     private readonly hub: HubConnection,
     private readonly audioInputs: () => AudioInputs,
+    private readonly canUpload: () => boolean,
   ) {
     this.canCapture = !!(
       typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
@@ -127,10 +137,25 @@ export class LocalRecorder {
       typeof MediaRecorder !== "undefined" &&
       MediaRecorder.isTypeSupported(mimeType)
     );
-    if (this.canCapture) {
-      void this.refreshDraft();
-      window.addEventListener("focus", () => void this.refreshDraft());
-    }
+    window.addEventListener("focus", () => void this.refreshDraft());
+    window.addEventListener("online", () => {
+      if (this.cloudCredentials && this.role && !this.run)
+        void this.recoverOnJoin();
+    });
+  }
+
+  configure(policy: RecordingPolicy, token: string, seat: string) {
+    this.policy = policy;
+    this.cloudCredentials =
+      policy.cloud && policy.role === "teacher" ? { token, seat } : undefined;
+    this.update({ cloud: !!this.cloudCredentials });
+    if (policy.legacyLocal && this.canCapture) void this.refreshDraft();
+  }
+
+  requestSource() {
+    return this.canCapture
+      ? captureMonitor(15, true).catch((error: unknown) => ({ error }))
+      : undefined;
   }
 
   subscribe = (listener: () => void) => {
@@ -163,7 +188,11 @@ export class LocalRecorder {
     this.update({
       peerRecording:
         independentRecording && entries.some((item) => item.role !== role),
-      available: independentRecording && this.canCapture,
+      available:
+        independentRecording &&
+        this.canCapture &&
+        (!!this.policy?.legacyLocal ||
+          (!!this.cloudCredentials && role === "teacher")),
       legacyServer: !independentRecording,
     });
     this.announce();
@@ -189,7 +218,7 @@ export class LocalRecorder {
     }
   }
 
-  async record() {
+  async record(source?: ReturnType<LocalRecorder["requestSource"]>) {
     if (
       !this.view.available ||
       !this.role ||
@@ -210,8 +239,9 @@ export class LocalRecorder {
       [...this.filenameParts, `${localDay}_${localTime}`, seat].join(" - ") +
       ".webm";
     const id = crypto.randomUUID();
-    const key = `${now.getTime()}-${id} ${this.scope} ${name}`;
-    this.update({ phase: "starting", error: undefined });
+    const cloud = this.cloudCredentials;
+    const key = `${now.getTime()}-${id} ${this.scope}${cloud ? "-drive" : ""} ${name}`;
+    this.update({ phase: "starting", error: undefined, cloudBytes: undefined });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
     let mixer: AudioMix | undefined;
@@ -224,7 +254,8 @@ export class LocalRecorder {
         () => true,
         () => false,
       );
-      const capture = await captureMonitor(15, true);
+      const capture = await (source ?? captureMonitor(15, true));
+      if ("error" in capture) throw capture.error;
       const { video } = capture;
       stream = capture.stream;
       if (revision !== this.revision) return;
@@ -264,6 +295,13 @@ export class LocalRecorder {
         waitingBytes: 0,
         writingBytes: 0,
         written: 0,
+        startedAt: Date.now(),
+        maxBytes: cloud ? this.policy?.maxBytes : undefined,
+        uploader:
+          cloud &&
+          new DriveChunkUploader(cloud.token, cloud.seat, id, key, (bytes) =>
+            this.update({ cloudBytes: bytes }),
+          ),
       };
       mixer.update(this.recordingInputs(run));
       video.onended = () => {
@@ -282,6 +320,7 @@ export class LocalRecorder {
       window.addEventListener("beforeunload", this.confirmLeaving);
       this.update({ phase: "recording" });
       this.announce();
+      this.upload(run);
     } catch (error) {
       if (revision !== this.revision) return;
       if (
@@ -358,6 +397,14 @@ export class LocalRecorder {
   private write(run: Run, data: Blob) {
     if (!data.size || run.error) return;
     if (
+      run.maxBytes &&
+      run.written + run.waitingBytes + run.writingBytes + data.size >
+        run.maxBytes
+    ) {
+      this.stop();
+      return;
+    }
+    if (
       run.waitingBytes + run.writingBytes + data.size > maxQueuedBytes ||
       run.waiting.length >= maxWaitingChunks
     ) {
@@ -376,6 +423,7 @@ export class LocalRecorder {
         run.writingBytes = data.size;
         await run.draftWriter.send({ kind: "append", data });
         run.written += data.size;
+        this.upload(run);
       }
     } catch {
       this.fail(run, "write");
@@ -392,6 +440,17 @@ export class LocalRecorder {
     this.stop();
   }
 
+  private upload(run: Run) {
+    if (!run.uploader || run.uploading || this.view.phase !== "recording")
+      return;
+    run.uploading = run.uploader
+      .sync(run.written, false, 0, this.canUpload)
+      .catch(() => undefined)
+      .finally(() => {
+        run.uploading = undefined;
+      });
+  }
+
   private async finish(run: Run) {
     if (this.run !== run) return;
     this.stop();
@@ -405,9 +464,30 @@ export class LocalRecorder {
       run.draftWriter.dispose();
     }
     try {
-      if (run.error || !run.written) {
+      if (run.uploader) {
+        const transfer = run.uploader;
+        const uploaded = await navigator.locks.request(
+          "ilw-drive:" + run.draftKey,
+          async () => {
+            await run.uploading;
+            if (
+              !run.written ||
+              !(await transfer.sync(run.written, true, this.duration(run)))
+            )
+              return false;
+            await removeDraft(run.draftKey);
+            return true;
+          },
+        );
+        if (uploaded) {
+          this.update({ phase: "requested" });
+        } else {
+          this.update({ phase: "failed", error: run.error ?? "download" });
+        }
+      } else if (run.error || !run.written) {
         this.update({ phase: "failed", error: run.error ?? "encoding" });
       } else {
+        // Legacy local export is enabled only by the server recording policy.
         const draft = { key: run.draftKey, name: run.name, size: run.written };
         await this.downloads.request(draft, false);
         this.update({ phase: "requested", draft, backupLink: undefined });
@@ -421,8 +501,20 @@ export class LocalRecorder {
     }
   }
 
+  private duration(run: Run) {
+    return Math.max(
+      0,
+      Math.min(14_400, Math.round((Date.now() - run.startedAt) / 1000)),
+    );
+  }
+
   private async refreshDraft() {
-    if (this.run || this.view.recovering || this.view.phase === "starting")
+    if (
+      !this.policy?.legacyLocal ||
+      this.run ||
+      this.view.recovering ||
+      this.view.phase === "starting"
+    )
       return;
     const scope = this.scope;
     try {
@@ -457,6 +549,11 @@ export class LocalRecorder {
       this.view.recovering
     )
       return;
+    if (this.cloudCredentials) {
+      await this.recoverCloud();
+      return;
+    }
+    if (!this.policy?.legacyLocal) return;
     const scope = this.scope;
     this.update({ phase: "idle", error: undefined, recovering: true });
     try {
@@ -477,6 +574,44 @@ export class LocalRecorder {
     } finally {
       this.update({ recovering: false });
       await this.refreshDraft();
+    }
+  }
+
+  private async recoverCloud() {
+    const cloud = this.cloudCredentials;
+    if (!cloud || !this.scope) return;
+    const scope = this.scope + "-drive";
+    this.update({ recovering: true });
+    try {
+      for (let count = 0; count < 8; count++) {
+        const draft = await this.drafts.send({ kind: "find", scope });
+        if (!draft || !this.role) return;
+        const segment = draft.key.slice(14, 50);
+        const elapsed =
+          ((draft.lastCheckpoint ?? 0) - Number(draft.key.slice(0, 13))) / 1000;
+        const seconds = Math.max(0, Math.min(14_400, Math.round(elapsed)));
+        const uploaded = await navigator.locks.request(
+          "ilw-drive:" + draft.key,
+          async () => {
+            const transfer = new DriveChunkUploader(
+              cloud.token,
+              cloud.seat,
+              segment,
+              draft.key,
+              () => undefined,
+            );
+            const recovered = await transfer.sync(draft.size, true, seconds);
+            if (recovered) await removeDraft(draft.key);
+            return recovered;
+          },
+        );
+        if (!uploaded) throw new Error("Pending recording unavailable");
+        this.update({ phase: "recovered" });
+      }
+    } catch {
+      this.update({ phase: "failed", error: "download" });
+    } finally {
+      this.update({ recovering: false });
     }
   }
 

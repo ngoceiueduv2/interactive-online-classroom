@@ -19,7 +19,8 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.link_enabled, w.tutor_mode, d.state_revision, m.anchor_document, e.response_version, s.exercise_id, c.due_at, t.tried_at
+            SELECT w.link_enabled, w.tutor_mode, d.state_revision, m.anchor_document, e.response_version, s.exercise_id, c.due_at, t.tried_at,
+                   w.cloud_recording_enabled, rc.expires_at, rs.status
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
@@ -31,6 +32,8 @@ internal sealed class ClassroomStore(IConfiguration configuration)
             LEFT JOIN study_exercise_aids s ON s.document_id = d.document_id
             LEFT JOIN study_review_cards c ON c.document_id = d.document_id
             LEFT JOIN study_transfer_events t ON t.document_id = d.document_id
+            LEFT JOIN class_recording_sessions rc ON rc.workspace_id = w.workspace_id
+            LEFT JOIN class_recording_segments rs ON rs.session_id = rc.session_id
             WHERE 1 = 0
             """;
         await command.ExecuteScalarAsync(cancellationToken);

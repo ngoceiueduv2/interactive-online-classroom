@@ -27,6 +27,7 @@ import styles from "../../classroom.module.css";
 import { RoomControlsBar } from "./RoomControlsBar";
 import { Media, ParticipantTiles, StageMedia } from "./RoomMedia";
 import { RoomBookSelect, documentKey } from "./RoomBookSelect";
+import { RecordingHistory } from "../recording/RecordingHistory";
 
 const LearningDocument = lazy(() => import("../document/LearningDocument"));
 
@@ -380,6 +381,9 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
           status={status}
           languagePicker={languagePicker}
         />
+        {view.recordingPolicy?.configured && (
+          <RecordingHistory token={classroom.recordingHistoryToken()} />
+        )}
         <ChatPanel
           thread={classroom.chat}
           role={room.role}

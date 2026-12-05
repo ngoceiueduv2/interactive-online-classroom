@@ -1,4 +1,9 @@
-export type Draft = { key: string; name: string; size: number };
+export type Draft = {
+  key: string;
+  name: string;
+  size: number;
+  lastCheckpoint?: number;
+};
 
 export type DraftAction =
   | { kind: "open"; key: string }

@@ -61,8 +61,54 @@ export function PeerRecording({
 }
 
 export function RecordingResult({ recorder, text }: Props) {
-  const { phase, error, draft, recovering, backupLink } =
-    useRecording(recorder);
+  const {
+    phase,
+    error,
+    draft,
+    recovering,
+    backupLink,
+    cloud,
+    available,
+    cloudBytes,
+  } = useRecording(recorder);
+  if (cloud) {
+    const active = phase === "recording";
+    const message = recovering
+      ? "Đang khôi phục bản ghi…"
+      : phase === "starting"
+        ? text.recording.allowScreen
+        : phase === "saving"
+          ? "Đang đồng bộ bản ghi lên Drive…"
+          : active
+            ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
+            : phase === "requested" || phase === "recovered"
+              ? "Đã lưu bản ghi lên Drive."
+              : error
+                ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
+                : available
+                  ? "Buổi dạy chưa được ghi tự động."
+                  : undefined;
+    if (!message) return null;
+    return (
+      <div className={styles.result}>
+        <span role="status">{message}</span>{" "}
+        {!active &&
+          available &&
+          !recovering &&
+          phase !== "starting" &&
+          phase !== "saving" && (
+            <button type="button" onClick={() => void recorder.record()}>
+              Bật lại tự động ghi
+            </button>
+          )}
+        {error && available && !recovering && (
+          <button type="button" onClick={() => void recorder.recoverOnJoin()}>
+            Thử tải bản ghi dở
+          </button>
+        )}
+      </div>
+    );
+  }
   const words = text.recording;
   const message = error
     ? words.errors[error]

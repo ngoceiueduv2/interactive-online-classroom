@@ -42,7 +42,7 @@ src/
       features/classroom/     # room entry and coordination
       features/document/      # reader, overlays, practice and collaboration
       features/media/         # WebRTC, capture and input selection
-      features/recording/     # local recording
+      features/recording/     # local recording journal, Drive upload and replay UI
     tests/e2e/                  # Playwright two-context tests
 contracts/                    # canonical JSON schemas and synthetic examples
 deploy/                       # IIS packaging and versioned MariaDB migrations

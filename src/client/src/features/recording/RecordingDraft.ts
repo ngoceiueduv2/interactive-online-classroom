@@ -22,6 +22,17 @@ export async function removeDraft(key: string) {
   }
 }
 
+export async function readRecordingBytes(
+  key: string,
+  start: number,
+  end: number,
+) {
+  const directory = await folder();
+  const file = await (await directory.getFileHandle(key)).getFile();
+  if (file.size < end) throw new Error("Recording checkpoint unavailable");
+  return file.slice(start, end, "video/webm");
+}
+
 export class RecordingDownloads {
   private readonly urls = new Map<string, string>();
 

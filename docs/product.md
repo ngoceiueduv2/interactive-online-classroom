@@ -6,7 +6,7 @@ Baseline: 2026-11-30. First usable release updated 2026-12-01. The project is a 
 
 First usable release (G1): the admin signs in at `/admin`, adds teacher and student profiles, and creates and reviews 1–1 classroom mappings with separate links. Teachers and students enter by link, use their microphones, chat with persistent history, and take turns sharing an entire screen chosen in Chrome. The room works without a lesson or book. G2 and later introduce the versioned PDF and learning workflows below.
 
-A prepared, versioned lesson opens in the stable classroom. The student opens their link and joins the teacher. Students type or select answers and write solutions. The teacher sees live changes, gives separate feedback and annotations, and can focus a page or question. Either participant can explicitly record a chosen entire screen and mixed audio locally. The other seat sees recording status.
+A prepared, versioned lesson opens in the stable classroom. The student opens their link and joins the teacher. Students type or select answers and write solutions. The teacher sees live changes, gives separate feedback and annotations, and can focus a page or question. A classroom enabled for Google Drive lets the teacher capture a chosen entire screen and mixed audio. Both seats see the recording status and can access the classroom’s recent recordings.
 
 The usability pass in ILW-023–028 brings device setup into Join, restores an active tab after reload, and keeps local recording active across brief reconnects. A classroom can revisit named documents with separate saved work and restore its latest page. The teacher can start a shared listening exercise and assess saved answers in the classroom. Chat recovers queued messages, and admin can copy links and group monthly hours directly.
 
@@ -34,9 +34,10 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-18 | Prepared lesson audio can play locally in sync for both seats. A teacher can check saved answers against the pinned rubric and review manually graded items in the classroom. | G4 |
 | FR-19 | Prepared, versioned lesson video plays on demand next to the interactive page. Authored study hints are available to the student during solo study, with server-side checks for teacher presence and reconnect reservation. | Post-MVP |
 | FR-20 | Solo-study Tutor provides authored reading guidance, revision-bound answers, review cards and evidence-based progress. An authorized teacher can read classroom progress. Optional AI uses approved configurations and keeps browser-entered credentials on the device. | Post-MVP |
+| FR-21 | An enabled workspace can record from the teacher’s browser to private Drive storage while a lesson continues. Participants can replay a workspace recording for up to 30 days. Admin can revoke playback and inspect live presence and storage status. | Post-MVP |
 
 ## Non-goals
-No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics, AI grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
+No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, public recording sharing, arbitrary video uploads, AI attention detection, advanced analytics, AI grading, payments, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.
 
 ## First release acceptance
 

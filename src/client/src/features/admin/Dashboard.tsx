@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
+import { LiveRecordingOverview } from "./RecordingOperations";
 import { sendAdminRequest } from "./adminRequest";
 import type { LessonReference } from "../document/contracts";
 import {
@@ -361,6 +362,7 @@ export function Dashboard({
             </button>
           )}
         </header>
+        {section === "classes" && <LiveRecordingOverview />}
         {(notice || sessionNotice) && (
           <p className={styles.notice} role="status">
             {sessionNotice || notice}

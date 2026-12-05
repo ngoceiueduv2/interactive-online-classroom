@@ -84,6 +84,7 @@ jobs:
           Provisioning__RequestsPerMinute: "50"
           ILW_FORCE_RELAY: "1"
           ILW_SHAPE_RELAY: "1"
+          Recording__LegacyLocalFileSaveEnabled: "true"
           Tutor__Gemini__AdultOnlyDeployment: "true"
           Tutor__Gemini__Mode: browser
           Tutor__Gemini__Models__0: gemini-3.1-flash-lite
@@ -108,6 +109,34 @@ jobs:
             '
             exit 1
           }
+      - name: Test cloud recording against a loopback Drive fixture
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__LearningDb: Server=127.0.0.1;Database=ilw_ci;User ID=root;SslMode=None;Connection Timeout=4
+          Database__Initialize: "true"
+          Seed__Enabled: "true"
+          Seed__AdminUsername: admin-drive-ci
+          Recording__Mode: google_drive
+          Recording__PublicOrigin: http://localhost:5155
+          Recording__GoogleDrive__ClientId: fixture-client
+          Recording__GoogleDrive__ClientSecret: fixture-secret
+          Recording__GoogleDrive__RefreshToken: fixture-refresh
+          Recording__GoogleDrive__RootFolderId: fixture-root
+          Recording__GoogleDrive__TestEndpoint: http://127.0.0.1:5156
+          ILW_TEST_DRIVE_MOCK: "1"
+          ILW_TEST_URL: http://localhost:5155
+          Logging__LogLevel__Microsoft: Warning
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          export Seed__AdminPassword="$secret" ILW_TEST_ADMIN_USERNAME="$Seed__AdminUsername" ILW_TEST_ADMIN_PASSWORD="$secret"
+          python3 tests/mock_recording_drive.py > "$RUNNER_TEMP/drive-fixture.log" 2>&1 &
+          drive_pid=$!
+          dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls "$ILW_TEST_URL" > "$RUNNER_TEMP/ilw-drive.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" "$drive_pid"' EXIT
+          curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 "$ILW_TEST_URL/health/ready"
+          npm --prefix src/client test -- --grep "Drive checkpoint" || { cat "$RUNNER_TEMP/ilw-drive.log" "$RUNNER_TEMP/drive-fixture.log"; exit 1; }
       - name: Stop isolated TURN
         if: always()
         run: |

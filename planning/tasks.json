@@ -1009,6 +1009,133 @@
       "evidence": ["reports/048-tutor-implementation.md"]
     },
     {
+      "id": "ILW-051",
+      "title": "Configure a private Google Drive broker and retain legacy export",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-045",
+        "ILW-050"
+      ],
+      "requirements": [
+        "FR-21"
+      ],
+      "outputs": [
+        "deploy/migrations/010_cloud_recordings.sql",
+        "scripts/setup_google_drive_oauth.py"
+      ],
+      "acceptance": [
+        "Teacher-only upload ticket, server OAuth, size verification and preserved legacy export."
+      ],
+      "verification": [
+        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+      ],
+      "evidence": [
+        "reports/049-google-drive-recording.md"
+      ]
+    },
+    {
+      "id": "ILW-052",
+      "title": "Record from the teacher’s join gesture and upload committed blocks",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-051"
+      ],
+      "requirements": [
+        "FR-21"
+      ],
+      "outputs": [
+        "src/client/src/features/recording"
+      ],
+      "acceptance": [
+        "Record without a local export, keep the class usable on denial, and continue from acknowledged offsets."
+      ],
+      "verification": [
+        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+      ],
+      "evidence": [
+        "reports/049-google-drive-recording.md"
+      ]
+    },
+    {
+      "id": "ILW-053",
+      "title": "Resume OPFS drafts and group independent recording parts",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-052"
+      ],
+      "requirements": [
+        "FR-21"
+      ],
+      "outputs": [
+        "src/client/src/features/recording/RecordingHistory.tsx"
+      ],
+      "acceptance": [
+        "Recover the committed prefix after reload and group parts admitted within ten minutes."
+      ],
+      "verification": [
+        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+      ],
+      "evidence": [
+        "reports/049-google-drive-recording.md"
+      ]
+    },
+    {
+      "id": "ILW-054",
+      "title": "Offer private recording history and enforce 30-day retention",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-053"
+      ],
+      "requirements": [
+        "FR-21"
+      ],
+      "outputs": [
+        "src/server/ILW.Api/RecordingEndpoints.cs"
+      ],
+      "acceptance": [
+        "Authorized Range playback, workspace isolation, early revocation and expiry cleanup."
+      ],
+      "verification": [
+        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+      ],
+      "evidence": [
+        "reports/049-google-drive-recording.md"
+      ]
+    },
+    {
+      "id": "ILW-055",
+      "title": "Show live classes and Drive quota in the admin dashboard",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": [
+        "ILW-054"
+      ],
+      "requirements": [
+        "FR-21"
+      ],
+      "outputs": [
+        "src/client/src/features/admin/RecordingOperations.tsx"
+      ],
+      "acceptance": [
+        "Report live seat presence, elapsed time, observed uploaded bytes and account quota."
+      ],
+      "verification": [
+        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+      ],
+      "evidence": [
+        "reports/049-google-drive-recording.md"
+      ]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

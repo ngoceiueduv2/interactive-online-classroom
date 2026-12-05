@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { LessonReference } from "../document/contracts";
 import { WorkspaceTutorSettings } from "./WorkspaceTutorSettings";
+import { WorkspaceRecordingSettings } from "./RecordingOperations";
 import {
   LoadError,
   Status,
@@ -171,6 +172,10 @@ export function AdminDialogs({
           />
           <WorkspaceTutorSettings
             key={links.workspaceId}
+            workspace={links.workspaceId}
+          />
+          <WorkspaceRecordingSettings
+            key={"recording-" + links.workspaceId}
             workspace={links.workspaceId}
           />
           <section aria-label="Tài liệu của lớp">

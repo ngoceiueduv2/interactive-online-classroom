@@ -22,6 +22,10 @@ Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại
 
 ## Triển khai
 
+Ghi lên Drive cần OAuth Desktop và một thư mục riêng của tài khoản lưu trữ. Dùng `python scripts/setup_google_drive_oauth.py <desktop-client.json> <private-output.json>` trên máy có trình duyệt. Công cụ chỉ xin quyền `drive.file`. Đặt các khóa `Recording__GoogleDrive__ClientId`, `Recording__GoogleDrive__ClientSecret`, `Recording__GoogleDrive__RefreshToken` và `Recording__GoogleDrive__RootFolderId` vào cấu hình bí mật trên máy chủ. Đặt `Recording__PublicOrigin` đúng origin HTTPS và giữ khóa Data Protection qua các lần khởi động lại. Cấu hình Drive được đưa vào máy chủ qua môi trường hoặc cấu hình riêng của ASP.NET Core. Mẫu JSON mô tả các trường cần đặt.
+
+Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Kế hoạch ghi hình](../../docs/cloud-recording-plan.md)
+
 Sao lưu DB trước nếu đã có dữ liệu. Sau khi duyệt thay đổi schema, chạy migration và tạo admin. Nhập mật khẩu admin riêng khi được hỏi. Chạy lại bước tạo admin sẽ giữ mật khẩu đã có.
 
 ```powershell

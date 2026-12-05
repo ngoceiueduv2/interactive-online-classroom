@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "../chat/ChatThread";
+import { RecordingHistory } from "../recording/RecordingHistory";
 import styles from "./admin.module.css";
 
 type Workspace = {
@@ -114,6 +115,9 @@ export function WorkspaceHistory({
         <p className={styles.caption}>
           {workspace.teacherName} · {workspace.studentName}
         </p>
+        {tab === "history" && (
+          <RecordingHistory workspace={workspace.workspaceId} />
+        )}
         <div className={styles.pagination}>
           <button
             type="button"

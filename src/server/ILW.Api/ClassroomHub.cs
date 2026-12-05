@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
 internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog,
-    LessonRubrics rubrics, TutorContent tutor, TutorProvider provider, IConfiguration configuration) : Hub
+    LessonRubrics rubrics, TutorContent tutor, TutorProvider provider, IConfiguration configuration,
+    RecordingPolicy recordingPolicy, RecordingLibrary recordings) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -24,7 +25,18 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
 
     public Task RestartMedia(long epoch) => rooms.RestartMediaAsync(Context.ConnectionId, epoch, Context.ConnectionAborted);
 
-    public Task StartRecording(Guid id) => rooms.StartRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);
+    public async Task StartRecording(Guid id)
+    {
+        var cancellation = Context.ConnectionAborted;
+        if (!recordingPolicy.LegacyLocal)
+        {
+            var member = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation);
+            if (!recordingPolicy.Enabled || member.Role != "teacher" ||
+                !await recordings.AllowedAsync(Guid.Parse(member.WorkspaceId), cancellation))
+                throw new HubException("Recording is disabled for this seat.");
+        }
+        await rooms.StartRecordingAsync(Context.ConnectionId, id, cancellation);
+    }
 
     public Task EndRecording(Guid id) => rooms.EndRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);
 

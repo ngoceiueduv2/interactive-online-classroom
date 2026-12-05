@@ -28,6 +28,14 @@ builder.Services.AddSingleton<LessonCatalog>();
 builder.Services.AddSingleton<LessonRubrics>();
 builder.Services.AddSingleton<TutorContent>();
 builder.Services.AddHttpClient<TutorProvider>();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<RecordingPolicy>();
+builder.Services.AddHttpClient("RecordingDrive", client => client.Timeout = TimeSpan.FromSeconds(15))
+    .RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<IRecordingCloudStore, GoogleDriveRecordingStore>();
+builder.Services.AddSingleton<RecordingLibrary>();
+builder.Services.AddHostedService<RecordingMaintenance>();
 builder.Services.AddSingleton<LearningStore>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.AddSingleton<AccountStore>();
@@ -108,6 +116,7 @@ app.MapGet("/health/ready", async (ClassroomStore store, CancellationToken cance
 
 app.MapAdmin();
 app.MapLearning();
+app.MapRecordings();
 app.MapLessonContent();
 app.MapGet("/", () => Results.Redirect("/admin"));
 app.MapHub<ClassroomHub>("/hubs/classroom", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);

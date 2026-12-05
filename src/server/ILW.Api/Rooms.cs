@@ -22,6 +22,9 @@ internal sealed record StudySignal(string PageId, string Kind, System.Text.Json.
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State,
     LessonReference? Document, IReadOnlyList<LessonReference> Documents, string? Label);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
+internal sealed record ActiveClassroom(string WorkspaceId, string? Label, string Teacher, string Student,
+    DateTimeOffset StartedAt, int PairedSeconds, bool TeacherOnline, bool StudentOnline,
+    LessonReference? Book, string? Page, bool TeacherRecording);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
 {
@@ -74,6 +77,10 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             }
             var seat = new Seat(participant, member.Role, resumeKey, connection);
             room.Seats[member.Role] = seat;
+            room.Label = member.Label;
+            room.Teacher = member.TeacherName;
+            room.Student = member.StudentName;
+            if (room.BothOnline) room.PairedSince ??= DateTimeOffset.UtcNow;
             if (member.Role == "teacher") room.InterruptTutor();
             if (member.Role == "teacher" && !resumed) room.Listening = null;
             if (!resumed || retainedEpoch != room.MediaEpoch) room.ResetMedia();
@@ -94,6 +101,11 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var (room, seat) = active;
             var observedAt = DateTimeOffset.UtcNow;
             var brokePair = room.BothOnline;
+            if (brokePair && room.PairedSince is { } paired)
+            {
+                room.PairedDuration += observedAt - paired;
+                room.PairedSince = null;
+            }
             if (brokePair) room.PairBrokenExplicitly = !keepSeat;
             seat.Connection = null;
             seat.ExpiresAt = keepSeat ? observedAt.Add(ReconnectGrace) : DateTimeOffset.MinValue;
@@ -210,6 +222,35 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             if (!room.Recordings.TryGetValue(seat.Role, out var recording) || recording.Id != id) return;
             room.Recordings.Remove(seat.Role);
             await PublishAsync(room);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<bool> RecorderPresentAsync(string workspace, string resumeKey, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            return rooms.TryGetValue(workspace, out var active) &&
+                active.Seats.TryGetValue("teacher", out var teacher) &&
+                teacher.Connection is not null && teacher.ResumeKey == resumeKey;
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<IReadOnlyList<ActiveClassroom>> ActiveAsync(CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            return rooms.Values.Where(room => room.Online("teacher") || room.Online("student"))
+                .Select(room => new ActiveClassroom(room.WorkspaceId, room.Label, room.Teacher, room.Student, room.StartedAt,
+                    (int)(room.PairedDuration + (room.PairedSince is { } since ? now - since : TimeSpan.Zero)).TotalSeconds,
+                    room.Online("teacher"), room.Online("student"),
+                    room.Documents.FirstOrDefault(book => book.DocumentId == room.Focus?.DocumentId) ?? room.Document,
+                    room.Focus?.PageId ?? room.StudentPlace?.PageId, room.Recordings.ContainsKey("teacher")))
+                .ToArray();
         }
         finally { gate.Release(); }
     }
@@ -409,6 +450,12 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public string WorkspaceId { get; } = workspaceId;
+        public string? Label { get; set; }
+        public string Teacher { get; set; } = "";
+        public string Student { get; set; } = "";
+        public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
+        public DateTimeOffset? PairedSince { get; set; }
+        public TimeSpan PairedDuration { get; set; }
         public string Id { get; } = Guid.NewGuid().ToString();
         public long? LessonId { get; set; }
         public LessonReference? Document { get; set; }
@@ -436,7 +483,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), TeacherReserved, Share?.Role,
             Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode);
 
-        private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
+        public bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
 
         public bool TeacherReserved => Seats.TryGetValue("teacher", out var teacher) &&
             (teacher.Connection is not null || teacher.ExpiresAt > DateTimeOffset.UtcNow);
