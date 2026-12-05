@@ -8,6 +8,7 @@
 | Dùng Reading Explorer 1 | [Tiến độ 12 Unit và cách gắn v6](reading-explorer-1-plan.md) |
 | Soạn và đóng gói sách khác | [Quy tắc biên soạn](book-authoring-rules.md), [đóng gói và kiểm tra](book-package-workflow.md), [schema và ví dụ](../contracts/README.md) |
 | Xem phạm vi sản phẩm và giao diện lớp học | [Phạm vi và nghiệm thu](product.md), [luồng sử dụng](learning-ux.md) |
+| Thiết kế Tutor tự học tiếng Anh | [Kịch bản, prompt và nghiệm thu](english-tutor-design.md) |
 | Tra kiến trúc và quyết định kỹ thuật | [Kiến trúc](architecture.md), [các quyết định](decisions.md) |
 | Sửa trình đọc, đồng bộ hoặc lưu bài | [Tài liệu và trang](document-contract.md), [dữ liệu và lưu bài](state-and-data.md), [giao thức realtime](realtime-protocol.md) |
 | Sửa mic, camera, chia sẻ hoặc ghi hình | [Media và ghi hình](media-recording.md) |
