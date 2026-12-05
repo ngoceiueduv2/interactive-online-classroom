@@ -99,6 +99,8 @@ type Run = {
   maxBytes?: number;
   uploader?: DriveChunkUploader;
   uploading?: Promise<boolean | undefined>;
+  retryAt?: number;
+  retries?: number;
 };
 
 function filePart(label: string, limit: number) {
@@ -139,6 +141,7 @@ export class LocalRecorder {
     );
     window.addEventListener("focus", () => void this.refreshDraft());
     window.addEventListener("online", () => {
+      if (this.run?.uploader) this.upload(this.run, true);
       if (this.cloudCredentials && this.role && !this.run)
         void this.recoverOnJoin();
     });
@@ -440,12 +443,26 @@ export class LocalRecorder {
     this.stop();
   }
 
-  private upload(run: Run) {
-    if (!run.uploader || run.uploading || this.view.phase !== "recording")
+  private upload(run: Run, onlineEvent = false) {
+    if (
+      !run.uploader ||
+      run.uploading ||
+      this.view.phase !== "recording" ||
+      (!onlineEvent && (!navigator.onLine || (run.retryAt ?? 0) > Date.now()))
+    )
       return;
     run.uploading = run.uploader
       .sync(run.written, false, 0, this.canUpload)
-      .catch(() => undefined)
+      .then((value) => {
+        run.retries = 0;
+        run.retryAt = undefined;
+        return value;
+      })
+      .catch(() => {
+        run.retries = Math.min(5, (run.retries ?? 0) + 1);
+        run.retryAt = Date.now() + 1500 * 2 ** run.retries;
+        return undefined;
+      })
       .finally(() => {
         run.uploading = undefined;
       });
@@ -497,7 +514,14 @@ export class LocalRecorder {
     } finally {
       window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
-      await this.refreshDraft();
+      if (run.uploader && this.view.phase === "failed") {
+        const draft = await this.drafts
+          .send({ kind: "find", scope: this.scope + "-drive" })
+          .catch(() => undefined);
+        if (draft) this.update({ draft });
+      } else {
+        await this.refreshDraft();
+      }
     }
   }
 
@@ -586,6 +610,7 @@ export class LocalRecorder {
       for (let count = 0; count < 8; count++) {
         const draft = await this.drafts.send({ kind: "find", scope });
         if (!draft || !this.role) return;
+        this.update({ draft });
         const segment = draft.key.slice(14, 50);
         const elapsed =
           ((draft.lastCheckpoint ?? 0) - Number(draft.key.slice(0, 13))) / 1000;
@@ -606,7 +631,7 @@ export class LocalRecorder {
           },
         );
         if (!uploaded) throw new Error("Pending recording unavailable");
-        this.update({ phase: "recovered" });
+        this.update({ phase: "recovered", draft: undefined });
       }
     } catch {
       this.update({ phase: "failed", error: "download" });
@@ -627,7 +652,11 @@ export class LocalRecorder {
     if (!draft || recovering || this.run || phase === "starting") return;
     this.update({ recovering: true, error: undefined });
     try {
-      await this.downloads.discard(draft);
+      if (this.cloudCredentials && this.view.cloud)
+        await navigator.locks.request("ilw-drive:" + draft.key, () =>
+          removeDraft(draft.key),
+        );
+      else await this.downloads.discard(draft);
       this.update({ phase: "idle", draft: undefined, backupLink: undefined });
     } catch {
       this.update({ phase: "failed", error: "write" });

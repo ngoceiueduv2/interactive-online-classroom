@@ -94,7 +94,8 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         var parts = 0;
         using (var existing = Query(connection, transaction, """
             SELECT r.session_id, r.started_at, r.expires_at,
-                   (SELECT COUNT(*) FROM class_recording_segments s WHERE s.session_id = r.session_id)
+                   (SELECT COUNT(*) FROM class_recording_segments s WHERE s.session_id = r.session_id),
+                   (SELECT COALESCE(SUM(s.byte_count), 0) FROM class_recording_segments s WHERE s.session_id = r.session_id AND s.status = 'ready')
             FROM class_recording_sessions r
             WHERE r.workspace_id = @workspace AND r.revoked_at IS NULL AND r.expires_at > @now
               AND r.last_activity_at >= @since
@@ -108,6 +109,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
                 started = reader.GetDateTime(1);
                 expiry = reader.GetDateTime(2);
                 parts = reader.GetInt32(3);
+                if (reader.GetInt64(4) >= policy.MaxSessionBytes) return null;
             }
         }
         if (parts >= policy.MaxParts) return null;
@@ -149,6 +151,25 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         }
         if (actual.Bytes <= 0 || actual.Bytes != bytes) return false;
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
+        using (var locked = Query(connection, transaction, """
+            SELECT session_id FROM class_recording_sessions
+            WHERE session_id = @id AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6) FOR UPDATE
+            """, ("@id", stored.Session.ToString("D"))))
+            if (await locked.ExecuteScalarAsync(cancellation) is null) return false;
+        using (var total = Query(connection, transaction, """
+            SELECT COALESCE(SUM(byte_count), 0) FROM class_recording_segments
+            WHERE session_id = @id AND status = 'ready' AND segment_id <> @segment
+            """, ("@id", stored.Session.ToString("D")), ("@segment", segment.ToString("D"))))
+        {
+            if (Convert.ToInt64(await total.ExecuteScalarAsync(cancellation)) + bytes > policy.MaxSessionBytes)
+            {
+                await transaction.RollbackAsync(cancellation);
+                if (!await SetPurgePendingAsync(connection, segment, true, cancellation)) return false;
+                await cloud.DeleteAsync(file, cancellation);
+                await SetPurgedAsync(connection, segment, cancellation);
+                return false;
+            }
+        }
         using var update = Query(connection, transaction, """
             UPDATE class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
             SET s.status = 'ready', s.byte_count = @bytes, s.duration_seconds = @seconds,
@@ -250,7 +271,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             SELECT s.segment_id, s.drive_file_id FROM class_recording_segments s
               JOIN class_recording_sessions r ON r.session_id = s.session_id
             WHERE s.status <> 'purged' AND (r.revoked_at IS NOT NULL OR r.expires_at <= UTC_TIMESTAMP(6)
-              OR s.status = 'purge_pending' OR (s.status = 'uploading' AND s.touched_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR))
+              OR s.status = 'purge_pending' OR (s.status = 'uploading' AND s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR))
             ORDER BY s.touched_at LIMIT 30
             """);
         var expired = new List<(Guid Id, string? File)>();
@@ -276,7 +297,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             SET s.status = 'purge_pending', s.upload_ticket = NULL
             WHERE s.segment_id = @id AND s.status <> 'purged' AND (
                 s.status = 'purge_pending' OR r.revoked_at IS NOT NULL OR r.expires_at <= UTC_TIMESTAMP(6)
-                OR (s.status = 'uploading' AND (@invalid OR s.touched_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR)))
+                OR (s.status = 'uploading' AND (@invalid OR s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR)))
             """, ("@id", id.ToString("D")), ("@invalid", invalid));
         return await command.ExecuteNonQueryAsync(cancellation) > 0;
     }

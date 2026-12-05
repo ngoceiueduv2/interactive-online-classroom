@@ -7,6 +7,7 @@ internal sealed class RecordingPolicy(IConfiguration configuration)
     public int RetentionDays => Math.Clamp(configuration.GetValue("Recording:RetentionDays", 30), 1, 30);
     public int MaxParts => Math.Clamp(configuration.GetValue("Recording:MaxSessionSegments", 8), 1, 8);
     public long MaxBytes => Math.Clamp(configuration.GetValue("Recording:MaxSegmentMegabytes", 600), 8, 600) * 1_048_576L;
+    public long MaxSessionBytes => Math.Clamp(configuration.GetValue("Recording:MaxSessionMegabytes", 800), 8, 800) * 1_048_576L;
     public string? ClientId => configuration["Recording:GoogleDrive:ClientId"];
     public string? ClientSecret => configuration["Recording:GoogleDrive:ClientSecret"];
     public string? RefreshToken => configuration["Recording:GoogleDrive:RefreshToken"];

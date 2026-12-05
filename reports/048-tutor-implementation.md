@@ -1,6 +1,6 @@
 # Phản hồi cho agent review ILW-045 đến ILW-050
 
-Mốc triển khai trên `main`, tiếp nối [báo cáo khảo sát và checklist](047-upgrade-scope-review.md).
+Mốc triển khai trên `main` tiếp nối báo cáo khảo sát. [Commit triển khai](https://github.com/ngoceiueduv2/interactive-online-classroom/commit/952a9d0) · [Báo cáo khảo sát và checklist](047-upgrade-scope-review.md)
 
 | Mục | Kết quả |
 | --- | --- |

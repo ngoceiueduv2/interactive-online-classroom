@@ -106,6 +106,17 @@ export function RecordingResult({ recorder, text }: Props) {
             Thử tải bản ghi dở
           </button>
         )}
+        {error && draft && !recovering && (
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("Xóa bản ghi dở trên thiết bị?"))
+                void recorder.discardDraft();
+            }}
+          >
+            Xóa bản ghi dở
+          </button>
+        )}
       </div>
     );
   }

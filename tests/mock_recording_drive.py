@@ -17,7 +17,7 @@ class DriveMock(BaseHTTPRequestHandler):
     probes = 0
     deletes = 0
     cut_uploads = set()
-    oversized = set()
+    fixture_sizes = {}
 
     def log_message(self, _fmt, *_args):
         pass
@@ -75,19 +75,19 @@ class DriveMock(BaseHTTPRequestHandler):
                 first, last = int(first), min(int(last or len(item) - 1), len(item) - 1)
                 return self.reply(206, item[first:last + 1], {"Content-Range": f"bytes {first}-{last}/{len(item)}"})
             return self.reply(200, item)
-        size = 601 * 1024 * 1024 if path.rsplit("/", 1)[-1] in self.oversized else len(item)
+        size = self.fixture_sizes.get(path.rsplit("/", 1)[-1], len(item))
         return self.reply(200, {"size": str(size), "mimeType": "video/webm", "trashed": False})
 
     def do_POST(self):
         path, _ = self.path_query()
         data = self.read_body()
-        if path == "/oversize":
-            ticket = json.loads(data)["ticket"]
+        if path == "/fixture-size":
+            fixture = json.loads(data)
             with self.lock:
-                item = self.uploads.get(ticket)
+                item = self.uploads.get(fixture["ticket"])
                 if item is None:
                     return self.reply(404)
-                self.oversized.add(item[0])
+                self.fixture_sizes[item[0]] = fixture["bytes"]
             return self.reply(204)
         if path == "/token" and parse_qs(data.decode()).get("refresh_token") == ["fixture-refresh"]:
             return self.reply(200, {"access_token": "fixture-access", "expires_in": 3600})
@@ -154,7 +154,7 @@ class DriveMock(BaseHTTPRequestHandler):
         file = self.path_query()[0].rsplit("/", 1)[-1]
         with self.lock:
             self.files.pop(file, None)
-            self.oversized.discard(file)
+            self.fixture_sizes.pop(file, None)
             DriveMock.deletes += 1
         self.reply(204)
 

@@ -10,6 +10,7 @@
     "SessionMergeGapMinutes": 10,
     "RetentionDays": 30,
     "MaxSegmentMegabytes": 600,
+    "MaxSessionMegabytes": 800,
     "MaxSessionSegments": 8,
     "PublicOrigin": "https://english.mathbook.vn",
     "GoogleDrive": {

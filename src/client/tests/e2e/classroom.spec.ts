@@ -3947,9 +3947,10 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       .deletes;
     expect(
       (
-        await admin.post(mock + "/oversize", {
+        await admin.post(mock + "/fixture-size", {
           data: {
             ticket: new URL(ticket.uploadUri).searchParams.get("upload_id"),
+            bytes: 601 * 1024 * 1024,
           },
         })
       ).status(),
@@ -4059,6 +4060,44 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     await expect(
       from.getByRole("button", { name: "Bật lại tự động ghi" }),
     ).toBeEnabled();
+    const fullSessionParts = [crypto.randomUUID(), crypto.randomUUID()];
+    const syntheticSize = 401 * 1024 * 1024;
+    const reserved = await Promise.all(
+      fullSessionParts.map(async (segment) => {
+        const response = await from.request.post(index + "/segments/start", {
+          headers: teacherAccess,
+          data: { segment, seat },
+        });
+        expect(response.status()).toBe(200);
+        const part = await response.json();
+        expect(
+          (
+            await admin.post(mock + "/fixture-size", {
+              data: {
+                ticket: new URL(part.uploadUri).searchParams.get("upload_id"),
+                bytes: syntheticSize,
+              },
+            })
+          ).status(),
+        ).toBe(204);
+        return part.sessionId as string;
+      }),
+    );
+    expect(reserved[0]).toBe(reserved[1]);
+    const completions = await Promise.all(
+      fullSessionParts.map((segment) =>
+        from.request.post(`${index}/segments/${segment}/complete`, {
+          headers: teacherAccess,
+          data: { bytes: syntheticSize, seconds: 3600 },
+        }),
+      ),
+    );
+    expect(completions.map((response) => response.status()).sort()).toEqual([
+      204, 409,
+    ]);
+    expect(
+      (await (await admin.get(mock + "/stats")).json()).deletes,
+    ).toBeGreaterThan(initialDeletes + 1);
     await from.getByRole("button", { name: "Rời phòng" }).click();
   } finally {
     await teacher.close();
