@@ -3,6 +3,7 @@ import ui from "../../classroom.module.css";
 import { Dashboard } from "./Dashboard";
 import { sendAdminRequest } from "./adminRequest";
 import { BrandFooter, useBrand } from "../brand/Brand";
+import styles from "./admin.module.css";
 
 type Session = { username: string };
 
@@ -89,8 +90,14 @@ export function Admin() {
       />
     );
   return (
-    <main className={ui.entry}>
-      <section className={ui.panel}>
+    <main className={styles.signIn}>
+      <section className={`${ui.panel} ${styles.signInCard}`}>
+        {brand && (
+          <a className={styles.signInBrand} href="/">
+            <img src="/brand/mathbook-mark.png" width="40" height="40" alt="" />
+            {brand.name}
+          </a>
+        )}
         <h1>Đăng nhập quản trị</h1>
         {session === undefined ? (
           <p role="status">Đang kiểm tra phiên đăng nhập…</p>
@@ -125,7 +132,7 @@ export function Admin() {
             {notice}
           </p>
         )}
-        <BrandFooter language="vi" />
+        <BrandFooter language="vi" showBrand={false} />
       </section>
     </main>
   );

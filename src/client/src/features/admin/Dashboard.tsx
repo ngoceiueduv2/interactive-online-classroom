@@ -317,9 +317,10 @@ export function Dashboard({
   return (
     <div className={styles.admin}>
       <aside className={styles.rail}>
-        <div className={styles.product}>
-          {brandName ? `${brandName} · Quản trị lớp học` : "Quản trị lớp học"}
-        </div>
+        <a className={styles.product} href="/">
+          <img src="/brand/mathbook-mark.png" width="35" height="35" alt="" />
+          <span>{brandName ?? "Quản trị lớp học"}</span>
+        </a>
         <nav aria-label="Quản trị">
           {(Object.keys(menu) as Section[]).map((item) => (
             <button

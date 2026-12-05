@@ -1154,6 +1154,19 @@
       "evidence": ["reports/051-oauth-production-readiness.md"]
     },
     {
+      "id": "ILW-057",
+      "title": "Improve the public site and administration and qualify the Plesk test package",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-056"],
+      "requirements": ["FR-14", "FR-21"],
+      "outputs": ["src/client/public/brand", "src/client/src/features/admin", "deploy/build-release.ps1"],
+      "acceptance": ["Render responsive crawlable product and policy pages, use the available desktop width in admin, and preserve existing Plesk startup settings and data during an overlay update."],
+      "verification": ["Extract the private test package in an isolated folder and verify public pages, admin workspace recovery, MariaDB readiness and a recording with actual Google Drive."],
+      "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

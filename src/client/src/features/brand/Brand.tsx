@@ -29,12 +29,18 @@ export function useBrand() {
   return brand;
 }
 
-export function BrandFooter({ language }: { language: RoomLanguage }) {
+export function BrandFooter({
+  language,
+  showBrand = true,
+}: {
+  language: RoomLanguage;
+  showBrand?: boolean;
+}) {
   const brand = useBrand();
   const vi = language === "vi";
   return (
     <footer className={styles.footer}>
-      {brand && <a href="/">{brand.name}</a>}
+      {showBrand && brand && <a href="/">{brand.name}</a>}
       <nav aria-label={vi ? "Thông tin dịch vụ" : "Service information"}>
         <a
           href={brand?.privacyPath ?? "/privacy"}

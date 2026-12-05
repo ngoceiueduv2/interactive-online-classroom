@@ -14,9 +14,13 @@ pwsh -NoProfile -File deploy/build-release.ps1
 
 Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration.
 
-Nếu hosting yêu cầu upload vào document root, dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
+Với website mới dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Với website Plesk đang chạy, sao lưu cấu hình rồi dùng `*-update.zip` để cập nhật lớp ứng dụng. Gói này giữ các file `appsettings*.json`, `web.config` và `App_Data` của máy chủ bằng cách loại chúng khỏi ZIP. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
 
-Với shared host dùng `*-site.zip`, bản build đặt `DataProtection:KeysPath` là `App_Data/ilw-keys`, tương đối so với thư mục chứa `ILW.Api.dll`. Nếu máy chủ chạy với tên môi trường khác và thư mục đóng gói này có sẵn, API cũng tự chọn nó. Giữ thư mục này qua các lần upload và cấp quyền ghi cho tài khoản chạy website qua Plesk hoặc bên hosting. Giữ kiểm soát truy cập HTTP mặc định của IIS đối với `App_Data`. Sau lần đăng nhập đầu, thư mục có tệp `key-*.xml`. Nếu cấu hình `DataProtection__KeysPath` đã được đặt trên IIS, đường dẫn đó vẫn được ưu tiên.
+Đợt thử nghiệm trên website Plesk hiện hữu có thể đóng một ZIP riêng bằng `-ServerTestConfigPath <đường-dẫn-appsettings.Production.json>`. Gói `*-plesk-test.zip` nằm cạnh cấu hình đầu vào và chứa ứng dụng cùng cấu hình thử nghiệm. Giải nén vào thư mục đang chứa `ILW.Api.dll`. Gói dựa trên IIS/.NET đã có trên host và kết nối đúng MariaDB hiện tại. Biến môi trường site, nếu có, được ASP.NET Core ưu tiên hơn file JSON. Gói này chứa thông tin kết nối thật và dùng riêng cho lượt thử nghiệm. Kiểm tra `/health/ready` sau khi giải nén để xác nhận DB và schema.
+
+ZIP phát hành chứa tài liệu mẫu tổng hợp. Hai gói sách thương mại và phiếu chấm riêng được kiểm thử bằng thư mục dữ liệu local. Website cần có bản sách hợp lệ ở thư mục nội dung hiện hành để danh sách gắn sách hiện đúng. Trước khi đưa sách thương mại lên host Internet, xác nhận quyền sử dụng và quyền truy cập theo lớp, vì các URL tệp bài học hiện cho phép đọc trực tiếp.
+
+Trên shared host, ứng dụng tìm thư mục `App_Data/ilw-keys` cạnh `ILW.Api.dll` khi chưa cấu hình đường dẫn khác. Giữ thư mục này qua các lần upload, cấp quyền ghi cho tài khoản chạy website và giữ kiểm soát truy cập HTTP mặc định của IIS đối với `App_Data`. Sau lần đăng nhập đầu, thư mục có tệp `key-*.xml`. Đường dẫn `DataProtection__KeysPath` đã được đặt trên máy chủ được ưu tiên.
 
 Cookie quản trị hết hạn sau 365 ngày không sử dụng chức năng quản trị. Thư mục khóa giữ cookie qua lần IIS khởi động lại. Link tạo từ bản này lưu nguyên token vào MariaDB và đọc được sau khi đổi bộ khóa. Với các lớp thử đã lưu bằng định dạng mã hóa cũ, tạo lớp thử mới để nhận link theo định dạng hiện tại. Có thể giữ nguyên schema và dữ liệu trong DB.
 
@@ -54,7 +58,7 @@ Sau khi chạy, mở [trang quản trị](https://english.mathbook.vn/admin), đ
 ## Kiểm tra khi IIS trả 503
 
 - Nếu cả `/health/live` và trang chính đều trả 503, kiểm tra trạng thái application pool, đường dẫn website và mã `sc-status` / `sc-substatus` trong log IIS. Xem thêm Application log trong Event Viewer.
-- Nếu `/health/live` trả 200 và `/health/ready` trả 503, kiểm tra máy chủ MariaDB, tài khoản và migration của database lớp học.
+- Nếu `/health/live` trả 200 và `/health/ready` trả 503 sau khi cập nhật, kiểm tra máy chủ còn nhận `ConnectionStrings__LearningDb` hoặc `ConnectionStrings:LearningDb` từ cấu hình cũ. Xác nhận đúng database chứa lớp trước khi chạy migration còn thiếu. Trang quản trị có thể mở trong lúc truy vấn danh sách lớp đang lỗi. [Hướng dẫn kiểm tra sau cập nhật](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/reports/052-safe-plesk-update.md)
 - Nếu thao tác trong trang quản trị lỗi, mở **DevTools → Network**, chọn yêu cầu lỗi và xem mã HTTP. Đổi trạng thái link dùng `POST /api/v1/workspaces/{id}/links`. Với bản cũ gửi PATCH, mã IIS `404.6` trong access log cho biết host đã chặn phương thức đó. [Bộ lọc phương thức HTTP của IIS](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/verbs/)
 - Có thể build với `-EnableStartupLog` để bật log khởi động ANCM. Cấp quyền ghi cho worker process tại thư mục `logs` của site khi dùng chế độ này. Tắt log khởi động sau khi lấy được lỗi.
 

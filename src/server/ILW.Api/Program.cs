@@ -88,6 +88,9 @@ app.Use(async (context, next) =>
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.XFrameOptions = "DENY";
+    if (accountApi || context.Request.Path.StartsWithSegments("/admin") ||
+        context.Request.Path.StartsWithSegments("/room") || context.Request.Path.StartsWithSegments("/lessons"))
+        context.Response.Headers["X-Robots-Tag"] = "noindex";
     if (accountApi) context.Response.Headers.CacheControl = "no-store";
     await next();
 });

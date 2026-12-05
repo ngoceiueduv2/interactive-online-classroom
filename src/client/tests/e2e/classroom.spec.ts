@@ -123,6 +123,24 @@ test("serves public MathBook English pages without login or JavaScript", async (
     const publicPage = await publicContext.newPage();
     const home = await publicPage.goto("/");
     expect(home?.status()).toBe(200);
+    const brandSchema = JSON.parse(
+      (await publicPage
+        .locator('script[type="application/ld+json"]')
+        .textContent()) ?? "{}",
+    );
+    expect(
+      brandSchema["@graph"].map(
+        (node: Record<string, string>) => node["@type"],
+      ),
+    ).toEqual(["WebSite", "Organization"]);
+    const logo = await publicPage.request.get("/brand/mathbook-mark.png");
+    const hero = await publicPage.request.get("/brand/study-session.webp");
+    expect(logo.headers()["content-type"]).toContain("image/png");
+    expect(hero.headers()["content-type"]).toContain("image/webp");
+    const robots = await publicPage.request.get("/robots.txt");
+    expect(await robots.text()).toContain("/sitemap.xml");
+    const sitemap = await publicPage.request.get("/sitemap.xml");
+    expect(await sitemap.text()).toContain("/privacy</loc>");
     await expect(
       publicPage.getByRole("heading", { name: "MathBook English" }),
     ).toBeVisible();
@@ -163,7 +181,8 @@ test("serves public MathBook English pages without login or JavaScript", async (
     await expect(
       page.getByRole("link", { name: "Quyền riêng tư" }),
     ).toHaveAttribute("href", "/privacy");
-    await page.goto("/admin");
+    const adminPage = await page.goto("/admin");
+    expect(adminPage?.headers()["x-robots-tag"]).toBe("noindex");
     await expect(page).toHaveTitle("MathBook English · Quản trị lớp học");
     await expect(
       page.getByRole("heading", { name: "Đăng nhập quản trị" }),

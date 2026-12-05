@@ -46,6 +46,10 @@ export function WorkspacesSection({
 }) {
   return (
     <section className={styles.listCard} aria-label="Danh sách lớp">
+      <div className={styles.listHeading}>
+        <h2>Danh sách lớp đã lưu</h2>
+        {mappings && <span>{mappings.rows.length} lớp trên trang</span>}
+      </div>
       <div className={styles.filters}>
         <form
           className={styles.search}
@@ -71,18 +75,33 @@ export function WorkspacesSection({
           />
           <button type="submit">Tìm</button>
         </form>
-        <select
-          aria-label="Trạng thái link"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Mọi trạng thái link</option>
-          <option value="enabled">Đang bật</option>
-          <option value="disabled">Tạm khóa</option>
-        </select>
+        <div className={styles.filterActions}>
+          <select
+            aria-label="Trạng thái link"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Mọi trạng thái link</option>
+            <option value="enabled">Đang bật</option>
+            <option value="disabled">Tạm khóa</option>
+          </select>
+          {(search || status) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraftSearch("");
+                setSearch("");
+                setStatus("");
+                setPage(1);
+              }}
+            >
+              Xóa lọc
+            </button>
+          )}
+        </div>
       </div>
       {mappingError ? (
         <LoadError retry={() => retry()} />
@@ -97,13 +116,19 @@ export function WorkspacesSection({
             : "Chưa có lớp học."}
         </p>
       ) : (
-        <div className={styles.tableScroll}>
-          <table>
+        <div
+          className={styles.tableScroll}
+          role="region"
+          aria-label="Bảng lớp học"
+          tabIndex={0}
+        >
+          <table className={styles.workspaceTable}>
             <thead>
               <tr>
                 <th>Lớp</th>
                 <th>Giáo viên</th>
                 <th>Học sinh</th>
+                <th>Tài liệu chính</th>
                 <th>Trạng thái link</th>
                 <th>Thao tác</th>
               </tr>
@@ -123,6 +148,7 @@ export function WorkspacesSection({
                   <td>
                     <Person name={row.studentName} code={row.studentUsername} />
                   </td>
+                  <td>{row.document?.title ?? "—"}</td>
                   <td>
                     <Status enabled={row.linkEnabled} />
                   </td>

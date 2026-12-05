@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { recordingRequest } from "../recording/DriveChunkUploader";
+import styles from "./admin.module.css";
 
 type ActiveClass = {
   workspaceId: string;
@@ -80,27 +81,41 @@ export function LiveRecordingOverview() {
     };
   }, []);
   return (
-    <section aria-label="Lớp đang học ngay lúc này">
-      <h2>Lớp đang học ngay lúc này</h2>
-      {error && <p role="status">Chưa cập nhật được trạng thái lớp.</p>}
-      {live?.classes.length === 0 && <p>Hiện chưa có lớp đang mở.</p>}
-      {live && !live.configured && <p>Kho Google Drive chưa bật.</p>}
+    <section
+      aria-label="Lớp đang học ngay lúc này"
+      className={styles.livePanel}
+    >
+      <div className={styles.liveTop}>
+        <div>
+          <h2>Lớp đang học ngay lúc này</h2>
+          {error && <p role="status">Chưa cập nhật được trạng thái lớp.</p>}
+          {live?.classes.length === 0 && <p>Hiện chưa có lớp đang mở.</p>}
+          {!!live?.classes.length && (
+            <p>{live.classes.length} lớp đang kết nối</p>
+          )}
+        </div>
+        <div className={styles.liveDrive}>
+          {live && !live.configured && <p>Kho Google Drive chưa bật.</p>}
+          {quota && (
+            <p>
+              Kho Drive đã dùng {mib(quota.used)} MiB
+              {quota.limit ? ` / ${mib(quota.limit)} MiB` : ""}
+              {quota.limit && quota.used >= quota.limit * 0.85
+                ? " · Sắp đầy"
+                : ""}
+            </p>
+          )}
+        </div>
+      </div>
       {driveNeedsAuthorization && (
-        <p role="status">
+        <p role="status" className={styles.liveWarning}>
           Kho Google Drive cần cấp lại quyền. Phòng học vẫn hoạt động. Quản trị
           viên hãy cấp lại quyền cho tài khoản lưu trữ và cập nhật refresh
           token.
         </p>
       )}
-      {quota && (
-        <p>
-          Kho Drive đã dùng {mib(quota.used)} MiB
-          {quota.limit ? ` / ${mib(quota.limit)} MiB` : ""}
-          {quota.limit && quota.used >= quota.limit * 0.85 ? " · Sắp đầy" : ""}
-        </p>
-      )}
       {live && live.classes.length > 0 && (
-        <ul>
+        <ul className={styles.liveList}>
           {live.classes.map((room) => {
             const seconds = Math.max(
               0,

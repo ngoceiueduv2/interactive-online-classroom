@@ -2,6 +2,7 @@
 param(
     [string] $SettingsPath,
     [switch] $IgnoreLocalSettings,
+    [string] $ServerTestConfigPath,
     [switch] $EnableStartupLog
 )
 
@@ -13,6 +14,15 @@ $output = Join-Path $repo '.local/releases'
 $bundle = Join-Path $output $name
 $site = Join-Path $bundle 'app'
 $localSettings = Join-Path $repo '.local/english.mathbook.vn/settings.local.json'
+if ($ServerTestConfigPath) {
+    if ($SettingsPath) { throw 'Provide the server test configuration or the installer settings separately.' }
+    $serverTestConfig = Get-Item -LiteralPath $ServerTestConfigPath
+    $testSettings = Get-Content -LiteralPath $serverTestConfig.FullName -Raw | ConvertFrom-Json -AsHashtable
+    if (!$testSettings.ConnectionStrings.LearningDb -or !$testSettings.Recording.GoogleDrive.RefreshToken) {
+        throw 'The private test configuration needs the database connection and Drive refresh token.'
+    }
+    $IgnoreLocalSettings = $true
+}
 if (!$SettingsPath -and !$IgnoreLocalSettings -and (Test-Path -LiteralPath $localSettings -PathType Leaf)) {
     $SettingsPath = $localSettings
 }
@@ -51,31 +61,58 @@ try {
     if ($SettingsPath) {
         $settings | ConvertTo-Json -Depth 10 |
             Set-Content -LiteralPath (Join-Path $bundle 'settings.local.json') -Encoding utf8
-    }
-    $productionFile = Join-Path $site 'appsettings.Production.json'
-    $production = if (Test-Path -LiteralPath $productionFile -PathType Leaf) {
-        Get-Content -LiteralPath $productionFile -Raw | ConvertFrom-Json -AsHashtable
-    } else {
-        @{}
-    }
-    if (!$production.DataProtection) { $production.DataProtection = @{} }
-    if (!$production.DataProtection.KeysPath) {
-        $production.DataProtection.KeysPath = 'App_Data/ilw-keys'
-        New-Item -ItemType Directory -Path (Join-Path $site $production.DataProtection.KeysPath) -Force | Out-Null
-    }
-    if ($SettingsPath) {
+        $productionFile = Join-Path $site 'appsettings.Production.json'
+        $production = if (Test-Path -LiteralPath $productionFile -PathType Leaf) {
+            Get-Content -LiteralPath $productionFile -Raw | ConvertFrom-Json -AsHashtable
+        } else {
+            @{}
+        }
+        if (!$production.DataProtection) { $production.DataProtection = @{} }
+        if (!$production.DataProtection.KeysPath) {
+            $production.DataProtection.KeysPath = 'App_Data/ilw-keys'
+        }
         if (!$production.ConnectionStrings) { $production.ConnectionStrings = @{} }
         $production.ConnectionStrings.LearningDb = $settings.ConnectionString
+        $production | ConvertTo-Json -Depth 10 |
+            Set-Content -LiteralPath $productionFile -Encoding utf8
     }
-    $production | ConvertTo-Json -Depth 10 |
-        Set-Content -LiteralPath $productionFile -Encoding utf8
+    # The app discovers this directory when no DataProtection path is configured.
+    New-Item -ItemType Directory -Path (Join-Path $site 'App_Data/ilw-keys') -Force | Out-Null
     $archive = Join-Path $output ($name + '-iis.zip')
     [IO.Compression.ZipFile]::CreateFromDirectory($bundle, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
     $siteArchive = Join-Path $output ($name + '-site.zip')
     [IO.Compression.ZipFile]::CreateFromDirectory($site, $siteArchive, [IO.Compression.CompressionLevel]::Optimal, $false)
+    $updateArchive = Join-Path $output ($name + '-update.zip')
+    $update = [IO.Compression.ZipFile]::Open($updateArchive, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $site -File -Recurse) {
+            $entry = [IO.Path]::GetRelativePath($site, $file.FullName).Replace('\', '/')
+            if ($entry -match '^(?:App_Data/|web\.config$|appsettings(?:\.[^/]+)?\.json$)') { continue }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $update, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal
+            ) | Out-Null
+        }
+    } finally {
+        $update.Dispose()
+    }
     Write-Output "Folder: $bundle"
     Write-Output "IIS script ZIP: $archive"
     Write-Output "Website root ZIP: $siteArchive"
+    Write-Output "Website update ZIP: $updateArchive"
+    if ($ServerTestConfigPath) {
+        $testArchive = Join-Path $serverTestConfig.DirectoryName ($name + '-plesk-test.zip')
+        Copy-Item -LiteralPath $updateArchive -Destination $testArchive
+        $privateZip = [IO.Compression.ZipFile]::Open($testArchive, [IO.Compression.ZipArchiveMode]::Update)
+        try {
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $privateZip, $serverTestConfig.FullName, 'appsettings.Production.json',
+                [IO.Compression.CompressionLevel]::Optimal
+            ) | Out-Null
+        } finally {
+            $privateZip.Dispose()
+        }
+        Write-Output "Private Plesk test ZIP: $testArchive"
+    }
 }
 finally {
     Pop-Location

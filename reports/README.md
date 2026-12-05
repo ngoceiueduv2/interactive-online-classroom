@@ -2,6 +2,8 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Giao diện MathBook English và bản thử Plesk | [Nghiệm thu và mục cần review](053-mathbook-site-and-test-release.md) |
+| Cập nhật Plesk và giữ cấu hình MariaDB | [Kiểm tra cấu hình và gói cập nhật](052-safe-plesk-update.md) |
 | MathBook English và Google OAuth Production | [Trang công khai, lỗi OAuth và cổng phát hành](051-oauth-production-readiness.md) |
 | Drive thật và gói thử nghiệm máy chủ | [Kết quả Chrome, Drive và IIS Prepare](050-google-drive-live-qa.md) |
 | Ghi hình lên Drive ILW-051 đến ILW-055 | [Kết quả và các biên cần review](049-google-drive-recording.md) |
