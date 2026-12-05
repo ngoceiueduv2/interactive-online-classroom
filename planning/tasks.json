@@ -904,6 +904,19 @@
       "evidence": ["reports/034-ket-reference-and-banks.md"]
     },
     {
+      "id": "ILW-044",
+      "title": "Convert Reading Explorer 1 Third Edition to a local lesson package",
+      "gate": "G4",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": ["ILW-034", "ILW-035"],
+      "requirements": ["FR-02", "FR-03", "FR-05", "FR-18"],
+      "outputs": ["docs/reading-explorer-1-plan.md", "reports/043-reading-explorer-1.md"],
+      "acceptance": ["Package all 176 pages and 24 reading tracks in the existing schema.", "Record the teaching mode for each exercise and review the remaining printed activities for native interactions."],
+      "verification": ["Audit the versioned package and private rubric, then verify all pages and representative interactions with two Chrome contexts."],
+      "evidence": ["reports/043-reading-explorer-1.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",
