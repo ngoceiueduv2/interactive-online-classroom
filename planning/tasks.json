@@ -927,33 +927,83 @@
       "outputs": ["src/client/src/features/recording", "docs/media-recording.md"],
       "acceptance": ["Request a local download after Stop, Leave or end of capture. Recover only the committed prefix after a crash and keep it available for a retry."],
       "verification": ["Chrome downloads and playback with synthetic screen and audio, crash, reconnect, and write or backlog failure."],
-      "evidence": ["reports/046-recording-and-study-review.md"]
+      "evidence": ["reports/046-recording-and-study-review.md", "reports/047-upgrade-scope-review.md"]
     },
     {
       "id": "ILW-046",
-      "title": "Play versioned lesson video on demand",
+      "title": "Refactor classroom modules and play versioned lesson video on demand",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "completed",
+      "status": "in_progress",
       "dependsOn": ["ILW-044"],
       "requirements": ["FR-02", "FR-19"],
-      "outputs": ["contracts/schemas/lesson-manifest.schema.json", "docs/reading-explorer-1-plan.md"],
-      "acceptance": ["Open each Reading Explorer 1 clip in a player beside the interactive page, with range requests and no video preload."],
-      "verification": ["Package audit, Chrome video playback, and HTTP range responses."],
-      "evidence": ["reports/046-recording-and-study-review.md"]
+      "outputs": ["src/client/src/features", "contracts/schemas/lesson-manifest.schema.json", "docs/reading-explorer-1-plan.md"],
+      "acceptance": [
+        "Split room, document, and administration orchestration into focused modules. Verify the proposed TSX size gate with appropriate module boundaries.",
+        "Open each Reading Explorer 1 clip in a player beside the interactive page, with range requests and no video preload."
+      ],
+      "verification": ["Measure affected TSX files, run classroom and admin regressions, and verify package audit, Chrome video playback and HTTP range responses."],
+      "evidence": ["reports/046-recording-and-study-review.md", "reports/047-upgrade-scope-review.md"]
     },
     {
       "id": "ILW-047",
-      "title": "Pilot authored solo-study hints",
+      "title": "Pilot Unit 1 solo study, authored context and durable exercise evidence",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "completed",
+      "status": "in_progress",
       "dependsOn": ["ILW-044"],
-      "requirements": ["FR-19"],
-      "outputs": ["docs/english-tutor-design.md", "contracts/schemas/page-metadata.schema.json"],
-      "acceptance": ["Give a private authored hint on Reading Explorer 1 exercise 10B during solo study. Close it on teacher arrival and deny direct requests during the teacher reservation."],
-      "verification": ["Exercise-to-hint audit and two-seat Chrome and SignalR tests."],
-      "evidence": ["reports/046-recording-and-study-review.md"]
+      "requirements": ["FR-05", "FR-19"],
+      "outputs": ["docs/english-tutor-design.md", "contracts/schemas", "src/server/ILW.Api", "src/client/src/features/document"],
+      "acceptance": [
+        "Provide versioned Reading Explorer 1 Unit 1 reading context and authored hints without an AI key. Close hints on teacher arrival and deny access during teacher reservation.",
+        "Persist deduplicated evidence for saved exercise versions. Reveal answers only during solo study after all required responses have been checked on their current version."
+      ],
+      "verification": ["Corpus and hint audit, two-seat Chrome and SignalR tests, and exercise revision and replay cases on an isolated MariaDB database."],
+      "evidence": ["reports/046-recording-and-study-review.md", "reports/047-upgrade-scope-review.md"]
+    },
+    {
+      "id": "ILW-048",
+      "title": "Qualify and integrate a Tutor provider for solo study",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-047"],
+      "requirements": ["FR-05", "FR-19"],
+      "outputs": ["docs/english-tutor-design.md", "src/client/src/features", "src/server/ILW.Api"],
+      "acceptance": [
+        "Qualify the provider for the intended learners and permitted data. Confirm whether a server execution mode belongs in scope.",
+        "Allow a student in solo study to request bounded context and a provider response. Keep browser-entered keys on the device and fall back to authored hints."
+      ],
+      "verification": ["Synthetic provider tests for the room gate, answer redaction, context validation, credential lifecycle, quota failure and stale responses."]
+    },
+    {
+      "id": "ILW-049",
+      "title": "Run Tutor scenarios, review cards and evidence-based summaries",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-047"],
+      "requirements": ["FR-05", "FR-06", "FR-19"],
+      "outputs": ["docs/english-tutor-design.md", "src/client/src/features", "src/server/ILW.Api"],
+      "acceptance": [
+        "Exercise the planned teaching scenarios with authored guidance and a synthetic provider before using a qualified live provider.",
+        "Persist review cards and report saved evidence at the end of a lesson and a month. Distinguish independent attempts, assisted retries and new transfer questions for the teacher."
+      ],
+      "verification": ["Two-seat self-study to live-class test, equivalent and sparse monthly evidence cases, and review schedule and deduplication tests."]
+    },
+    {
+      "id": "ILW-050",
+      "title": "Generate and audit versioned Tutor content across books",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-047"],
+      "requirements": ["FR-02", "FR-19"],
+      "outputs": ["scripts", "contracts/schemas", "docs/book-authoring-rules.md"],
+      "acceptance": [
+        "Audit the Unit 1 corpus and private Tutor assets against page, exercise, field and rubric identifiers before rolling out progressively to later Reading Explorer units and KET."
+      ],
+      "verification": ["Add corpus audit to the project checks. Verify cross-version mismatches, missing targets and safe separation of private assets."]
     },
     {
       "id": "ILW-012",

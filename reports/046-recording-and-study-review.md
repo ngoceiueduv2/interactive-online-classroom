@@ -2,6 +2,8 @@
 
 Đợt này ưu tiên đường ghi cục bộ, phát video bài học và một gợi ý tự học có kiểm tra quyền. Môi trường kiểm thử là Chrome 158 trên Windows và MariaDB 11.4.12, dùng các lớp và tài khoản thử nghiệm riêng.
 
+Đối chiếu toàn bộ ILW-045 đến ILW-050 và phần cần kiểm tra tiếp nằm trong [báo cáo phản hồi review](047-upgrade-scope-review.md).
+
 ## Lưu bản ghi
 
 - **Ghi hình** mở thẳng bộ chọn toàn màn hình của Chrome. Một worker ghi WebM vào OPFS và lưu mốc đã ghi sau từng đoạn. Chu kỳ yêu cầu 15 giây. Hàng đợi ứng dụng giới hạn 16 MiB và tám đoạn đang chờ.
