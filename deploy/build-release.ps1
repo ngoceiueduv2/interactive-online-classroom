@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string] $SettingsPath,
+    [switch] $IgnoreLocalSettings,
     [switch] $EnableStartupLog
 )
 
@@ -12,7 +13,7 @@ $output = Join-Path $repo '.local/releases'
 $bundle = Join-Path $output $name
 $site = Join-Path $bundle 'app'
 $localSettings = Join-Path $repo '.local/english.mathbook.vn/settings.local.json'
-if (!$SettingsPath -and (Test-Path -LiteralPath $localSettings -PathType Leaf)) {
+if (!$SettingsPath -and !$IgnoreLocalSettings -and (Test-Path -LiteralPath $localSettings -PathType Leaf)) {
     $SettingsPath = $localSettings
 }
 if ($SettingsPath) {

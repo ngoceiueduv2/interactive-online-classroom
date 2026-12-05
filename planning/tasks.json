@@ -1032,7 +1032,8 @@
         "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
       ],
       "evidence": [
-        "reports/049-google-drive-recording.md"
+        "reports/049-google-drive-recording.md",
+        "reports/050-google-drive-live-qa.md"
       ]
     },
     {
@@ -1057,7 +1058,8 @@
         "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
       ],
       "evidence": [
-        "reports/049-google-drive-recording.md"
+        "reports/049-google-drive-recording.md",
+        "reports/050-google-drive-live-qa.md"
       ]
     },
     {
@@ -1082,7 +1084,8 @@
         "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
       ],
       "evidence": [
-        "reports/049-google-drive-recording.md"
+        "reports/049-google-drive-recording.md",
+        "reports/050-google-drive-live-qa.md"
       ]
     },
     {
@@ -1107,7 +1110,8 @@
         "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
       ],
       "evidence": [
-        "reports/049-google-drive-recording.md"
+        "reports/049-google-drive-recording.md",
+        "reports/050-google-drive-live-qa.md"
       ]
     },
     {
@@ -1132,7 +1136,8 @@
         "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
       ],
       "evidence": [
-        "reports/049-google-drive-recording.md"
+        "reports/049-google-drive-recording.md",
+        "reports/050-google-drive-live-qa.md"
       ]
     },
     {

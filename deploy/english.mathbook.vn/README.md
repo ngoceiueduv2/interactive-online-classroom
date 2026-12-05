@@ -10,6 +10,8 @@ Gói IIS gồm frontend Vite, API ASP.NET Core .NET 10 và PDF mẫu. Phía serv
 pwsh -NoProfile -File deploy/build-release.ps1
 ```
 
+Để chuyển gói thử nghiệm sang máy khác, dùng `pwsh -NoProfile -File deploy/build-release.ps1 -IgnoreLocalSettings`. Gói nhận cấu hình riêng từ máy chủ đích. Giữ file cấu hình thật ở ngoài thư mục phát hành và lưu trữ gói đã tạo riêng với thông tin xác thực.
+
 Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration.
 
 Nếu hosting yêu cầu upload vào document root, dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
@@ -24,7 +26,14 @@ Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại
 
 Ghi lên Drive cần OAuth Desktop và một thư mục riêng của tài khoản lưu trữ. Dùng `python scripts/setup_google_drive_oauth.py <desktop-client.json> <private-output.json>` trên máy có trình duyệt. Công cụ chỉ xin quyền `drive.file`. Đặt các khóa `Recording__GoogleDrive__ClientId`, `Recording__GoogleDrive__ClientSecret`, `Recording__GoogleDrive__RefreshToken` và `Recording__GoogleDrive__RootFolderId` vào cấu hình bí mật trên máy chủ. Đặt `Recording__PublicOrigin` đúng origin HTTPS và giữ khóa Data Protection qua các lần khởi động lại. Cấu hình Drive được đưa vào máy chủ qua môi trường hoặc cấu hình riêng của ASP.NET Core. Mẫu JSON mô tả các trường cần đặt.
 
-Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Kế hoạch ghi hình](../../docs/cloud-recording-plan.md)
+Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Kế hoạch ghi hình](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/cloud-recording-plan.md)
+
+### Nghiệm thu trên IIS hoặc Plesk
+
+1. Chuẩn bị hostname HTTPS và DB riêng cho lớp thử nghiệm. Giữ cấu hình kết nối và OAuth trong máy đích, với thư mục Drive dành riêng cho dữ liệu thử. Dùng mục `Recording.GoogleDrive` trong mẫu và đặt `Recording.PublicOrigin` đúng origin của hostname thử.
+2. Với IIS có quyền quản trị, giải nén gói `*-iis.zip`. Đặt `settings.local.json` ngoài gói và truyền `-SettingsPath`. Chọn `-Action Prepare` để tạo thư mục ứng dụng đã cấu hình. Khi được phép chuyển website sang bản mới, `-Action Deploy -SiteName <tên-site> -PublicOrigin <origin-https>` kiểm tra HTTPS và quay về thư mục trước nếu kiểm tra không đạt.
+3. Với Plesk shared hosting, dùng `*-site.zip` và cấu hình biến môi trường của website hoặc phần `Recording` trong `appsettings.Production.json` trên máy chủ. Giữ đường dẫn `App_Data/ilw-keys` qua các bản cập nhật. Dùng quyền DB của môi trường thử để chạy migration `010` trước khi bật phiên bản mới.
+4. Xác nhận `/health/live` và `/health/ready` trả 200 trên HTTPS. Bật Drive cho một lớp tổng hợp rồi thử hai ghế, lần tải trực tiếp, rời sớm, tải tiếp sau F5, phát lại có Range và thu hồi quyền xem. Đo một ca Chrome với màn hình và mic thật trước khi dùng với lớp có dữ liệu học sinh.
 
 Sao lưu DB trước nếu đã có dữ liệu. Sau khi duyệt thay đổi schema, chạy migration và tạo admin. Nhập mật khẩu admin riêng khi được hỏi. Chạy lại bước tạo admin sẽ giữ mật khẩu đã có.
 

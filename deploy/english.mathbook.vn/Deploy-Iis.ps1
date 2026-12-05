@@ -7,6 +7,7 @@ param(
     [string] $DeployRoot = (Join-Path $env:ProgramData 'ILW-English'),
     [string] $SettingsPath,
     [string] $AdminUsername = 'minhngoc',
+    [string] $PublicOrigin,
     [string] $ProbeAddress = '127.0.0.1'
 )
 
@@ -26,6 +27,18 @@ if (!$settings.ConnectionString -or $settings.ConnectionString.Contains('REPLACE
     throw "Fill in the MariaDB connection string in $SettingsPath."
 }
 if ($settings.TurnUrl -and !$settings.TurnSharedSecret) { throw 'TURN requires a shared secret.' }
+if (!$PublicOrigin) {
+    $PublicOrigin = if ($settings.Recording.PublicOrigin) { $settings.Recording.PublicOrigin } else { 'https://english.mathbook.vn' }
+}
+$originUri = $null
+if (![Uri]::TryCreate($PublicOrigin, [UriKind]::Absolute, [ref]$originUri) -or
+    $originUri.Scheme -ne 'https' -or $originUri.GetLeftPart([UriPartial]::Authority) -cne $PublicOrigin -or
+    $originUri.UserInfo) {
+    throw 'PublicOrigin must be the canonical HTTPS origin without a path, query or fragment.'
+}
+if ($settings.Recording.PublicOrigin -and $settings.Recording.PublicOrigin -cne $PublicOrigin) {
+    throw 'Recording.PublicOrigin must match the deployment PublicOrigin.'
+}
 
 $app = Join-Path $PSScriptRoot 'app'
 if ($Action -in 'Migrate', 'CreateAdmin') {
@@ -45,7 +58,7 @@ if ($Action -in 'Migrate', 'CreateAdmin') {
 }
 
 if ($Action -eq 'Deploy') {
-    $domain = 'english.mathbook.vn'
+    $domain = $originUri.DnsSafeHost
     $iis = Join-Path $env:windir 'System32/inetsrv/appcmd.exe'
     $siteRoot = "$SiteName/"
     $pool = & $iis list app $siteRoot /text:applicationPool
@@ -76,10 +89,23 @@ $values = @{
     Turn__Urls__0 = $settings.TurnUrl
     Turn__SharedSecret = $settings.TurnSharedSecret
 }
+if ($settings.Recording) {
+    $values.Recording__PublicOrigin = $PublicOrigin
+    foreach ($name in 'Mode','LegacyLocalFileSaveEnabled','AutoStartOnTeacherJoin','SessionMergeGapMinutes',
+        'RetentionDays','MaxSegmentMegabytes','MaxSessionMegabytes','MaxSessionSegments') {
+        if ($null -ne $settings.Recording.$name) {
+            $values["Recording__${name}"] = $settings.Recording.$name
+        }
+    }
+    foreach ($name in 'ClientId','ClientSecret','RefreshToken','RootFolderId') {
+        $field = $settings.Recording.GoogleDrive.$name
+        if ($field) { $values["Recording__GoogleDrive__${name}"] = $field }
+    }
+}
 $environment = $module.SelectSingleNode('environmentVariables')
 if (!$environment) { $environment = $module.AppendChild($config.CreateElement('environmentVariables')) }
 foreach ($value in $values.GetEnumerator()) {
-    if ($value.Value) {
+    if ($null -ne $value.Value -and [string]$value.Value -ne '') {
         $variable = $environment.AppendChild($config.CreateElement('environmentVariable'))
         $variable.SetAttribute('name', $value.Key)
         $variable.SetAttribute('value', $value.Value)
@@ -98,15 +124,15 @@ icacls.exe $keys /grant "IIS AppPool\${pool}:(OI)(CI)(M)" | Out-Null
 & $iis set vdir $siteRoot "/physicalPath:$release" | Out-Null
 try {
     & $iis recycle apppool "/apppool.name:$pool" | Out-Null
-    $probe = @('--noproxy', '*', '--resolve', "${domain}:443:$ProbeAddress", '-fsS', '--max-time', '4')
+    $probe = @('--noproxy', '*', '--resolve', "${domain}:$($originUri.Port):$ProbeAddress", '-fsS', '--max-time', '4')
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         try {
             $marker = New-TemporaryFile
             try {
-                curl.exe @probe "https://$domain/release.txt" -o $marker.FullName 2>$null
+                curl.exe @probe "$PublicOrigin/release.txt" -o $marker.FullName 2>$null
                 if ((Get-Content $marker -Raw) -eq $id) {
-                    curl.exe @probe "https://$domain/health/ready" -o NUL 2>$null
-                    curl.exe @probe "https://$domain/admin" -o NUL 2>$null
+                    curl.exe @probe "$PublicOrigin/health/ready" -o NUL 2>$null
+                    curl.exe @probe "$PublicOrigin/admin" -o NUL 2>$null
                     Write-Output "Active IIS release: $release"
                     return
                 }

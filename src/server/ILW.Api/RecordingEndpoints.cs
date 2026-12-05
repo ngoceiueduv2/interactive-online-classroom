@@ -96,8 +96,9 @@ internal static class RecordingEndpoints
         var workspace = Guid.Parse(member.WorkspaceId);
         if (!await rooms.RecorderPresentAsync(member.WorkspaceId, request.Seat.ToString("D"), cancellation) ||
             !await library.AllowedAsync(workspace, cancellation)) return Results.StatusCode(403);
+        // The admitted teacher can leave while Drive initializes this file. Keep the
+        // authorized request usable for the final block and check admission on new requests.
         var result = await library.StartAsync(workspace, request.Segment, request.Renew, cancellation);
-        if (!await rooms.RecorderPresentAsync(member.WorkspaceId, request.Seat.ToString("D"), cancellation)) return Results.StatusCode(403);
         return result is null ? Results.Conflict() : Results.Ok(result);
     }
 

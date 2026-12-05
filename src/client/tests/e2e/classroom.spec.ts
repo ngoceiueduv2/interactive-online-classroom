@@ -3783,11 +3783,12 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
   baseURL,
   admin,
 }) => {
+  const liveDrive = process.env.ILW_TEST_LIVE_DRIVE === "1";
   test.skip(
-    !process.env.ILW_TEST_DRIVE_MOCK,
-    "Use the loopback Drive fixture.",
+    !process.env.ILW_TEST_DRIVE_MOCK && !liveDrive,
+    "Use the loopback fixture or a dedicated live Drive test workspace.",
   );
-  test.setTimeout(65_000);
+  test.setTimeout(liveDrive ? 145_000 : 65_000);
   const index = "/api/v1/recordings";
   const room = await createRoom(admin, "Drive fixture");
   const other = await createRoom(admin, "Other Drive fixture");
@@ -3896,29 +3897,33 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     await expect(
       overview.getByText("Drive fixture", { exact: true }),
     ).toBeVisible();
-    await expect(overview.getByText(/5120 MiB.*10240 MiB/)).toBeVisible();
+    await expect(
+      overview.getByText(
+        liveDrive ? /Kho Drive đã dùng/ : /5120 MiB.*10240 MiB/,
+      ),
+    ).toBeVisible();
     const liveRow = overview
       .getByRole("listitem")
       .filter({ hasText: "Drive fixture" });
     const earlierClock = await liveRow.innerText();
     await expect.poll(() => liveRow.innerText()).not.toBe(earlierClock);
-    const failedChunk = from.waitForResponse(
+    const checkpointedChunk = from.waitForResponse(
       (response) =>
         response.url().includes("upload_id=") &&
         response.request().method() === "PUT" &&
-        response.status() === 503,
-      { timeout: 15_000 },
+        response.status() === (liveDrive ? 308 : 503),
+      { timeout: liveDrive ? 40_000 : 15_000 },
     );
     await from.evaluate(() =>
       (
         window as Window & { fixturePadRecording?: () => void }
       ).fixturePadRecording?.(),
     );
-    await failedChunk;
+    await checkpointedChunk;
     from.once("dialog", (dialog) => void dialog.accept());
     await from.reload();
     await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
-      timeout: 20_000,
+      timeout: liveDrive ? 40_000 : 20_000,
     });
     await from.getByRole("button", { name: "Bật lại tự động ghi" }).click();
     await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
@@ -3929,47 +3934,53 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     );
     const extraSegment = crypto.randomUUID();
     const teacherAccess = token(room.teacherPath);
-    const issued = await from.request.post(index + "/segments/start", {
-      headers: teacherAccess,
-      data: { segment: extraSegment, seat },
-    });
-    expect(issued.status()).toBe(200);
-    const ticket = await issued.json();
-    expect(Object.keys(ticket).sort()).toEqual([
-      "maxBytes",
-      "ready",
-      "segmentId",
-      "sessionId",
-      "uploadUri",
-    ]);
     const mock = "http://127.0.0.1:5156";
-    const initialDeletes = (await (await admin.get(mock + "/stats")).json())
-      .deletes;
-    expect(
-      (
-        await admin.post(mock + "/fixture-size", {
-          data: {
-            ticket: new URL(ticket.uploadUri).searchParams.get("upload_id"),
-            bytes: 601 * 1024 * 1024,
-          },
-        })
-      ).status(),
-    ).toBe(204);
-    expect(
-      (
-        await from.request.post(`${index}/segments/${extraSegment}/complete`, {
-          headers: teacherAccess,
-          data: { bytes: 601 * 1024 * 1024, seconds: 1 },
-        })
-      ).status(),
-    ).toBe(409);
-    expect((await (await admin.get(mock + "/stats")).json()).deletes).toBe(
-      initialDeletes + 1,
-    );
+    let initialDeletes = 0;
+    if (!liveDrive) {
+      const issued = await from.request.post(index + "/segments/start", {
+        headers: teacherAccess,
+        data: { segment: extraSegment, seat },
+      });
+      expect(issued.status()).toBe(200);
+      const ticket = await issued.json();
+      expect(Object.keys(ticket).sort()).toEqual([
+        "maxBytes",
+        "ready",
+        "segmentId",
+        "sessionId",
+        "uploadUri",
+      ]);
+      initialDeletes = (await (await admin.get(mock + "/stats")).json())
+        .deletes;
+      expect(
+        (
+          await admin.post(mock + "/fixture-size", {
+            data: {
+              ticket: new URL(ticket.uploadUri).searchParams.get("upload_id"),
+              bytes: 601 * 1024 * 1024,
+            },
+          })
+        ).status(),
+      ).toBe(204);
+      expect(
+        (
+          await from.request.post(
+            `${index}/segments/${extraSegment}/complete`,
+            {
+              headers: teacherAccess,
+              data: { bytes: 601 * 1024 * 1024, seconds: 1 },
+            },
+          )
+        ).status(),
+      ).toBe(409);
+      expect((await (await admin.get(mock + "/stats")).json()).deletes).toBe(
+        initialDeletes + 1,
+      );
+    }
     await from.waitForTimeout(1400);
     await from.getByRole("button", { name: "Rời phòng" }).click();
     await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
-      timeout: 15_000,
+      timeout: liveDrive ? 40_000 : 15_000,
     });
     console.log("Both recording parts were uploaded");
     expect(downloads).toBe(0);
@@ -4008,7 +4019,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     expect(play.status()).toBe(204);
     const bytes = await student.request.get(resource + "/stream", {
       headers: { Range: "bytes=0-15" },
-      timeout: 8_000,
+      timeout: liveDrive ? 20_000 : 8_000,
     });
     expect(bytes.status()).toBe(206);
     expect((await bytes.body()).subarray(0, 4)).toEqual(
@@ -4060,44 +4071,46 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     await expect(
       from.getByRole("button", { name: "Bật lại tự động ghi" }),
     ).toBeEnabled();
-    const fullSessionParts = [crypto.randomUUID(), crypto.randomUUID()];
-    const syntheticSize = 401 * 1024 * 1024;
-    const reserved = await Promise.all(
-      fullSessionParts.map(async (segment) => {
-        const response = await from.request.post(index + "/segments/start", {
-          headers: teacherAccess,
-          data: { segment, seat },
-        });
-        expect(response.status()).toBe(200);
-        const part = await response.json();
-        expect(
-          (
-            await admin.post(mock + "/fixture-size", {
-              data: {
-                ticket: new URL(part.uploadUri).searchParams.get("upload_id"),
-                bytes: syntheticSize,
-              },
-            })
-          ).status(),
-        ).toBe(204);
-        return part.sessionId as string;
-      }),
-    );
-    expect(reserved[0]).toBe(reserved[1]);
-    const completions = await Promise.all(
-      fullSessionParts.map((segment) =>
-        from.request.post(`${index}/segments/${segment}/complete`, {
-          headers: teacherAccess,
-          data: { bytes: syntheticSize, seconds: 3600 },
+    if (!liveDrive) {
+      const fullSessionParts = [crypto.randomUUID(), crypto.randomUUID()];
+      const syntheticSize = 401 * 1024 * 1024;
+      const reserved = await Promise.all(
+        fullSessionParts.map(async (segment) => {
+          const response = await from.request.post(index + "/segments/start", {
+            headers: teacherAccess,
+            data: { segment, seat },
+          });
+          expect(response.status()).toBe(200);
+          const part = await response.json();
+          expect(
+            (
+              await admin.post(mock + "/fixture-size", {
+                data: {
+                  ticket: new URL(part.uploadUri).searchParams.get("upload_id"),
+                  bytes: syntheticSize,
+                },
+              })
+            ).status(),
+          ).toBe(204);
+          return part.sessionId as string;
         }),
-      ),
-    );
-    expect(completions.map((response) => response.status()).sort()).toEqual([
-      204, 409,
-    ]);
-    expect(
-      (await (await admin.get(mock + "/stats")).json()).deletes,
-    ).toBeGreaterThan(initialDeletes + 1);
+      );
+      expect(reserved[0]).toBe(reserved[1]);
+      const completions = await Promise.all(
+        fullSessionParts.map((segment) =>
+          from.request.post(`${index}/segments/${segment}/complete`, {
+            headers: teacherAccess,
+            data: { bytes: syntheticSize, seconds: 3600 },
+          }),
+        ),
+      );
+      expect(completions.map((response) => response.status()).sort()).toEqual([
+        204, 409,
+      ]);
+      expect(
+        (await (await admin.get(mock + "/stats")).json()).deletes,
+      ).toBeGreaterThan(initialDeletes + 1);
+    }
     await from.getByRole("button", { name: "Rời phòng" }).click();
   } finally {
     await teacher.close();
