@@ -15,21 +15,30 @@ internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IRead
     IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio,
     IReadOnlyDictionary<(string Page, string Exercise), IReadOnlySet<string>> Exercises);
 
-internal sealed class LessonCatalog(LessonContent content) : IDisposable
+internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment environment) : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 32 });
     private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<LessonReference>> ListAsync(CancellationToken cancellationToken)
     {
+        var versions = content.Versions().ToArray();
+        var books = versions.Where(book => book.Id is "ket-student-book" or "reading-explorer-1")
+            .OrderByDescending(book => book.Version).ToArray();
+        var editionPicker = books.Length > 0 || !environment.IsDevelopment();
         var result = new List<LessonReference>();
-        foreach (var (id, version) in content.Versions())
+        var loaded = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (id, version) in editionPicker ? books : versions)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (editionPicker && loaded.Contains(id)) continue;
             try
             {
                 if (await ReadAsync(id, version, cancellationToken) is { } package)
+                {
                     result.Add(package.Reference);
+                    loaded.Add(id);
+                }
             }
             catch (InvalidDataException) { /* A malformed package is excluded from the picker. */ }
         }

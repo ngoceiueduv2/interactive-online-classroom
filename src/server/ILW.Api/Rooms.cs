@@ -3,12 +3,13 @@ using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline, bool TeacherReserved,
     string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
-    ListeningCue? Listening, StudyViewport? Viewport)
+    ListeningCue? Listening, StudyViewport? Viewport, string TutorMode)
 {
     public bool IndependentRecording => true;
 }
 internal sealed record RecordingActivity(Guid Id, string Role);
-internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role, LessonReference? Document, IReadOnlyList<LessonReference> Documents)
+internal sealed record RoomMember(string WorkspaceId, string SessionId, string Role, LessonReference? Document,
+    IReadOnlyList<LessonReference> Documents, string TutorMode, bool SoloStudy, CancellationToken TutorInterrupted)
 {
     public LessonReference RequireDocument(Guid? id) =>
         (id is null ? Document : Documents.FirstOrDefault(book => book.DocumentId == id))
@@ -49,7 +50,10 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             }
 
             var newSession = room is null;
-            room ??= new Room(member.WorkspaceId);
+            room ??= new Room(member.WorkspaceId)
+            {
+                TutorMode = await store.TutorModeAsync(Guid.Parse(member.WorkspaceId), cancellationToken) ?? "off"
+            };
             room.Documents = documents;
             room.Document = documents.FirstOrDefault(book => book.DocumentId == Guid.Parse(member.WorkspaceId));
             room.Seats.TryGetValue(member.Role, out var previous);
@@ -70,6 +74,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             }
             var seat = new Seat(participant, member.Role, resumeKey, connection);
             room.Seats[member.Role] = seat;
+            if (member.Role == "teacher") room.InterruptTutor();
             if (member.Role == "teacher" && !resumed) room.Listening = null;
             if (!resumed || retainedEpoch != room.MediaEpoch) room.ResetMedia();
             rooms[member.WorkspaceId] = room;
@@ -218,8 +223,28 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var (room, seat) = RequireJoined(connection);
             if (selfStudy && (seat.Role != "student" || room.TeacherReserved))
                 throw new HubException("Self-study is unavailable while a teacher seat is active.");
+            if (selfStudy && room.TutorMode == "off")
+                throw new HubException("Self-study is disabled for this classroom.");
             if (sendingChat) seat.LimitChat();
-            return new(room.WorkspaceId, room.Id, seat.Role, room.Document, room.Documents);
+            return new(room.WorkspaceId, room.Id, seat.Role, room.Document, room.Documents, room.TutorMode,
+                seat.Role == "student" && !room.TeacherReserved && room.TutorMode != "off", room.TutorInterrupted);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task<bool> SetTutorModeAsync(Guid workspace, string mode, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            if (!await store.SetTutorModeAsync(workspace, mode, cancellation)) return false;
+            if (rooms.TryGetValue(workspace.ToString("D"), out var room) && room.TutorMode != mode)
+            {
+                room.InterruptTutor();
+                room.TutorMode = mode;
+                await PublishAsync(room);
+            }
+            return true;
         }
         finally { gate.Release(); }
     }
@@ -373,6 +398,16 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
 
     private sealed class Room(string workspaceId)
     {
+        private CancellationTokenSource tutorCall = new();
+        public CancellationToken TutorInterrupted => tutorCall.Token;
+
+        public void InterruptTutor()
+        {
+            using var previous = tutorCall;
+            tutorCall = new();
+            previous.Cancel();
+        }
+
         public string WorkspaceId { get; } = workspaceId;
         public string Id { get; } = Guid.NewGuid().ToString();
         public long? LessonId { get; set; }
@@ -382,6 +417,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public StudyViewport? Viewport { get; set; }
         public StudyFocus? StudentPlace { get; set; }
         public ListeningCue? Listening { get; set; }
+        public string TutorMode { get; set; } = "off";
         public bool PairBrokenExplicitly { get; set; }
         public Dictionary<string, Seat> Seats { get; } = new();
         public Dictionary<string, RecordingActivity> Recordings { get; } = new();
@@ -398,7 +434,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), TeacherReserved, Share?.Role,
-            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport);
+            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode);
 
         private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
 

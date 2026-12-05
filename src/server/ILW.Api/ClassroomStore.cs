@@ -19,7 +19,7 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         await using var connection = await OpenAsync(cancellationToken);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT w.link_enabled, d.state_revision, m.anchor_document
+            SELECT w.link_enabled, w.tutor_mode, d.state_revision, m.anchor_document, e.response_version, s.exercise_id, c.due_at, t.tried_at
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
@@ -27,6 +27,10 @@ internal sealed class ClassroomStore(IConfiguration configuration)
             LEFT JOIN paired_intervals p ON p.lesson_id = l.lesson_id
             LEFT JOIN workspace_documents d ON d.document_id = w.workspace_id
             LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
+            LEFT JOIN exercise_check_events e ON e.document_id = d.document_id
+            LEFT JOIN study_exercise_aids s ON s.document_id = d.document_id
+            LEFT JOIN study_review_cards c ON c.document_id = d.document_id
+            LEFT JOIN study_transfer_events t ON t.document_id = d.document_id
             WHERE 1 = 0
             """;
         await command.ExecuteScalarAsync(cancellationToken);
@@ -137,6 +141,23 @@ internal sealed class ClassroomStore(IConfiguration configuration)
             ? new(reader.GetGuid(0).ToString("D"), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4), ReadDocument(reader, 5),
                 reader.IsDBNull(8) ? null : reader.GetString(8))
             : null;
+    }
+
+    public async Task<string?> TutorModeAsync(Guid workspace, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT tutor_mode FROM workspaces WHERE workspace_id = @workspace";
+        command.Parameters.AddWithValue("@workspace", workspace.ToString("D"));
+        return await command.ExecuteScalarAsync(cancellation) as string;
+    }
+
+    public async Task<bool> SetTutorModeAsync(Guid workspace, string mode, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        return await ExecuteAsync(connection, null, "UPDATE workspaces SET tutor_mode = @mode WHERE workspace_id = @workspace",
+            cancellation, ("@mode", mode), ("@workspace", workspace.ToString("D"))) != 0 ||
+            await TutorModeAsync(workspace, cancellation) is not null;
     }
 
     private static LessonReference? ReadDocument(MySqlDataReader row, int index) =>

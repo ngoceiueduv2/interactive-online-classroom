@@ -185,6 +185,8 @@ def check_links() -> int:
 
 
 def main() -> None:
+    from tutor_corpus import audit_tutor
+
     required = [
         "README.md", "AGENTS.md", ".github/workflows/bootstrap.yml", ".github/pull_request_template.md",
         ".github/ISSUE_TEMPLATE/agent-task.md", "docs/product.md", "docs/architecture.md", "docs/learning-ux.md",
@@ -201,6 +203,11 @@ def main() -> None:
         page_count, field_count = validate_package(path)
         pages += page_count
         fields += field_count
+        manifest = load(path)
+        base = EXAMPLES / "rubrics" / manifest["lessonId"] / f"v{manifest['version']}"
+        corpus, tutor = base.with_suffix(".corpus.json"), base.with_suffix(".tutor.json")
+        if corpus.is_file() or tutor.is_file():
+            audit_tutor(path, base.with_suffix(".json"), corpus, tutor)
     op = validator("durable-operation.schema.json")
     message = load(EXAMPLES / "mutation.example.json")
     op.validate(message)
@@ -216,7 +223,7 @@ def main() -> None:
     tasks = verify_tasks()
     links = check_links()
     print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} page assets; {fields} fields")
-    print("PASS: three schemas; durable operation example; three negative schema checks")
+    print("PASS: lesson, operation and Tutor schemas; linked private corpus audit; three negative schema checks")
     print(f"PASS: {tasks} task IDs, dependencies acyclic, all FRs mapped; {links} local Markdown links")
     print("Bootstrap only: no app runtime, real media, database or production deployment was tested.")
 

@@ -1,3 +1,4 @@
+import { DocumentZoom } from "./DocumentZoom";
 import {
   useCallback,
   useEffect,
@@ -68,7 +69,7 @@ type Props = {
   onViewport?: LiveStudy["viewport"];
   overlay?: (frame: Frame) => ReactNode;
   panel?: (frame: Frame, manifest?: Manifest) => ReactNode;
-  tools?: (manifest: Manifest) => ReactNode;
+  tools?: (manifest: Manifest, frame?: Frame) => ReactNode;
 };
 
 export default function LessonReader({
@@ -264,9 +265,6 @@ export default function LessonReader({
     scroller.current?.scrollTo(0, 0);
   }
 
-  const zoomSteps = [0.5, 1, 0, 1.5, 2];
-  const zoomStep = zoomSteps.indexOf(zoom);
-
   return (
     <div
       className={styles.reader}
@@ -332,37 +330,7 @@ export default function LessonReader({
             <ControlIcon name="next" />
           </button>
         </div>
-        <div className={styles.navigation}>
-          <button
-            type="button"
-            aria-label={text.zoomOut}
-            title={text.zoomOut}
-            disabled={zoomStep < 1}
-            onClick={() => setZoom(zoomSteps[zoomStep - 1])}
-          >
-            <ControlIcon name="minus" />
-          </button>
-          <select
-            aria-label={text.zoom}
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
-          >
-            <option value={0.5}>50%</option>
-            <option value={1}>{text.fit}</option>
-            <option value={0}>{text.fitWidth}</option>
-            <option value={1.5}>150%</option>
-            <option value={2}>200%</option>
-          </select>
-          <button
-            type="button"
-            aria-label={text.zoomIn}
-            title={text.zoomIn}
-            disabled={zoomStep === zoomSteps.length - 1}
-            onClick={() => setZoom(zoomSteps[zoomStep + 1])}
-          >
-            <ControlIcon name="plus" />
-          </button>
-        </div>
+        <DocumentZoom zoom={zoom} setZoom={setZoom} text={text} />
         {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
         {active && videos && (
           <PageVideo
@@ -377,7 +345,7 @@ export default function LessonReader({
             onTrack={onLessonVideoAudio}
           />
         )}
-        {manifest && tools?.(manifest)}
+        {manifest && tools?.(manifest, active ? frame : undefined)}
       </div>
       <div className={styles.content}>
         <div

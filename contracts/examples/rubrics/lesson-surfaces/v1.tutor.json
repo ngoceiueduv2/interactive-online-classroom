@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-surfaces",
+  "version": 1,
+  "pages": {
+    "p002": {
+      "practice": {
+        "fieldIds": ["raster-answer"],
+        "skill": "Mô tả hình",
+        "hintVi": "Chọn một vật trong hình và thử nói vị trí của nó.",
+        "explanationVi": "Một câu mô tả cụ thể nêu được vật gì và một chi tiết quan sát thấy.",
+        "transfer": {
+          "question": "Which sentence describes where a book is?",
+          "options": ["The book is on the desk.", "The book is interesting."],
+          "answerIndex": 0,
+          "whyVi": "Cụm on the desk chỉ vị trí của quyển sách."
+        }
+      }
+    }
+  }
+}

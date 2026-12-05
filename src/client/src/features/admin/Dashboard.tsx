@@ -1,48 +1,19 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
 import { sendAdminRequest } from "./adminRequest";
 import type { LessonReference } from "../document/contracts";
-import { classroomName } from "../classroom/className";
+import {
+  className,
+  bookValue,
+  type Account,
+  type Mapping,
+  type MappingPage,
+} from "./adminViewParts";
+import { AdminDialogs, type Draft } from "./AdminDialogs";
+import { WorkspacesSection, AccountsSection } from "./AdminSections";
+import { menu, NavIcon, type Section } from "./adminNavigation";
 import styles from "./admin.module.css";
-
-type Account = {
-  id: string;
-  username: string;
-  displayName: string;
-  role: "teacher" | "student";
-};
-type Mapping = {
-  workspaceId: string;
-  label: string | null;
-  linkEnabled: boolean;
-  document: LessonReference | null;
-  createdAt: string;
-  teacherName: string;
-  teacherUsername: string | null;
-  studentName: string;
-  studentUsername: string | null;
-  teacherPath: string | null;
-  studentPath: string | null;
-};
-type MappingPage = { rows: Mapping[]; hasMore: boolean };
-type Draft = "create" | "profile";
-const menu = {
-  classes: "Lớp học",
-  profiles: "Hồ sơ",
-  reports: "Báo cáo",
-} as const;
-type Section = keyof typeof menu;
-const calendar = new Intl.DateTimeFormat("vi-VN", {
-  dateStyle: "short",
-  timeZone: "Asia/Bangkok",
-});
 
 function readSection(): Section {
   const view = new URLSearchParams(location.search).get("view");
@@ -396,387 +367,63 @@ export function Dashboard({
           </p>
         )}
         {section === "classes" && (
-          <section className={styles.listCard} aria-label="Danh sách lớp">
-            <div className={styles.filters}>
-              <form
-                className={styles.search}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setPage(1);
-                  setSearch(draftSearch.trim());
-                }}
-              >
-                <input
-                  type="search"
-                  value={draftSearch}
-                  onChange={(event) => {
-                    setDraftSearch(event.target.value);
-                    if (!event.target.value) {
-                      setPage(1);
-                      setSearch("");
-                    }
-                  }}
-                  aria-label="Tìm lớp học"
-                  placeholder="Tìm theo lớp, giáo viên hoặc học sinh"
-                  maxLength={100}
-                />
-                <button type="submit">Tìm</button>
-              </form>
-              <select
-                aria-label="Trạng thái link"
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Mọi trạng thái link</option>
-                <option value="enabled">Đang bật</option>
-                <option value="disabled">Tạm khóa</option>
-              </select>
-            </div>
-            {mappingError ? (
-              <LoadError retry={() => setRevision(revision + 1)} />
-            ) : !mappings ? (
-              <p className={styles.emptyList} role="status">
-                Đang tải lớp học…
-              </p>
-            ) : !mappings.rows.length ? (
-              <p className={styles.emptyList}>
-                {search || status
-                  ? "Không tìm thấy lớp phù hợp."
-                  : "Chưa có lớp học."}
-              </p>
-            ) : (
-              <div className={styles.tableScroll}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Lớp</th>
-                      <th>Giáo viên</th>
-                      <th>Học sinh</th>
-                      <th>Trạng thái link</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mappings.rows.map((row) => (
-                      <tr key={row.workspaceId}>
-                        <td>
-                          <strong>{className(row)}</strong>
-                          <small>
-                            Tạo {calendar.format(new Date(row.createdAt))}
-                          </small>
-                        </td>
-                        <td>
-                          <Person
-                            name={row.teacherName}
-                            code={row.teacherUsername}
-                          />
-                        </td>
-                        <td>
-                          <Person
-                            name={row.studentName}
-                            code={row.studentUsername}
-                          />
-                        </td>
-                        <td>
-                          <Status enabled={row.linkEnabled} />
-                        </td>
-                        <td>
-                          <div className={styles.actions}>
-                            <button
-                              type="button"
-                              aria-label="Sao chép link giáo viên"
-                              disabled={!row.teacherPath}
-                              onClick={() => void copySeat(row, "teacher")}
-                            >
-                              Link giáo viên
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Sao chép link học sinh"
-                              disabled={!row.studentPath}
-                              onClick={() => void copySeat(row, "student")}
-                            >
-                              Link học sinh
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormError("");
-                                setLinks(row);
-                              }}
-                            >
-                              Quản lý link
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setHistoryRow(row)}
-                            >
-                              Lịch sử
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {(mappings?.hasMore || page > 1) && (
-              <div className={styles.pageControls}>
-                <button
-                  type="button"
-                  disabled={page === 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {page}</span>
-                <button
-                  type="button"
-                  disabled={!mappings?.hasMore}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Trang sau
-                </button>
-              </div>
-            )}
-          </section>
+          <WorkspacesSection
+            draftSearch={draftSearch}
+            setDraftSearch={setDraftSearch}
+            setSearch={setSearch}
+            page={page}
+            setPage={setPage}
+            status={status}
+            setStatus={setStatus}
+            search={search}
+            mappings={mappings}
+            mappingError={mappingError}
+            retry={() => setRevision(revision + 1)}
+            copySeat={copySeat}
+            history={setHistoryRow}
+            manage={(row) => {
+              setFormError("");
+              setLinks(row);
+            }}
+          />
         )}
         {section === "profiles" && (
-          <section className={styles.listCard} aria-label="Danh sách hồ sơ">
-            <div className={styles.filters}>
-              <input
-                type="search"
-                aria-label="Tìm hồ sơ"
-                placeholder="Tìm theo tên hoặc mã hồ sơ"
-                value={profileQuery}
-                onChange={(event) => setProfileQuery(event.target.value)}
-              />
-              <select
-                aria-label="Lọc vai trò"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-              >
-                <option value="">Mọi vai trò</option>
-                <option value="teacher">Giáo viên</option>
-                <option value="student">Học sinh</option>
-              </select>
-            </div>
-            {accountError ? (
-              <LoadError retry={() => setAccountRetry(accountRetry + 1)} />
-            ) : !profiles ? (
-              <p className={styles.emptyList} role="status">
-                Đang tải hồ sơ…
-              </p>
-            ) : profiles.length ? (
-              <div className={styles.tableScroll}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Tên hiển thị</th>
-                      <th>Mã hồ sơ</th>
-                      <th>Vai trò</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profiles.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <strong>{item.displayName}</strong>
-                        </td>
-                        <td>{item.username}</td>
-                        <td>
-                          {item.role === "teacher" ? "Giáo viên" : "Học sinh"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className={styles.emptyList}>Không tìm thấy hồ sơ phù hợp.</p>
-            )}
-          </section>
+          <AccountsSection
+            profileQuery={profileQuery}
+            setProfileQuery={setProfileQuery}
+            role={role}
+            setRole={setRole}
+            profiles={profiles}
+            accountError={accountError}
+            retry={() => setAccountRetry(accountRetry + 1)}
+          />
         )}
         {section === "reports" && <MonthlyReport expired={expired} />}
       </main>
-      {draft && (
-        <Dialog
-          title={draft === "create" ? "Tạo lớp 1–1" : "Thêm hồ sơ"}
-          close={() => setDraft(undefined)}
-          busy={pending}
-        >
-          {draft === "create" && !accounts ? (
-            accountError ? (
-              <LoadError retry={() => setAccountRetry(accountRetry + 1)} />
-            ) : (
-              <p role="status">Đang tải hồ sơ…</p>
-            )
-          ) : draft === "create" && (!teachers.length || !students.length) ? (
-            <>
-              <p>Thêm ít nhất một giáo viên và một học sinh để tạo lớp.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  navigate("profiles");
-                  openDraft("profile");
-                }}
-              >
-                Thêm hồ sơ
-              </button>
-            </>
-          ) : (
-            <form
-              className={styles.editor}
-              onSubmit={(event) => void save(event)}
-            >
-              {draft === "create" ? (
-                <>
-                  <label>
-                    Tên lớp <small>Không bắt buộc</small>
-                    <input
-                      name="label"
-                      maxLength={100}
-                      placeholder="Ví dụ: Toán chiều thứ Ba"
-                    />
-                  </label>
-                  <div className={styles.field}>
-                    <label htmlFor="teacherId">Giáo viên</label>
-                    <AccountSelect name="teacherId" accounts={teachers} />
-                  </div>
-                  <div className={styles.field}>
-                    <label htmlFor="studentId">Học sinh</label>
-                    <AccountSelect name="studentId" accounts={students} />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className={styles.field}>
-                    <label htmlFor="profile-role">Vai trò</label>
-                    <select id="profile-role" name="role">
-                      <option value="teacher">Giáo viên</option>
-                      <option value="student">Học sinh</option>
-                    </select>
-                  </div>
-                  <label>
-                    Tên hiển thị
-                    <input name="displayName" maxLength={100} required />
-                  </label>
-                </>
-              )}
-              {formError && (
-                <p className={styles.problem} role="alert">
-                  {formError}
-                </p>
-              )}
-              <button
-                type="submit"
-                className={styles.primary}
-                disabled={pending}
-              >
-                {pending
-                  ? "Đang lưu…"
-                  : draft === "create"
-                    ? "Tạo link lớp"
-                    : "Lưu hồ sơ"}
-              </button>
-            </form>
-          )}
-        </Dialog>
-      )}
-      {links && (
-        <Dialog
-          title={className(links)}
-          close={() => setLinks(undefined)}
-          busy={pending}
-        >
-          <div className={styles.linkStatus}>
-            <Status enabled={links.linkEnabled} />
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => void toggleLinks()}
-            >
-              {pending
-                ? "Đang lưu…"
-                : links.linkEnabled
-                  ? "Tạm khóa link"
-                  : "Bật lại link"}
-            </button>
-          </div>
-          <p className={styles.caption}>
-            Tạm khóa ngăn lượt vào mới. Người đang học có thể tiếp tục.
-          </p>
-          <Invite
-            path={links.teacherPath}
-            label="Link giáo viên"
-            name={links.teacherName}
-          />
-          <Invite
-            path={links.studentPath}
-            label="Link học sinh"
-            name={links.studentName}
-          />
-          <section aria-label="Tài liệu của lớp">
-            <h3>Tài liệu của lớp</h3>
-            {attachedBooks?.length ? (
-              <ul>
-                {attachedBooks.map((book) => (
-                  <li key={bookValue(book)}>
-                    {book.title} · v{book.version}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {bookLoadError ? (
-              <LoadError retry={() => setRevision(revision + 1)} />
-            ) : catalog && attachedBooks ? (
-              <form
-                className={styles.editor}
-                onSubmit={(event) => void pinLesson(event)}
-              >
-                <label>
-                  Tài liệu
-                  <select name="document" defaultValue="" required>
-                    <option value="" disabled>
-                      Chọn theo tên
-                    </option>
-                    {catalog
-                      .filter(
-                        (book) =>
-                          !attachedBooks.some(
-                            (item) => bookValue(item) === bookValue(book),
-                          ),
-                      )
-                      .map((book) => (
-                        <option key={bookValue(book)} value={bookValue(book)}>
-                          {book.title} · v{book.version}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <button
-                  type="submit"
-                  className={styles.primary}
-                  disabled={pending}
-                >
-                  Gắn tài liệu
-                </button>
-              </form>
-            ) : (
-              <p role="status">Đang tải tài liệu…</p>
-            )}
-          </section>
-          {formError && (
-            <p className={styles.problem} role="alert">
-              {formError}
-            </p>
-          )}
-        </Dialog>
-      )}
+      <AdminDialogs
+        draft={draft}
+        links={links}
+        accounts={accounts}
+        accountError={accountError}
+        teachers={teachers}
+        students={students}
+        pending={pending}
+        formError={formError}
+        closeDraft={() => setDraft(undefined)}
+        closeLinks={() => setLinks(undefined)}
+        retryAccounts={() => setAccountRetry(accountRetry + 1)}
+        openNewProfile={() => {
+          navigate("profiles");
+          openDraft("profile");
+        }}
+        save={save}
+        toggleLinks={toggleLinks}
+        attachedBooks={attachedBooks}
+        catalog={catalog}
+        bookLoadError={bookLoadError}
+        retryBooks={() => setRevision(revision + 1)}
+        pinLesson={pinLesson}
+      />
       {historyRow && (
         <WorkspaceHistory
           workspace={{ ...historyRow, label: className(historyRow) }}
@@ -785,183 +432,5 @@ export function Dashboard({
         />
       )}
     </div>
-  );
-}
-
-function LoadError({ retry }: { retry: () => void }) {
-  return (
-    <div className={styles.emptyList}>
-      <p role="status">Chưa tải được danh sách.</p>
-      <button type="button" onClick={retry}>
-        Tải lại
-      </button>
-    </div>
-  );
-}
-
-function className(row: Mapping) {
-  return classroomName(row.workspaceId, row.label);
-}
-
-const bookValue = (book: LessonReference) => `${book.id}/${book.version}`;
-
-function Person({ name, code }: { name: string; code: string | null }) {
-  return (
-    <>
-      <strong>{name}</strong>
-      {code && code !== name && <small>{code}</small>}
-    </>
-  );
-}
-
-function Status({ enabled }: { enabled: boolean }) {
-  return (
-    <span className={enabled ? styles.enabled : styles.disabled}>
-      {enabled ? "Đang bật" : "Tạm khóa"}
-    </span>
-  );
-}
-
-function AccountSelect({
-  name,
-  accounts,
-}: {
-  name: string;
-  accounts: Account[];
-}) {
-  const counts = new Map<string, number>();
-  for (const { displayName: name } of accounts) {
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return (
-    <select id={name} name={name} defaultValue="" required>
-      <option value="" disabled>
-        Chọn hồ sơ
-      </option>
-      {accounts.map((item) => (
-        <option key={item.id} value={item.id}>
-          {(counts.get(item.displayName) ?? 0) > 1
-            ? `${item.displayName} (${item.username})`
-            : item.displayName}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Dialog({
-  title,
-  close,
-  busy,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  busy: boolean;
-  children: ReactNode;
-}) {
-  const node = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    node.current?.showModal();
-  }, []);
-  return (
-    <dialog
-      className={styles.history}
-      ref={node}
-      onClose={close}
-      aria-labelledby="admin-dialog-title"
-      onCancel={(event) => {
-        if (busy) event.preventDefault();
-      }}
-    >
-      <section className={styles.card}>
-        <header className={styles.header}>
-          <h2 id="admin-dialog-title">{title}</h2>
-          <form method="dialog">
-            <button type="submit" disabled={busy}>
-              Đóng
-            </button>
-          </form>
-        </header>
-        {children}
-      </section>
-    </dialog>
-  );
-}
-
-function Invite({
-  path,
-  label,
-  name,
-}: {
-  path: string | null;
-  label: string;
-  name: string;
-}) {
-  const [notice, setNotice] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const url = path ? new URL(path, location.origin).href : "";
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice("Đã sao chép.");
-    } catch {
-      input.current?.focus();
-      input.current?.select();
-      setNotice("Link đã được chọn. Hãy nhấn Ctrl+C hoặc ⌘C để sao chép.");
-    }
-  }
-  return (
-    <div className={styles.inviteCard}>
-      <label>
-        {label} <small>{name}</small>
-        {url && (
-          <input
-            aria-label={label + " cho " + name}
-            ref={input}
-            value={url}
-            readOnly
-            onFocus={(event) => event.target.select()}
-          />
-        )}
-      </label>
-      {url ? (
-        <button
-          type="button"
-          aria-label={"Sao chép " + label}
-          disabled={!url}
-          onClick={() => void copy()}
-        >
-          Sao chép
-        </button>
-      ) : (
-        <small>Không đọc được link đã lưu.</small>
-      )}
-      {notice && <small role="status">{notice}</small>}
-    </div>
-  );
-}
-
-function NavIcon({ section }: { section: Section }) {
-  const paths = {
-    classes: "M3 5h18v11H3z M9 20h6m-3-4v4",
-    profiles:
-      "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m15 0v-2a4 4 0 0 0-3-4m-6-3a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm6-8a4 4 0 0 1 0 8",
-    reports: "M5 3h14v18H5z M8 16v-3m4 3v-6m4 6V7",
-  };
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="19"
-      height="19"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={paths[section]} />
-    </svg>
   );
 }

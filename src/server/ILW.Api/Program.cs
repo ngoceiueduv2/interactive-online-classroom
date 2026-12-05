@@ -26,6 +26,8 @@ builder.Services.AddSingleton<LessonStore>();
 builder.Services.AddSingleton<LessonContent>();
 builder.Services.AddSingleton<LessonCatalog>();
 builder.Services.AddSingleton<LessonRubrics>();
+builder.Services.AddSingleton<TutorContent>();
+builder.Services.AddHttpClient<TutorProvider>();
 builder.Services.AddSingleton<LearningStore>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 builder.Services.AddSingleton<AccountStore>();

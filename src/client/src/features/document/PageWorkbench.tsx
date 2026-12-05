@@ -1,0 +1,280 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useExerciseChecks } from "./ExerciseCheckLayer";
+import type { Frame } from "./LessonPages";
+import {
+  latestDraft,
+  type AnswerValue,
+  type Point,
+  type Role,
+  type Stroke,
+} from "./learningTypes";
+import type { LearningWorkspace } from "./LearningWorkspace";
+import type { LiveStudy } from "./LiveStudy";
+import { AnswerField, placement } from "./AnswerFields";
+import {
+  VectorLayer,
+  lineStyle,
+  type DisplayStroke,
+  type Tool,
+} from "./VectorLayer";
+import { words, type Language } from "./workbenchWords";
+import styles from "./workbench.module.css";
+export function PageWorkbench({
+  frame,
+  workspace,
+  live,
+  state,
+  role,
+  language,
+  tool,
+  record,
+  focus,
+  question,
+  scrollToQuestion = true,
+  onShown,
+  canCheck,
+}: {
+  frame: Frame;
+  workspace: LearningWorkspace;
+  live: LiveStudy;
+  state: ReturnType<LearningWorkspace["snapshot"]>;
+  role: Role;
+  language: Language;
+  tool: Tool;
+  record: (stroke: Stroke, removed: boolean) => void;
+  focus?: (page: string, question: string | null, navigate?: boolean) => void;
+  scrollToQuestion?: boolean;
+  question?: string | null;
+  onShown: (page: string) => void;
+  canCheck: boolean;
+}) {
+  const labels = words[language];
+  const { pageId, fields } = frame.metadata;
+  const activity = useSyncExternalStore(live.subscribe, live.snapshot);
+  const [writing, setWriting] = useState<Point>();
+  const focusBox = useRef<HTMLDivElement>(null);
+  const shown = useRef(onShown);
+  shown.current = onShown;
+  const valid = state.page === pageId && state.ready;
+  useEffect(() => {
+    workspace.showPage(pageId);
+    shown.current(pageId);
+  }, [pageId, workspace]);
+  useEffect(() => {
+    if (scrollToQuestion)
+      focusBox.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [question, scrollToQuestion]);
+  const objects = state.page === pageId ? state.objects : [];
+  const drafts = useMemo(
+    () => state.drafts.filter((draft) => draft.page === pageId),
+    [state.drafts, pageId],
+  );
+  const responses = new Map(
+    objects
+      .filter((object) => object.kind === "responses")
+      .map((object) => [object.id, object]),
+  );
+  const { gradeByField, exerciseActions } = useExerciseChecks({
+    frame,
+    workspace,
+    language,
+    canCheck,
+    valid,
+    online: state.online,
+    drafts,
+    responses,
+  });
+  const strokes = useMemo(() => {
+    const strokeMap = new Map<string, DisplayStroke>();
+    for (const value of state.page === pageId ? state.objects : [])
+      if (value.kind === "annotations") {
+        strokeMap.set(value.id, {
+          stroke: value.payload,
+          mine: value.authorRole === role,
+        });
+      }
+    for (const draft of drafts) {
+      if (latestDraft(drafts, draft.target) !== draft) continue;
+      if (draft.change.kind === "annotation.upsert")
+        strokeMap.set(draft.change.payload.annotationId, {
+          stroke: draft.change.payload,
+          mine: true,
+        });
+      if (draft.change.kind === "annotation.delete")
+        strokeMap.delete(draft.change.payload.annotationId);
+    }
+    return [...strokeMap.values()];
+  }, [state.page, state.objects, drafts, role, pageId]);
+  const marker =
+    activity.cursor?.kind === "cursor" && activity.cursor.pageId === pageId
+      ? activity.cursor.payload
+      : undefined;
+  const remoteStroke =
+    activity.stroke?.kind === "stroke" && activity.stroke.pageId === pageId
+      ? activity.stroke.payload
+      : undefined;
+  const remoteDraft =
+    activity.draft?.kind === "draft" && activity.draft.pageId === pageId
+      ? activity.draft.payload
+      : undefined;
+  const focused = fields.find((field) => field.questionId === question);
+  const box =
+    focused &&
+    ("region" in focused ? focused.region : focused.options[0]?.region);
+  const ink = fields.filter((field) => field.type === "ink");
+  const hitInk = (point: Point) =>
+    ink.find(
+      ({ region }) =>
+        point.x >= region.x &&
+        point.x <= region.x + region.width &&
+        point.y >= region.y &&
+        point.y <= region.y + region.height,
+    );
+  return (
+    <div className={styles.sheet} data-editable={valid && tool === "select"}>
+      {exerciseActions}
+      {box && (
+        <div
+          ref={focusBox}
+          style={placement(box)}
+          className={styles.question}
+          data-study-question={question}
+        />
+      )}
+      {marker && (
+        <span
+          style={{ left: marker.x * 100 + "%", top: marker.y * 100 + "%" }}
+          className={styles.cursor}
+          data-remote-cursor
+          aria-hidden="true"
+        />
+      )}
+      {remoteDraft && role === "teacher" && (
+        <output className={styles.draft} data-study-draft aria-live="off">
+          {language === "vi" ? "Đang nhập" : "Live draft"} · {remoteDraft.text}
+        </output>
+      )}
+      {fields.map((field) => {
+        const target = "responses/" + field.id;
+        const optimistic = latestDraft(drafts, target)?.change;
+        const stored = responses.get(field.id);
+        const value: AnswerValue =
+          optimistic?.kind === "response.upsert"
+            ? optimistic.payload.value
+            : stored?.kind === "responses"
+              ? stored.payload.value
+              : null;
+        return (
+          <AnswerField
+            key={field.id}
+            field={field}
+            value={value}
+            grade={gradeByField.get(field.id)}
+            role={role}
+            language={language}
+            writable={valid && role === "student" && !state.storageError}
+            focus={() => focus?.(pageId, field.questionId)}
+            draftPreview={(text) => live.draft(pageId, field.id, text)}
+            submit={(value, debounce) => {
+              if (
+                stored?.kind === "responses" &&
+                JSON.stringify(value) ===
+                  JSON.stringify(stored.payload.value) &&
+                !optimistic
+              )
+                return;
+              workspace.submit(
+                {
+                  kind: "response.upsert",
+                  payload: { fieldId: field.id, value },
+                },
+                target,
+                pageId,
+                undefined,
+                debounce,
+              );
+            }}
+          />
+        );
+      })}
+      <VectorLayer
+        width={frame.width}
+        height={frame.height}
+        tool={valid ? tool : "select"}
+        strokes={strokes}
+        remoteStroke={remoteStroke}
+        commit={(points, kind) =>
+          record(
+            {
+              annotationId: crypto.randomUUID(),
+              pageId,
+              fieldId: hitInk(points[0])?.id,
+              kind,
+              points,
+              style: lineStyle(kind),
+            },
+            false,
+          )
+        }
+        erase={(stroke) => record(stroke, true)}
+        openText={setWriting}
+        preview={(points, kind) => live.stroke(pageId, kind, points)}
+      />
+      {writing && (
+        <form
+          className={styles.annotation}
+          style={placement({
+            x: Math.min(writing.x, 0.58),
+            y: Math.min(writing.y, 0.8),
+            width: 0.42,
+            height: 0.2,
+          })}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const content = String(
+              new FormData(event.currentTarget).get("text"),
+            ).trim();
+            if (content)
+              record(
+                {
+                  annotationId: crypto.randomUUID(),
+                  pageId,
+                  kind: "text",
+                  text: content,
+                  region: {
+                    x: Math.min(writing.x, 0.58),
+                    y: Math.min(writing.y, 0.86),
+                    width: 0.42,
+                    height: 0.14,
+                  },
+                  style: { color: "#253f81", width: 0.01, opacity: 1 },
+                },
+                false,
+              );
+            setWriting(undefined);
+          }}
+        >
+          <textarea
+            name="text"
+            aria-label={labels.annotation}
+            maxLength={300}
+            autoFocus
+            required
+          />
+          <div>
+            <button type="submit">{labels.add}</button>{" "}
+            <button type="button" onClick={() => setWriting(undefined)}>
+              {labels.cancel}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

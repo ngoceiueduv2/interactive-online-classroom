@@ -3447,6 +3447,230 @@ test("rejects direct hint calls while the teacher is present or reserved", async
   }
 });
 
+test("keeps Tutor answers tied to a saved solo check and carries progress to the teacher", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const settings = `/api/v1/workspaces/${links.workspaceId}/tutor`;
+  const available = await admin.get(settings);
+  expect(available.ok()).toBe(true);
+  expect((await available.json()).mode).toBe("authored");
+  expect(
+    (await admin.put(settings, { data: { mode: "invalid" } })).status(),
+  ).toBe(400);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-surfaces", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const contexts = await Promise.all([
+    browser.newContext({ baseURL }),
+    browser.newContext({ baseURL }),
+  ]);
+  try {
+    const student = await contexts[0].newPage();
+    const teacher = await contexts[1].newPage();
+    await student.goto(links.studentPath);
+    await join({ page: student, context: contexts[0] });
+    await student
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("1");
+    const launcher = student.getByRole("button", {
+      name: "Tutor",
+      exact: true,
+    });
+    await launcher.click();
+    const panel = student.getByRole("dialog", { name: "Tutor", exact: true });
+    const scenario = panel.getByRole("combobox", { name: "Em muốn học gì?" });
+    await scenario.selectOption("vocabulary");
+    await panel.getByRole("button", { name: "corner", exact: true }).click();
+    await expect(
+      panel.getByText("The chair is in the corner of the room."),
+    ).toBeVisible();
+    await panel.getByRole("button", { name: "Lưu vào sổ ôn" }).click();
+    await expect(panel.getByText("Đã lưu vào sổ ôn.")).toBeVisible();
+    await scenario.selectOption("spaced");
+    await expect(panel.getByText("Hôm nay chưa có thẻ đến hạn.")).toBeVisible();
+    await scenario.selectOption("review");
+    await expect(
+      panel.getByRole("button", { name: "Xem đáp án" }),
+    ).toBeDisabled();
+    await expect(panel.getByText(/Hãy điền đủ ô/)).toBeVisible();
+    await panel.getByRole("button", { name: "Đóng", exact: true }).click();
+
+    const answer = student.locator("[data-field-id=raster-answer]");
+    await answer.fill("I see a sign.");
+    await answer.press("Tab");
+    const check = student.getByRole("button", {
+      name: "Kiểm tra · Picture practice",
+    });
+    await expect(check).toBeEnabled();
+    await check.click();
+    await expect(check).toContainText("GV");
+    await check.click();
+    await expect(check).toBeEnabled();
+    await launcher.click();
+    await scenario.selectOption("review");
+    await panel.getByRole("button", { name: "Xem đáp án" }).click();
+    await expect(panel.getByText("Describe one visible detail.")).toBeVisible();
+    await panel
+      .getByRole("button", { name: "The book is on the desk." })
+      .click();
+    await expect(panel.getByText(/Đúng.*on the desk/)).toBeVisible();
+
+    await panel.getByRole("button", { name: "Đóng", exact: true }).click();
+    await answer.fill("I see a sign above the door.");
+    await answer.press("Tab");
+    await expect(check).toBeEnabled();
+    await launcher.click();
+    await scenario.selectOption("review");
+    await expect(
+      panel.getByRole("button", { name: "Xem đáp án" }),
+    ).toBeDisabled();
+    await expect(panel.getByText(/Hãy điền đủ ô/)).toBeVisible();
+    await expect(panel.getByText("Describe one visible detail.")).toHaveCount(
+      0,
+    );
+    expect(
+      (await admin.put(settings, { data: { mode: "off" } })).status(),
+    ).toBe(204);
+    await expect(panel).toBeHidden();
+    await expect(launcher).toBeHidden();
+    expect(
+      (await admin.put(settings, { data: { mode: "authored" } })).status(),
+    ).toBe(204);
+    await launcher.click();
+    await expect(panel).toBeVisible();
+
+    await teacher.goto(links.teacherPath);
+    await join({ page: teacher, context: contexts[1] });
+    await expect(panel).toBeHidden();
+    await teacher
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("1");
+    await teacher.getByRole("button", { name: "Tiến độ tự học" }).click();
+    const handoff = teacher.getByRole("dialog", { name: "Tiến độ tự học" });
+    await expect(handoff.getByText("p002 · practice · 1 lượt")).toBeVisible();
+    await expect(handoff.getByText("1/1", { exact: true })).toBeVisible();
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test("keeps a Tutor key on the device and falls back across synthetic Gemini responses", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  const settings = `/api/v1/workspaces/${links.workspaceId}/tutor`;
+  const availability = await (await admin.get(settings)).json();
+  test.skip(
+    !availability.options.includes("browser"),
+    "Requires a synthetic deployment with browser Tutor enabled.",
+  );
+  expect(
+    (await admin.put(settings, { data: { mode: "browser" } })).status(),
+  ).toBe(204);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-surfaces", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    const key = "fixture-browser-tutor-key";
+    const providerCalls: string[] = [];
+    const signaling: string[] = [];
+    page.on("websocket", (socket) =>
+      socket.on("framesent", ({ payload }) => signaling.push(String(payload))),
+    );
+    await page.route(
+      "https://generativelanguage.googleapis.com/**",
+      async (route) => {
+        const request = route.request();
+        const headers = {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "content-type, x-goog-api-key",
+        };
+        if (request.method() === "OPTIONS") {
+          await route.fulfill({ status: 204, headers });
+          return;
+        }
+        expect(request.headers()["x-goog-api-key"]).toBe(key);
+        expect(request.url()).not.toContain(key);
+        expect(request.postData()).not.toContain(links.workspaceId);
+        expect(request.postData()).not.toContain("student1");
+        providerCalls.push(request.url());
+        if (providerCalls.length % 2 === 1) {
+          await route.fulfill({ status: 429, headers, json: {} });
+          return;
+        }
+        await route.fulfill({
+          headers,
+          json: {
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        replyVi: "Chỉ ra một chi tiết em thấy.",
+                        exampleEn: "The bird is above the window.",
+                        nextStepVi: "Thử một câu khác.",
+                        takeaway: "",
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        });
+      },
+    );
+    await page.goto(links.studentPath);
+    await join({ page, context });
+    await page
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("1");
+    await page.getByRole("button", { name: "Tutor", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "Tutor", exact: true });
+    await panel.getByRole("button", { name: "Hỏi Tutor AI" }).click();
+    await panel.getByLabel("3. Dán khóa").fill(key);
+    await panel.getByRole("button", { name: "Kiểm tra và lưu" }).click();
+    await expect(
+      panel.getByText("Đã lưu khóa trên thiết bị này."),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
+    ).toBe(key);
+    await panel.getByRole("button", { name: "Hỏi Tutor AI" }).click();
+    await expect(panel.getByText("Chỉ ra một chi tiết em thấy.")).toBeVisible();
+    expect(providerCalls).toHaveLength(4);
+    expect(providerCalls[0]).not.toBe(providerCalls[1]);
+    expect(signaling.some((frame) => frame.includes("PrepareTutor"))).toBe(
+      true,
+    );
+    expect(signaling.every((frame) => !frame.includes(key))).toBe(true);
+    await panel.getByRole("button", { name: "Cài đặt kết nối" }).click();
+    await panel.getByRole("button", { name: "Xóa khóa khỏi thiết bị" }).click();
+    expect(
+      await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
+    ).toBeNull();
+  } finally {
+    await context.close();
+  }
+});
+
 type RecordingFixture = Window & {
   recordingFile?: Blob;
   failRecordingWrite?: boolean;
@@ -4127,6 +4351,32 @@ test("records a playable screen with microphone, system audio or classroom audio
       expect(
         await from.evaluate(() => (window as RecordingFixture).recordingChunks),
       ).toBe(1);
+    }
+    if (!longSample) {
+      await startRecording();
+      await from.waitForFunction(
+        () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
+      );
+      await from.evaluate(() => {
+        (window as RecordingFixture).blockRecordingWrite = true;
+      });
+      await from.waitForFunction(
+        () => !!(window as RecordingFixture).unblockRecordingWrite,
+      );
+      await stop.click();
+      await expect(peerIcon).toHaveCount(0);
+      await expect(from.getByText(/Không thể ghi tiếp/)).toBeVisible({
+        timeout: 25_000,
+      });
+      await expect(
+        from.getByRole("link", { name: "Tải từ bản tạm" }),
+      ).toBeVisible();
+      await expect(record).toBeEnabled();
+      await from.evaluate(() => {
+        const fixture = window as RecordingFixture;
+        fixture.blockRecordingWrite = false;
+        fixture.unblockRecordingWrite = undefined;
+      });
     }
     await startRecording();
     await from.waitForFunction(

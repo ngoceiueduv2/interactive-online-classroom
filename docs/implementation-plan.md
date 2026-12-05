@@ -12,7 +12,7 @@ The canonical queue is [planning/tasks.json](../planning/tasks.json). Task IDs a
 | G3 Live PDF teaching | ILW-007, 008, 022 | Real-time focus, PDF anchors in chat and notes, reconnect and next-day restore, local book pilot with page audio and a private grading rubric. | 3–6 days |
 | G4 Everyday classroom use | ILW-023–043 | One-step entry, a compact stage, native book navigation, exercise checks, recoverable chat, and reusable book packaging, authoring and validation. | Review with prepared local lessons |
 | G5 Validate and ready | ILW-012 | E2E, real devices and networks, 90-minute soak, benchmark, staged rollout/rollback report. | 3–7 days |
-| After MVP | ILW-013, 014 | Metadata authoring and optional advanced interactions/noise suppression. | Evidence-driven |
+| After MVP | ILW-013, 014, 045–050 | Optional authoring and advanced interactions, local recording recovery, versioned video, Tutor and solo-study evidence. | Evidence-driven |
 
 G1 is the first classroom a teacher can use. The owner authorized moving it before the learning core on 2026-12-01 because course books are unavailable for the first release. G0 remains the technical bootstrap. Tasks can overlap if dependencies are satisfied and file boundaries do not conflict. Critical defects (data loss, room leak, audio unusable, corrupt recording) block release. Other defects are prioritized by direct learning impact.
 

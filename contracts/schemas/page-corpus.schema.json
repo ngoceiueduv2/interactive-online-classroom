@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "page-corpus.schema.json",
+  "title": "Private authored reading and examples by page",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "pages": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "goalVi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "readingEn": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 3600
+          },
+          "vocabulary": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "guideVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 480
+                },
+                "exampleEn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "guideVi",
+                "exampleEn"
+              ]
+            },
+            "maxItems": 12,
+            "minItems": 0
+          },
+          "grammar": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "guideVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 480
+                },
+                "exampleEn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "guideVi",
+                "exampleEn"
+              ]
+            },
+            "maxItems": 12,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "goalVi",
+          "readingEn",
+          "vocabulary",
+          "grammar"
+        ]
+      },
+      "maxProperties": 500
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "lessonId",
+    "version",
+    "pages"
+  ]
+}

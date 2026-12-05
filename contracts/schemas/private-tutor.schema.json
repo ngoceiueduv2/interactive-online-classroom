@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "private-tutor.schema.json",
+  "title": "Private Tutor guidance by page and exercise",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "pages": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fieldIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+              },
+              "maxItems": 60,
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "skill": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "hintVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 480
+            },
+            "explanationVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            "transfer": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 140
+                  },
+                  "maxItems": 4,
+                  "minItems": 2,
+                  "uniqueItems": true
+                },
+                "answerIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "whyVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 480
+                }
+              },
+              "required": [
+                "question",
+                "options",
+                "answerIndex",
+                "whyVi"
+              ]
+            }
+          },
+          "required": [
+            "fieldIds",
+            "skill"
+          ]
+        },
+        "maxProperties": 24
+      },
+      "maxProperties": 500
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "lessonId",
+    "version",
+    "pages"
+  ]
+}

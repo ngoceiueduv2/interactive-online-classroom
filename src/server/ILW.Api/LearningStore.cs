@@ -22,7 +22,7 @@ internal sealed record OperationResult(string Status, long WorkspaceRevision, Gu
 internal sealed record LearningSnapshot(LessonReference? Lesson, long WorkspaceRevision, string? PageId,
     IReadOnlyList<LearningObject> Objects, long? NextAfter);
 
-internal sealed class LearningStore(ClassroomStore database, LessonCatalog catalog, LessonRubrics rubrics)
+internal sealed partial class LearningStore(ClassroomStore database, LessonCatalog catalog, LessonRubrics rubrics)
 {
     private static readonly string[] tables = ["responses", "reviews", "annotations", "notes"];
     private static readonly string snapshotQuery = string.Join(" UNION ALL ", tables.Select(table => $"""
@@ -187,24 +187,27 @@ internal sealed class LearningStore(ClassroomStore database, LessonCatalog catal
         var workspace = await ReadDocumentAsync(connection, transaction, member.WorkspaceId, scope, false, cancellationToken)
             ?? throw new HubException("Invalid classroom document.");
         var package = await RequirePackageAsync(workspace, cancellationToken);
-        IReadOnlySet<string>? fieldIds = null;
-        if (exerciseId is not null && !package.Exercises.TryGetValue((pageId!, exerciseId), out fieldIds))
-            throw new HubException("Invalid exercise in this document.");
-        var responses = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        var filter = "AND NOT deleted AND author_role = 'student'" + (pageId is null ? "" : " AND page_id = @page");
-        using (var command = ObjectQuery(connection, transaction, "responses", scope, filter))
+        if (exerciseId is not null)
         {
-            if (pageId is not null) command.Parameters.AddWithValue("@page", pageId);
+            var exercise = await ReadExerciseAsync(connection, transaction, scope, package, pageId!, exerciseId, cancellationToken);
+            var checkedWork = await rubrics.AssessAsync(package, workspace.Revision, exercise.Responses, cancellationToken, exercise.Fields);
+            if (checkedWork is not null && member.SoloStudy)
+                await RecordCheckAsync(connection, transaction, scope, pageId!, exerciseId, exercise, checkedWork, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return checkedWork;
+        }
+        var responses = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        using (var command = ObjectQuery(connection, transaction, "responses", scope, "AND NOT deleted AND author_role = 'student'"))
+        {
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
                 var response = ReadObject("responses", reader);
-                if (fieldIds is null || fieldIds.Contains(response.Id))
-                    responses.Add(response.Id, response.Payload.GetProperty("value"));
+                responses.Add(response.Id, response.Payload.GetProperty("value"));
             }
         }
         await transaction.CommitAsync(cancellationToken);
-        return await rubrics.AssessAsync(package, workspace.Revision, responses, cancellationToken, fieldIds);
+        return await rubrics.AssessAsync(package, workspace.Revision, responses, cancellationToken);
     }
 
     private static async Task VerifyInkAsync(MySqlConnection connection, MySqlTransaction transaction, string workspace,

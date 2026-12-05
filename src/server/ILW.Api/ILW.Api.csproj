@@ -42,5 +42,9 @@
              Link="private-rubrics/lesson-surfaces/v1.json"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-surfaces/v1.corpus.json;../../../contracts/examples/rubrics/lesson-surfaces/v1.tutor.json"
+             Link="private-rubrics/lesson-surfaces/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -171,6 +171,18 @@ Nghiệm thu lời Tutor bằng bốn câu hỏi của giáo viên. Em có hiể
 2. Sau khi quyền và lưu dữ liệu ổn định, thêm giải thích sau kiểm tra, nhìn lại cuối bài và ôn lại. Đối chiếu bài viết, nghe và video ở Unit có ngữ liệu đã duyệt.
 3. Thêm tổng kết tháng sau khi có dữ liệu kỹ năng theo đủ bài. Thử từ dữ liệu giả lập gồm tháng ít bài, tháng có dữ liệu tương đương và trường hợp cùng một câu được làm nhiều lần. Khi áp dụng cho các Unit, sách Reading Explorer khác và KET, chỉ thay ngữ liệu, mục tiêu và kỹ năng của bài.
 
-Mốc thử nghiệm đầu dùng `ReadStudyHint` để mở gợi ý soạn sẵn cho bài 10B khi học sinh tự học. Phiên bản này cung cấp nền tảng quyền phòng và dữ liệu bài cho các kịch bản Tutor tiếp theo. [Báo cáo thử nghiệm](../reports/046-recording-and-study-review.md)
+## Dùng Tutor trong bản triển khai
+
+- Trong **Quản lý link → Tutor cho lớp**, chế độ mặc định là **Gợi ý và ôn tập soạn sẵn**. Học sinh mở **Tutor** khi tự học. Giáo viên mở **Tiến độ tự học** để xem số liệu của tài liệu đang gắn. Bài viết được tự rà trên máy với các bước cơ bản và vẫn có thể đưa cho giáo viên góp ý.
+- Các mục **Nhìn lại cuối bài**, **Tổng kết tháng** và **Sổ ôn tập** đọc dữ liệu đã lưu trong MariaDB. Mức nhận xét theo kỹ năng dựa vào ít nhất hai bài và ba lượt câu có chấm trước trợ giúp. Kết quả câu vận dụng lưu lượt thử đầu. Thẻ ôn dùng các khoảng 1, 3, 7, 21 và 45 ngày.
+- Hộp Tutor tải ngữ liệu đã duyệt theo trang. Khi chọn AI, ứng dụng chuẩn bị dữ liệu từ mục tiêu và các ví dụ ngắn đã biên soạn. Bài viết, câu trả lời, hồ sơ và số liệu tiến độ nằm trong lớp học. Bản ghi kết quả chấm dùng rubric, còn lời Tutor chỉ phục vụ học tập.
+
+### Kết nối AI ở môi trường đủ điều kiện
+
+Gemini Developer API giới hạn đối tượng của ứng dụng. Chỉ cấu hình nhánh này cho môi trường triển khai riêng đáp ứng điều khoản dành cho người đủ tuổi. Mặc định ứng dụng dùng nội dung soạn sẵn. [Điều khoản Gemini API](https://ai.google.dev/gemini-api/terms)
+
+- `Tutor__Gemini__AdultOnlyDeployment=true` mở cấu hình cho môi trường đủ điều kiện. `Tutor__Gemini__Mode` nhận `browser`, `server` hoặc `both`. Quản trị chọn chế độ cho lớp. Nhánh `server` còn cần `Tutor__Gemini__ServerKey` trong cấu hình riêng của môi trường đó.
+- Trong nhánh trình duyệt, nút **Cài đặt kết nối** hướng dẫn tạo, thử và xóa khóa. Khóa được giữ trong localStorage của trình duyệt và gửi đến Google bằng header của lời gọi trực tiếp.
+- Có thể đặt tối đa ba model bằng `Tutor__Gemini__Models__0`, `__1` và `__2` với cùng tiền tố. Hai nhánh chuyển model khi gặp 429, 503 hoặc 404 trong giới hạn thời gian của một lượt gọi. Khi hết lượt hoặc lỗi, giao diện giữ hướng dẫn soạn sẵn. [Tham chiếu phản hồi có cấu trúc](https://ai.google.dev/api/generate-content)
 
 Tài liệu liên quan gồm [phạm vi sản phẩm](product.md), [luồng phòng học](learning-ux.md), [dữ liệu và lưu bài](state-and-data.md), [quy tắc biên soạn sách](book-authoring-rules.md) và [kế hoạch Reading Explorer 1](reading-explorer-1-plan.md).

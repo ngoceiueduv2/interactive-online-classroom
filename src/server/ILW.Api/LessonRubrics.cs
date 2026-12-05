@@ -7,6 +7,7 @@ internal sealed record GradedAnswer(string FieldId, string PageId, string Questi
     int Points, int Maximum, IReadOnlyList<GradingCriterion>? Criteria, bool RequiresTeacher = false);
 internal sealed record LessonAssessment(long Revision, IReadOnlyList<GradedAnswer> Answers);
 internal sealed record StudyHint(string Vi, string En);
+internal sealed record StudyAnswer(string FieldId, IReadOnlyList<string> Values, IReadOnlyList<GradingCriterion>? Criteria);
 
 internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnvironment environment)
 {
@@ -34,15 +35,8 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
     public async Task<LessonAssessment?> AssessAsync(LessonIndex lesson, long revision,
         IReadOnlyDictionary<string, JsonElement> responses, CancellationToken cancellationToken, IReadOnlySet<string>? fieldIds = null)
     {
-        var reference = lesson.Reference;
-        var path = Path.Combine(root, reference.Id, FormattableString.Invariant($"v{reference.Version}.json"));
-        var file = new FileInfo(path);
-        if (!file.Exists) return null;
-        if (file.Length > 512 * 1024) throw InvalidRubric();
-        await using var stream = file.OpenRead();
-        var rubric = await JsonSerializer.DeserializeAsync<Rubric>(stream, json, cancellationToken);
-        if (rubric is null || rubric.LessonId != reference.Id || rubric.Version != reference.Version || rubric.Items is not { Length: > 0 })
-            throw InvalidRubric();
+        var rubric = await ReadAsync(lesson.Reference, cancellationToken);
+        if (rubric is null) return null;
         var results = new List<GradedAnswer>(rubric.Items.Length);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in rubric.Items)
@@ -82,6 +76,38 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
                 correct ? item.Points : 0, item.Points, null));
         }
         return fieldIds is not null && results.Count == 0 ? null : new(revision, results);
+    }
+
+    public async Task<IReadOnlyList<StudyAnswer>> ReadStudyAnswersAsync(LessonIndex lesson, IReadOnlySet<string> fields,
+        CancellationToken cancellation)
+    {
+        var rubric = await ReadAsync(lesson.Reference, cancellation);
+        if (rubric is null) return [];
+        return rubric.Items.Where(item => fields.Contains(item.FieldId)).Select(item =>
+        {
+            IReadOnlyList<string> values = item.AcceptedTextGroups is { } groups
+                ? groups.Select(group => group.OrderByDescending(value => value.Length).First()).ToArray()
+                : item.Accepted?.FirstOrDefault() switch
+                {
+                    { ValueKind: JsonValueKind.Array } value => value.EnumerateArray().Select(part => part.GetString()!).ToArray(),
+                    { ValueKind: JsonValueKind.String } value => [value.GetString()!],
+                    _ => []
+                };
+            return new StudyAnswer(item.FieldId, values, item.Criteria);
+        }).ToArray();
+    }
+
+    private async Task<Rubric?> ReadAsync(LessonReference reference, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(root, reference.Id, FormattableString.Invariant($"v{reference.Version}.json"));
+        var file = new FileInfo(path);
+        if (!file.Exists) return null;
+        if (file.Length > 512 * 1024) throw InvalidRubric();
+        await using var stream = file.OpenRead();
+        var rubric = await JsonSerializer.DeserializeAsync<Rubric>(stream, json, cancellationToken);
+        if (rubric is null || rubric.LessonId != reference.Id || rubric.Version != reference.Version || rubric.Items is not { Length: > 0 })
+            throw InvalidRubric();
+        return rubric;
     }
 
     private static bool ValidKey(CatalogField field, JsonElement answer) => field.Type switch

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-surfaces",
+  "version": 1,
+  "pages": {
+    "p002": {
+      "goalVi": "Mô tả hình bằng một câu tiếng Anh rõ nghĩa.",
+      "readingEn": "A classroom can have several shapes and colors. Choose one detail and describe where it is.",
+      "vocabulary": [
+        {
+          "id": "corner",
+          "label": "corner",
+          "guideVi": "Corner là góc, nơi hai cạnh gặp nhau.",
+          "exampleEn": "The chair is in the corner of the room."
+        }
+      ],
+      "grammar": [
+        {
+          "id": "there-is",
+          "label": "There is",
+          "guideVi": "Dùng there is để giới thiệu một vật ở một nơi.",
+          "exampleEn": "There is a lamp by the window."
+        }
+      ]
+    }
+  }
+}

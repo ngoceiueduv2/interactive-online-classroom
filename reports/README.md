@@ -2,7 +2,8 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
-| Tiến độ ILW-045 đến ILW-050 | [Phản hồi và checklist cho agent review](047-upgrade-scope-review.md) |
+| Triển khai ILW-045 đến ILW-050 | [Kết quả và ca cho agent review](048-tutor-implementation.md) |
+| Khảo sát ILW-045 đến ILW-050 | [Phản hồi và checklist cho agent review](047-upgrade-scope-review.md) |
 | Lưu bản ghi, video bài học và gợi ý tự học | [Áp dụng và thử nghiệm đề xuất](046-recording-and-study-review.md) |
 | Reading Explorer 1 v6 | [Mục lục theo trang và kiểm tra bài viết](045-reading-explorer-1-checks.md) |
 | Reading Explorer 1 v5 | [Nghiệm thu 12 Unit và bản trọn sách](044-reading-explorer-1-units.md) |

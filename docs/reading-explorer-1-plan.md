@@ -35,9 +35,11 @@ V4 là bản nền có đủ trang, mục lục và audio. Mỗi đợt chỉ bi
 
 ## Gắn bản v7 vào lớp local
 
-Gói v7 ở `.local/reading-explorer-1/lesson-content/reading-explorer-1/v7/`. Chép vào `<Content__Root>/reading-explorer-1/v7/`. Chép `v7.json` và `v7.hints.json` từ thư mục phiếu chấm local vào `<Content__RubricRoot>/reading-explorer-1/`. Trong quản trị, gắn **Reading Explorer 1 · Third Edition · Bản tương tác v7**. V7 là tài liệu mới có bài làm riêng.
+Gói v7 ở `.local/reading-explorer-1/lesson-content/reading-explorer-1/v7/`. Chép vào `<Content__Root>/reading-explorer-1/v7/`. Chép `v7.json`, `v7.hints.json`, `v7.corpus.json` và `v7.tutor.json` từ thư mục phiếu chấm local vào `<Content__RubricRoot>/reading-explorer-1/`. Trong quản trị, gắn **Reading Explorer 1 · Third Edition · Bản tương tác v7**. V7 là tài liệu mới có bài làm riêng.
 
 Chọn **Video · Unit 1** trong mục lục và bấm **Video** để mở *A Chameleon's Colors*. Có thể để cửa sổ phát mở khi trả lời các ô trên trang. Bài 10B có gợi ý về cách phân loại khi học sinh học một mình. Tổng dung lượng 12 MP4 là khoảng 531 MiB. Trình đọc chỉ yêu cầu video khi phát clip đã chọn.
+
+Unit 1 có mục tiêu và đoạn đọc diễn giải ở 14 trang p007–p020, 28 ví dụ từ vựng và ngữ pháp, hướng dẫn cho 24 cụm bài và ba câu vận dụng. Dữ liệu Tutor nằm trong hai tệp riêng cạnh phiếu chấm. Khi tự học, mở **Tutor → Sau kiểm tra** để xem đáp án sau khi lưu đủ câu trả lời và bấm **Kiểm tra** ở bài đó.
 
 ## Bản v6
 

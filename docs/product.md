@@ -33,6 +33,7 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-17 | Admin searches and manages independent, optionally named classroom links, participant profiles and link availability. The same pair can have several classes. | MVP |
 | FR-18 | Prepared lesson audio can play locally in sync for both seats. A teacher can check saved answers against the pinned rubric and review manually graded items in the classroom. | G4 |
 | FR-19 | Prepared, versioned lesson video plays on demand next to the interactive page. Authored study hints are available to the student during solo study, with server-side checks for teacher presence and reconnect reservation. | Post-MVP |
+| FR-20 | Solo-study Tutor provides authored reading guidance, revision-bound answers, review cards and evidence-based progress. An authorized teacher can read classroom progress. Optional AI uses approved configurations and keeps browser-entered credentials on the device. | Post-MVP |
 
 ## Non-goals
 No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics, AI grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.

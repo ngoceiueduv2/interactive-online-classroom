@@ -26,6 +26,7 @@
 - Dấu ✓ hoặc × nằm cạnh chính đáp án vừa chấm và có nhãn văn bản cho trình đọc màn hình. Ô điền hiển thị dấu trong vùng của ô. Câu bỏ trống giữ trạng thái bỏ trống; sửa đáp án làm kết quả cũ của bài hết hiệu lực.
 - Gắn MP4 trong `pages[].video` trên những trang cần dùng clip. Dùng cùng tệp, nhãn và ID cho các trang liền nhau nếu dùng chung clip để cửa sổ phát tiếp tục mở khi chuyển trang. Cửa sổ phát để học sinh đọc và điền các ô sẵn có trên trang.
 - Với bài có gợi ý tự học, đặt `hasStudyHint: true` trong cụm bài và lưu lời gợi mở song ngữ trong `private-rubrics/<lessonId>/v<version>.hints.json`, theo khóa trang rồi khóa bài. Gợi ý chỉ dẫn cách tìm thông tin. Phiếu chấm chứa đáp án riêng.
+- Với khung Tutor, dùng `v<version>.corpus.json` cho mục tiêu, đoạn đọc đã duyệt và ví dụ. Dùng `v<version>.tutor.json` cho hướng dẫn từng bài và câu vận dụng. Giữ cả hai cạnh phiếu chấm, ngoài thư mục nội dung phục vụ web. Chạy `scripts/tutor_corpus.py` để đối chiếu phiên bản, mã trang, bài và toàn bộ trường của bài.
 
 ## Chuẩn dữ liệu và duyệt bài
 

@@ -38,6 +38,7 @@ type RoomState = {
   mediaEpoch: number;
   teacherOnline: boolean;
   teacherReserved?: boolean;
+  tutorMode?: string;
   studentOnline: boolean;
   shareOwner: Role | null;
   recordings?: RecordingActivity[];

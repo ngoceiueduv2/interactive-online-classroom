@@ -6,9 +6,26 @@ from check_project import EXAMPLES, load
 from audit_lesson_pack import audit
 from grade_lesson import accepted, accepted_text_groups, grade, text_aliases
 from pack_lesson import pack, write_json
+from tutor_corpus import audit_tutor, scaffold
 
 
 class LessonPilotTest(TestCase):
+    def test_tutor_corpus_scaffold_and_stable_field_validation(self):
+        manifest = EXAMPLES / "lesson-surfaces/v1/manifest.json"
+        rubric = EXAMPLES / "rubrics/lesson-surfaces/v1.json"
+        with TemporaryDirectory() as temporary:
+            corpus, tutor = scaffold(manifest, rubric, Path(temporary), 2, 2)
+            self.assertEqual(audit_tutor(manifest, rubric, corpus, tutor)["exercises"], 1)
+            data = load(tutor)
+            data["pages"]["p002"]["practice"]["fieldIds"] = ["unrelated-field"]
+            write_json(tutor, data)
+            with self.assertRaisesRegex(ValueError, "fields or rubric mismatch"):
+                audit_tutor(manifest, rubric, corpus, tutor)
+            data["version"] = 2
+            write_json(tutor, data)
+            with self.assertRaisesRegex(ValueError, "version mismatch"):
+                audit_tutor(manifest, rubric, corpus, tutor)
+
     def test_pack_copies_referenced_local_video(self):
         source = EXAMPLES / "lesson-surfaces/v1"
         with TemporaryDirectory() as temporary:

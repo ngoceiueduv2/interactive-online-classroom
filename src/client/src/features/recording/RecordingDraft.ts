@@ -95,17 +95,23 @@ export class RecordingDrafts {
   private nextId = 0;
   private readonly pending = new Map<
     number,
-    { resolve: (draft?: Draft) => void; reject: (error: Error) => void }
+    {
+      resolve: (draft?: Draft) => void;
+      reject: (error: Error) => void;
+      timer: number;
+    }
   >();
 
   send(action: DraftAction): Promise<Draft | undefined> {
     const worker = (this.worker ??= this.startWorker());
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = window.setTimeout(() => this.dispose(), 20_000);
+      this.pending.set(id, { resolve, reject, timer });
       try {
         worker.postMessage({ id, action });
       } catch (error) {
+        window.clearTimeout(timer);
         this.pending.delete(id);
         reject(error);
       }
@@ -124,19 +130,23 @@ export class RecordingDrafts {
     }: MessageEvent<{ id: number; failed?: boolean; draft?: Draft }>) => {
       const request = this.pending.get(data.id);
       if (!request) return;
+      window.clearTimeout(request.timer);
       this.pending.delete(data.id);
       if (data.failed) request.reject(new Error("Recording draft unavailable"));
       else request.resolve(data.draft);
     };
     worker.onerror = () => this.dispose();
+    worker.onmessageerror = () => this.dispose();
     return worker;
   }
 
   dispose() {
     this.worker?.terminate();
     this.worker = undefined;
-    for (const request of this.pending.values())
+    for (const request of this.pending.values()) {
+      window.clearTimeout(request.timer);
       request.reject(new Error("Recording storage worker stopped"));
+    }
     this.pending.clear();
   }
 }

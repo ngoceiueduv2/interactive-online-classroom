@@ -73,6 +73,7 @@ jobs:
         run: |
           dotnet restore src/server/ILW.Api/ILW.Api.csproj --locked-mode
           dotnet build src/server/ILW.Api/ILW.Api.csproj --no-restore
+          dotnet run --project tests/TutorProviderProbe/TutorProviderProbe.csproj
       - name: Test two-browser classroom against MariaDB
         env:
           ASPNETCORE_ENVIRONMENT: Development
@@ -83,6 +84,10 @@ jobs:
           Provisioning__RequestsPerMinute: "50"
           ILW_FORCE_RELAY: "1"
           ILW_SHAPE_RELAY: "1"
+          Tutor__Gemini__AdultOnlyDeployment: "true"
+          Tutor__Gemini__Mode: browser
+          Tutor__Gemini__Models__0: gemini-3.1-flash-lite
+          Tutor__Gemini__Models__1: gemini-2.5-flash-lite
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"

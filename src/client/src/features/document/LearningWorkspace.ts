@@ -11,6 +11,7 @@ import {
   type Role,
 } from "./learningTypes";
 import { draftsFor, writeDrafts } from "./outbox";
+import type { StudyMethods } from "./tutorTypes";
 
 type Attachment = {
   workspaceId: string;
@@ -148,6 +149,13 @@ export class LearningWorkspace {
       pageId,
       exerciseId,
     );
+  }
+
+  study<M extends keyof StudyMethods>(method: M, ...args: StudyMethods[M][0]) {
+    const documentId = this.attached?.documentId;
+    if (!documentId || !this.view.online)
+      return Promise.reject(new Error("No document open"));
+    return this.hub.invoke<StudyMethods[M][1]>(method, documentId, ...args);
   }
 
   async refresh() {

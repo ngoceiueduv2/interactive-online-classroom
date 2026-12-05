@@ -1,0 +1,42 @@
+.desk {
+  position: fixed;
+  inset: 4rem 0.8rem auto auto;
+  z-index: 30;
+  width: min(25rem, calc(100vw - 1.6rem));
+  max-height: min(76vh, 44rem);
+  overflow: auto;
+  padding: 0.8rem;
+  border: 1px solid #b8c6da;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #172942;
+  box-shadow: 0 0.5rem 1.5rem #17294230;
+}
+.desk header,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.desk header {
+  justify-content: space-between;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 0.65rem;
+}
+.card {
+  padding: 0.55rem;
+  margin-block: 0.55rem;
+  border: 1px solid #d9e2ee;
+  border-radius: 0.4rem;
+  background: #f7f9fd;
+}
+.results > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  margin-block: 0.25rem;
+}

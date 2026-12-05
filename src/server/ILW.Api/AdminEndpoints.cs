@@ -31,6 +31,26 @@ internal static class AdminEndpoints
             catch (MySqlException) { return Results.StatusCode(503); }
         });
         admin.MapPost("/workspaces", CreateWorkspaceAsync).RequireRateLimiting("provision");
+        admin.MapGet("/workspaces/{workspace:guid}/tutor", async (Guid workspace, ClassroomStore store,
+            TutorProvider tutor, CancellationToken cancellation) =>
+        {
+            try
+            {
+                var mode = await store.TutorModeAsync(workspace, cancellation);
+                return mode is null ? Results.NotFound() : Results.Ok(new { Mode = mode, Options = tutor.Modes() });
+            }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        });
+        admin.MapPut("/workspaces/{workspace:guid}/tutor", async (Guid workspace, SetTutor request,
+            Rooms rooms, TutorProvider tutor, CancellationToken cancellation) =>
+        {
+            if (request.Mode is not { } mode || !tutor.Modes().Contains(mode, StringComparer.Ordinal)) return Results.BadRequest();
+            try
+            {
+                return await rooms.SetTutorModeAsync(workspace, mode, cancellation) ? Results.NoContent() : Results.NotFound();
+            }
+            catch (MySqlException) { return Results.StatusCode(503); }
+        }).RequireRateLimiting("provision");
         admin.MapMethods("/workspaces/{workspace:guid}/links", [HttpMethods.Post, HttpMethods.Patch],
             async (Guid workspace, SetLinks request, ClassroomStore store, CancellationToken cancellationToken) =>
         {
@@ -74,6 +94,8 @@ internal static class AdminEndpoints
             LearningStore store, CancellationToken cancellationToken) => await BindDocument(workspace, request, store, false, cancellationToken))
             .RequireRateLimiting("provision");
     }
+
+    private sealed record SetTutor(string? Mode);
 
     private static async Task<IResult> BindDocument(Guid workspace, BindLesson request, LearningStore store, bool additional,
         CancellationToken cancellationToken)

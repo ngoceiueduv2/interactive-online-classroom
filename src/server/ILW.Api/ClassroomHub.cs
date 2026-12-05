@@ -4,8 +4,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog,
-    LessonRubrics rubrics, IConfiguration configuration) : Hub
+internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog,
+    LessonRubrics rubrics, TutorContent tutor, TutorProvider provider, IConfiguration configuration) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -115,9 +115,10 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
             if (package is null || !package.Exercises.ContainsKey((pageId, exerciseId))) return null;
             var hint = await rubrics.ReadStudyHintAsync(document, pageId, exerciseId, cancellation);
             await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
+            if (hint is not null) await learning.RecordStudyAidAsync(document, pageId, exerciseId, cancellation);
             return hint;
         }
-        catch (Exception error) when (error is IOException or JsonException)
+        catch (Exception error) when (error is IOException or JsonException or MySqlException)
         {
             throw new HubException("The study hint is unavailable.");
         }
