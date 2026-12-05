@@ -24,6 +24,8 @@
 - Dành đủ chiều rộng cho nút theo khoảng trắng thực tế. Khi vùng hẹp, giao diện hiện biểu tượng trước lúc chấm và điểm gọn sau khi chấm. Tên đầy đủ của bài có trong chú giải và nhãn truy cập.
 - Với bài nghe, có thể đặt **Kiểm tra** bên dưới **Play** khi cả hai ở cùng cụm hướng dẫn, trên câu trả lời đầu tiên và có đủ chỗ cho trạng thái đang chấm, tổng điểm và chấm tay. Khi ký hiệu tai nghe nằm ở lề hẹp, dùng hàng hành động của bài cho **Kiểm tra**.
 - Dấu ✓ hoặc × nằm cạnh chính đáp án vừa chấm và có nhãn văn bản cho trình đọc màn hình. Ô điền hiển thị dấu trong vùng của ô. Câu bỏ trống giữ trạng thái bỏ trống; sửa đáp án làm kết quả cũ của bài hết hiệu lực.
+- Gắn MP4 trong `pages[].video` trên những trang cần dùng clip. Dùng cùng tệp, nhãn và ID cho các trang liền nhau nếu dùng chung clip để cửa sổ phát tiếp tục mở khi chuyển trang. Cửa sổ phát để học sinh đọc và điền các ô sẵn có trên trang.
+- Với bài có gợi ý tự học, đặt `hasStudyHint: true` trong cụm bài và lưu lời gợi mở song ngữ trong `private-rubrics/<lessonId>/v<version>.hints.json`, theo khóa trang rồi khóa bài. Gợi ý chỉ dẫn cách tìm thông tin. Phiếu chấm chứa đáp án riêng.
 
 ## Chuẩn dữ liệu và duyệt bài
 

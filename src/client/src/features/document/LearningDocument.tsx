@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { ControlIcon } from "../classroom/ControlIcon";
 import LessonReader from "./LessonReader";
+import { StudyHints } from "./StudyHints";
 import type { Frame } from "./LessonPages";
 import type { LessonReference, Manifest } from "./contracts";
 import {
@@ -84,6 +85,7 @@ type Props = {
   live: LiveStudy;
   lesson: LessonReference;
   role: Role;
+  selfStudy: boolean;
   language: Language;
   active: boolean;
   showTitle: boolean;
@@ -98,6 +100,7 @@ type Props = {
   onShown: (page: string) => void;
   onManifest?: (manifest: Manifest) => void;
   onLessonAudio?: (track: MediaStreamTrack | null) => void;
+  onLessonVideoAudio?: (track: MediaStreamTrack | null) => void;
   listening?: ListeningCue | null;
   viewport?: StudyViewport;
   onViewport?: LiveStudy["viewport"];
@@ -111,6 +114,7 @@ export default function LearningDocument(props: Props) {
     live,
     lesson,
     role,
+    selfStudy,
     language,
     active,
     showTitle,
@@ -125,6 +129,7 @@ export default function LearningDocument(props: Props) {
     onShown,
     onManifest,
     onLessonAudio,
+    onLessonVideoAudio,
     listening,
     viewport,
     onViewport,
@@ -196,6 +201,7 @@ export default function LearningDocument(props: Props) {
       onPage={onPage}
       onManifest={onManifest}
       onLessonAudio={onLessonAudio}
+      onLessonVideoAudio={onLessonVideoAudio}
       listening={listening}
       viewport={viewport}
       onViewport={onViewport}
@@ -336,6 +342,22 @@ export default function LearningDocument(props: Props) {
       )}
       panel={(frame, manifest) => (
         <>
+          {selfStudy &&
+            page.online &&
+            lesson.documentId &&
+            frame.metadata.exercises?.some(
+              (exercise) => exercise.hasStudyHint,
+            ) && (
+              <StudyHints
+                key={frame.metadata.pageId + language}
+                workspace={workspace}
+                pageId={frame.metadata.pageId}
+                exercises={frame.metadata.exercises.filter(
+                  (exercise) => exercise.hasStudyHint,
+                )}
+                language={language}
+              />
+            )}
           {assessment && (
             <AssessmentPanel
               result={assessment}

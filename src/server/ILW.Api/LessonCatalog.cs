@@ -84,6 +84,13 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
                     throw InvalidPackage();
                 if (page.Audio is { Length: > 0 } clips)
                     tracks.Add(page.Id, clips.Select(clip => clip.Id).ToHashSet(StringComparer.Ordinal));
+                if (page.Video is { } video && (video.Length is < 1 or > 6 ||
+                    video.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
+                        clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
+                        clip.File is null || !clip.File.EndsWith(".mp4", StringComparison.Ordinal) ||
+                        content.Find(id, folder, clip.File) is not { Length: > 0 }) ||
+                    video.Select(clip => clip!.Id).Distinct(StringComparer.Ordinal).Count() != video.Length))
+                    throw InvalidPackage();
                 var metadata = content.Find(id, folder, page.Metadata) ?? throw InvalidPackage();
                 var definition = await LoadAsync<Page>(metadata, digest, cancellationToken);
                 if (definition.SchemaVersion != 1 || definition.LessonId != id || definition.Version != version ||
@@ -162,7 +169,8 @@ internal sealed class LessonCatalog(LessonContent content) : IDisposable
 
     private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages, Section?[]? Sections);
     private sealed record Section(string Id, string Label, string PageId);
-    private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio);
+    private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio, VideoClip?[]? Video);
+    private sealed record VideoClip(string Id, string Label, string File);
     private static bool ValidLabel(string? label) => label is null || label.Length <= 100 && !string.IsNullOrWhiteSpace(label);
     private sealed record AudioClip(string Id, string Label, string File, Region? Region, AudioMarker?[]? Markers);
     private sealed record AudioMarker(Region? Region, string? Label);

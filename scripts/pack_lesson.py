@@ -79,7 +79,7 @@ def book_sections(layout: dict, page_ids: set[str], *, allow_partial: bool = Fal
 
 
 def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | None = None,
-         *, keep_images: bool = False) -> tuple[Path, int, int]:
+         *, keep_images: bool = False, video_source: Path | None = None) -> tuple[Path, int, int]:
     layout = load(layout_path)
     lesson_id = layout["lessonId"]
     version = layout["version"]
@@ -110,15 +110,17 @@ def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | Non
             reference = {"id": page_id, "metadata": metadata_name}
             if "label" in entry:
                 reference["label"] = entry["label"]
-            if "audio" in entry:
-                require(audio_source is not None and audio_source.is_dir(), "provide the source audio directory")
-                for clip in entry["audio"]:
+            for key, extension, media_source in (("audio", "mp3", audio_source), ("video", "mp4", video_source)):
+                if key not in entry:
+                    continue
+                require(media_source is not None and media_source.is_dir(), f"provide the source {key} directory")
+                for clip in entry[key]:
                     name = clip["file"]
-                    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.mp3", name) is not None,
-                            "expected a safe MP3 filename")
+                    require(isinstance(name, str) and re.fullmatch(rf"[A-Za-z0-9][A-Za-z0-9_-]{{0,96}}\.{extension}", name) is not None,
+                            f"expected a safe {extension.upper()} filename")
                     if not (folder / name).exists():
-                        copyfile(audio_source / name, folder / name)
-                reference["audio"] = entry["audio"]
+                        copyfile(media_source / name, folder / name)
+                reference[key] = entry[key]
             manifest["pages"].append(reference)
             if keep_images:
                 filename = entry.get("sourceFile", f"{number}.jpg")
@@ -160,9 +162,11 @@ def main() -> None:
     parser.add_argument("--layout", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--audio-source", type=Path)
+    parser.add_argument("--video-source", type=Path)
     parser.add_argument("--keep-images", action="store_true", help="preserve original JPEG, PNG, WebP or SVG page files")
     args = parser.parse_args()
-    target, pages, fields = pack(args.source, args.layout, args.output, args.audio_source, keep_images=args.keep_images)
+    target, pages, fields = pack(args.source, args.layout, args.output, args.audio_source,
+                                 keep_images=args.keep_images, video_source=args.video_source)
     print(f"Packed {pages} validated pages and {fields} fields into {target}")
 
 

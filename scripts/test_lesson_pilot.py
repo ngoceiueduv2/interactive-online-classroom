@@ -9,6 +9,18 @@ from pack_lesson import pack, write_json
 
 
 class LessonPilotTest(TestCase):
+    def test_pack_copies_referenced_local_video(self):
+        source = EXAMPLES / "lesson-surfaces/v1"
+        with TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            layout = work / "layout.json"
+            clips = [{"id": "sample", "label": "Sample clip", "file": "sample-video.mp4"}]
+            write_json(layout, {"lessonId": "pilot", "version": 1, "title": "Video test",
+                                "pages": [{"sourcePage": 1, "video": clips}]})
+            target, _, _ = pack(source / "page-001.pdf", layout, work / "content", video_source=source)
+            self.assertEqual(load(target / "manifest.json")["pages"][0]["video"], clips)
+            self.assertEqual((target / clips[0]["file"]).read_bytes(), (source / clips[0]["file"]).read_bytes())
+
     def test_pack_preserves_source_geometry_and_keeps_a_version_immutable(self):
         source = EXAMPLES / "lesson-001/v1"
         with TemporaryDirectory() as temporary:

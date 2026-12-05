@@ -37,6 +37,7 @@ type RoomState = {
   revision: number;
   mediaEpoch: number;
   teacherOnline: boolean;
+  teacherReserved?: boolean;
   studentOnline: boolean;
   shareOwner: Role | null;
   recordings?: RecordingActivity[];
@@ -103,6 +104,7 @@ export class Classroom {
     this.mic,
     this.view.remoteAudio?.getAudioTracks()[0] ?? null,
     this.lessonAudio,
+    this.lessonVideoAudio,
   ]);
   private peer?: Peer;
   private configuring?: number;
@@ -110,8 +112,13 @@ export class Classroom {
   private pendingState?: RoomState;
   private mic: MediaStreamTrack | null = null;
   private lessonAudio: MediaStreamTrack | null = null;
+  private lessonVideoAudio: MediaStreamTrack | null = null;
   readonly onLessonAudio = (track: MediaStreamTrack | null) => {
     this.lessonAudio = track;
+    this.recording.synchronizeAudio();
+  };
+  readonly onLessonVideoAudio = (track: MediaStreamTrack | null) => {
+    this.lessonVideoAudio = track;
     this.recording.synchronizeAudio();
   };
   private camera: MediaStreamTrack | null = null;
@@ -121,6 +128,7 @@ export class Classroom {
   private restartTimer?: number;
   private generation = 0;
   private inventoryRevision = 0;
+  private readonly refreshOnDeviceChange = () => void this.refreshInputs();
   private readonly tabKey: string;
 
   constructor(
@@ -186,6 +194,7 @@ export class Classroom {
       }
       if (generation !== this.generation) return;
       sessionStorage.setItem(this.tabKey, "joined");
+      if (!resuming) void this.recording.recoverOnJoin();
       void this.startJoinInput("mic", generation, resuming);
       void this.startJoinInput("camera", generation, resuming);
     } catch (error) {
@@ -533,7 +542,7 @@ export class Classroom {
     this.update({ phase: "joined", room, notice: "", linkOffline: false });
     navigator.mediaDevices?.addEventListener(
       "devicechange",
-      this.refreshInputs,
+      this.refreshOnDeviceChange,
     );
     void this.refreshInputs();
     this.updateRoom(
@@ -585,6 +594,7 @@ export class Classroom {
       return;
     this.update({ room: { ...current, state } });
     this.recording.observe(
+      current.workspaceId,
       current.role,
       [
         classroomName(current.workspaceId, current.label),
@@ -745,7 +755,7 @@ export class Classroom {
     this.inventoryRevision++;
     navigator.mediaDevices?.removeEventListener(
       "devicechange",
-      this.refreshInputs,
+      this.refreshOnDeviceChange,
     );
     this.resetPeer();
     this.audioActivity.close();

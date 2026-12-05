@@ -34,5 +34,13 @@
              Link="private-rubrics/lesson-002/v2.json"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-surfaces/v1.hints.json"
+             Link="private-rubrics/lesson-surfaces/v1.hints.json"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-surfaces/v1.json"
+             Link="private-rubrics/lesson-surfaces/v1.json"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

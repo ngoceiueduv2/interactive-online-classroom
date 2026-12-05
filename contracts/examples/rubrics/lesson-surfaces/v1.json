@@ -1,0 +1,11 @@
+{
+  "lessonId": "lesson-surfaces",
+  "version": 1,
+  "items": [
+    {
+      "fieldId": "raster-answer",
+      "points": 1,
+      "criteria": [{ "label": "Describe one visible detail.", "points": 1 }]
+    }
+  ]
+}

@@ -26,7 +26,8 @@ internal sealed class ClassroomStore(IConfiguration configuration)
             LEFT JOIN lessons l ON l.workspace_id = w.workspace_id
             LEFT JOIN paired_intervals p ON p.lesson_id = l.lesson_id
             LEFT JOIN workspace_documents d ON d.document_id = w.workspace_id
-            LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version LIMIT 1
+            LEFT JOIN lesson_versions v ON v.lesson_id = w.lesson_id AND v.version = w.lesson_version
+            WHERE 1 = 0
             """;
         await command.ExecuteScalarAsync(cancellationToken);
         return true;

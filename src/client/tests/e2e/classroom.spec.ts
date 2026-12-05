@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import {
   chromium,
   expect,
@@ -5,6 +6,7 @@ import {
   type APIRequestContext,
   type Browser,
   type BrowserContext,
+  type Download,
   type Page,
 } from "@playwright/test";
 import {
@@ -3288,24 +3290,178 @@ test("cancel and reconnect return the screen slot to both roles", async ({
   }
 });
 
+test("opens a lesson video on demand and locks authored hints when the teacher joins", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-surfaces", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const videoPath = "/lessons/lesson-surfaces/v1/sample-video.mp4";
+  const partial = await admin.get(videoPath, {
+    headers: { Range: "bytes=0-31" },
+  });
+  expect(partial.status()).toBe(206);
+  expect(partial.headers()["content-type"]).toBe("video/mp4");
+  expect(partial.headers()["content-range"]).toMatch(/^bytes 0-31\/\d+$/);
+  expect(partial.headers()["cache-control"]).toContain("immutable");
+  expect((await partial.body()).length).toBe(32);
+  expect(
+    (await admin.get("/lessons/lesson-surfaces/v1/v1.hints.json")).status(),
+  ).toBe(404);
+
+  const contexts = await Promise.all([
+    browser.newContext({ baseURL }),
+    browser.newContext({ baseURL }),
+  ]);
+  try {
+    const student = await contexts[0].newPage();
+    const teacher = await contexts[1].newPage();
+    let requests = 0;
+    student.on("request", (request) => {
+      if (request.url().endsWith(videoPath)) requests++;
+    });
+    await student.goto(links.studentPath);
+    await join({ page: student, context: contexts[0] });
+    await student
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("1");
+    const hint = student.getByRole("button", {
+      name: "Gợi ý · Picture practice",
+    });
+    await hint.click();
+    await expect(
+      student.getByText("Quan sát hình rồi mô tả một chi tiết em thấy."),
+    ).toBeVisible();
+    expect(requests).toBe(0);
+    await student
+      .getByRole("button", { name: "Xem video · Synthetic video" })
+      .click();
+    const panel = student.getByRole("dialog", { name: "Synthetic video" });
+    await expect(panel).toBeVisible();
+    await panel.locator("video").evaluate(async (video: HTMLVideoElement) => {
+      video.muted = true;
+      await video.play();
+    });
+    await expect
+      .poll(() =>
+        panel
+          .locator("video")
+          .evaluate((video: HTMLVideoElement) => video.videoWidth),
+      )
+      .toBe(64);
+    expect(requests).toBeGreaterThan(0);
+    await expect(student.locator("[data-pdf-page=p002]")).toBeVisible();
+    await panel.locator("video").evaluate((video) => {
+      video.dataset.fixture = "same-player";
+    });
+    await student
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("2");
+    await expect(student.locator("[data-pdf-page=p003]")).toBeVisible();
+    await expect(panel.locator("video")).toHaveAttribute(
+      "data-fixture",
+      "same-player",
+    );
+    await panel.getByRole("button", { name: "Đóng video" }).click();
+    await expect(panel).toBeHidden();
+    await student
+      .getByRole("combobox", { name: "Trang tài liệu" })
+      .selectOption("1");
+    await hint.click();
+    await expect(
+      student.getByText("Quan sát hình rồi mô tả một chi tiết em thấy."),
+    ).toBeVisible();
+    await teacher.goto(links.teacherPath);
+    await join({ page: teacher, context: contexts[1] });
+    await expect(hint).toBeHidden();
+    await expect(
+      student.getByText("Quan sát hình rồi mô tả một chi tiết em thấy."),
+    ).toBeHidden();
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test("rejects direct hint calls while the teacher is present or reserved", async ({
+  baseURL,
+  admin,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-surfaces", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const createHub = () =>
+    new HubConnectionBuilder()
+      .withUrl(new URL("/hubs/classroom", baseURL).href, {
+        skipNegotiation: true,
+        transport: HttpTransportType.WebSockets,
+      })
+      .configureLogging(LogLevel.None)
+      .build();
+  const student = createHub();
+  const teacher = createHub();
+  const keys = { student: crypto.randomUUID(), teacher: crypto.randomUUID() };
+  const roleJoin = (hub: typeof student, role: keyof typeof keys) =>
+    hub.invoke(
+      "Join",
+      new URL(links[`${role}Path`], baseURL).hash.slice(1),
+      keys[role],
+      null,
+    );
+  const readHint = () =>
+    student.invoke("ReadStudyHint", links.workspaceId, "p002", "practice");
+  let reserved: boolean | undefined;
+  student.on(
+    "RoomChanged",
+    (state: { teacherReserved: boolean; teacherOnline: boolean }) => {
+      if (!state.teacherOnline) reserved = state.teacherReserved;
+    },
+  );
+  try {
+    await Promise.all([student.start(), teacher.start()]);
+    await roleJoin(student, "student");
+    expect(await readHint()).toHaveProperty("vi");
+    await roleJoin(teacher, "teacher");
+    await expect(readHint()).rejects.toThrow(/teacher seat is active/);
+    await teacher.stop();
+    await expect.poll(() => reserved).toBe(true);
+    await expect(readHint()).rejects.toThrow(/teacher seat is active/);
+    await teacher.start();
+    await roleJoin(teacher, "teacher");
+    await teacher.invoke("Leave");
+    await expect.poll(() => reserved).toBe(false);
+    expect(await readHint()).toHaveProperty("vi");
+  } finally {
+    await Promise.all([student.stop(), teacher.stop()]);
+  }
+});
+
 type RecordingFixture = Window & {
   recordingFile?: Blob;
   failRecordingWrite?: boolean;
   failRecordingOpen?: boolean;
-  writersOpened?: number;
   recordingChunks?: number;
-  cancelRecordingFile?: boolean;
+  cancelRecordingScreen?: boolean;
   recordingFilePicks?: number;
   recordingScreenPicks?: number;
-  expireRecordingActivation?: boolean;
-  suggestedRecordingName?: string;
+  recordingTimeslice?: number;
   recordingSurface?: "browser" | "monitor";
   includeSystemAudio?: boolean;
   capturedRecording?: MediaStream;
   mediaRecorder?: MediaRecorder;
   blockRecordingWrite?: boolean;
   unblockRecordingWrite?: () => void;
-  recordingAborts?: number;
 };
 
 test("keeps recording notifications scoped to the seat that started them", async ({
@@ -3440,6 +3596,8 @@ test("records a playable screen with microphone, system audio or classroom audio
       async (route) => {
         const response = await route.fetch();
         const manifest = await response.json();
+        delete manifest.pages[0].pdf;
+        manifest.pages[0].image = "recording-page.svg";
         manifest.pages[0].audio = [
           {
             id: "recording-tone",
@@ -3451,6 +3609,14 @@ test("records a playable screen with microphone, system audio or classroom audio
       },
     );
     await teacher.route(
+      "**/lessons/lesson-001/v1/recording-page.svg",
+      (route) =>
+        route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"/>',
+        }),
+    );
+    await teacher.route(
       "**/lessons/lesson-001/v1/recording-tone.mp3",
       (route) => route.fulfill({ contentType: "audio/wav", body: lessonWav }),
     );
@@ -3459,13 +3625,57 @@ test("records a playable screen with microphone, system audio or classroom audio
       [student, 690],
     ] as const) {
       await context.addInitScript(
-        ({ frequency, systemFrequency }) => {
+        ({ frequency, systemFrequency, longSample }) => {
           const fixture = window as RecordingFixture;
           const NativeRecorder = window.MediaRecorder;
           window.MediaRecorder = class extends NativeRecorder {
             constructor(stream: MediaStream, options?: MediaRecorderOptions) {
               super(stream, options);
               fixture.mediaRecorder = this;
+            }
+            start(timeslice?: number) {
+              const longCheckpoint =
+                longSample &&
+                frequency === 370 &&
+                fixture.recordingTimeslice === undefined;
+              fixture.recordingTimeslice = timeslice;
+              super.start(longCheckpoint ? timeslice : 350);
+            }
+          };
+          type DraftMessage = { id: number; action: { kind: string } };
+          const NativeWorker = window.Worker;
+          window.Worker = class extends NativeWorker {
+            private readonly appends = new Set<number>();
+            constructor(url: string | URL, options?: WorkerOptions) {
+              super(url, options);
+              this.addEventListener("message", ({ data }) => {
+                if (this.appends.delete(data.id) && !data.failed)
+                  fixture.recordingChunks = (fixture.recordingChunks ?? 0) + 1;
+              });
+            }
+            postMessage(message: DraftMessage) {
+              const { id, action } = message;
+              if (action.kind === "open") fixture.recordingChunks = 0;
+              if (
+                (action.kind === "open" && fixture.failRecordingOpen) ||
+                (action.kind === "append" && fixture.failRecordingWrite)
+              ) {
+                queueMicrotask(() =>
+                  this.dispatchEvent(
+                    new MessageEvent("message", { data: { id, failed: true } }),
+                  ),
+                );
+                return;
+              }
+              if (action.kind === "append") {
+                this.appends.add(id);
+                if (fixture.blockRecordingWrite) {
+                  fixture.unblockRecordingWrite = () =>
+                    super.postMessage(message);
+                  return;
+                }
+              }
+              super.postMessage(message);
             }
           };
           const query = navigator.permissions.query.bind(navigator.permissions);
@@ -3527,13 +3737,8 @@ test("records a playable screen with microphone, system audio or classroom audio
               throw new Error("Expected an option to include system audio");
             fixture.recordingScreenPicks =
               (fixture.recordingScreenPicks ?? 0) + 1;
-            if (fixture.expireRecordingActivation) {
-              fixture.expireRecordingActivation = false;
-              throw new DOMException(
-                "No transient activation",
-                "InvalidStateError",
-              );
-            }
+            if (fixture.cancelRecordingScreen)
+              throw new DOMException("Picker cancelled", "AbortError");
             const screen = syntheticScreen(true);
             fixture.capturedRecording = screen;
             if (fixture.includeSystemAudio) {
@@ -3551,69 +3756,14 @@ test("records a playable screen with microphone, system audio or classroom audio
             return screen;
           };
           Object.assign(window, {
-            showDirectoryPicker: () => {
-              throw new Error("Recording must request a file");
-            },
-            showSaveFilePicker: async ({
-              suggestedName,
-            }: {
-              suggestedName: string;
-            }) => {
+            showSaveFilePicker: () => {
               fixture.recordingFilePicks =
                 (fixture.recordingFilePicks ?? 0) + 1;
-              if (fixture.cancelRecordingFile)
-                throw new DOMException("Picker cancelled", "AbortError");
-              const root = await navigator.storage.getDirectory();
-              const folder = await root.getDirectoryHandle("recordings", {
-                create: true,
-              });
-              const file = await folder.getFileHandle(suggestedName, {
-                create: true,
-              });
-              fixture.suggestedRecordingName = suggestedName;
-              fixture.recordingFile = undefined;
-              fixture.recordingChunks = 0;
-              const open = file.createWritable.bind(file);
-              Object.assign(file, {
-                createWritable: async (
-                  options: FileSystemCreateWritableOptions,
-                ) => {
-                  if (fixture.failRecordingOpen)
-                    throw new DOMException("File moved", "NotFoundError");
-                  const writable = await open(options);
-                  fixture.writersOpened = (fixture.writersOpened ?? 0) + 1;
-                  return {
-                    write: async (data: Blob) => {
-                      if (fixture.blockRecordingWrite)
-                        await new Promise<void>((resolve) => {
-                          fixture.unblockRecordingWrite = resolve;
-                        });
-                      if (fixture.failRecordingWrite)
-                        throw new DOMException(
-                          "Synthetic disk error",
-                          "QuotaExceededError",
-                        );
-                      await writable.write(data);
-                      fixture.recordingChunks =
-                        (fixture.recordingChunks ?? 0) + 1;
-                    },
-                    close: async () => {
-                      await writable.close();
-                      fixture.recordingFile = await file.getFile();
-                    },
-                    abort: async () => {
-                      await writable.abort();
-                      fixture.recordingAborts =
-                        (fixture.recordingAborts ?? 0) + 1;
-                    },
-                  };
-                },
-              });
-              return file;
+              throw new Error("Recording must open the screen picker directly");
             },
           });
         },
-        { frequency, systemFrequency: 1170 },
+        { frequency, systemFrequency: 1170, longSample },
       );
     }
     const from = await teacher.newPage();
@@ -3656,7 +3806,7 @@ test("records a playable screen with microphone, system audio or classroom audio
       name: "Phát Synthetic lesson audio",
       exact: true,
     });
-    await lessonAudio.click();
+    await lessonAudio.click({ timeout: 8000 });
     await from
       .locator("audio[data-lesson-audio]")
       .evaluate(async (player: HTMLAudioElement) => {
@@ -3664,19 +3814,19 @@ test("records a playable screen with microphone, system audio or classroom audio
         await player.play();
       });
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFile = true;
+      (window as RecordingFixture).cancelRecordingScreen = true;
     });
     await record.click();
     await expect(record).toBeEnabled();
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFilePicks, fixture.recordingScreenPicks ?? 0];
+        return [fixture.recordingFilePicks ?? 0, fixture.recordingScreenPicks];
       }),
-    ).toEqual([1, 0]);
+    ).toEqual([0, 1]);
     await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
-      (window as RecordingFixture).cancelRecordingFile = false;
+      (window as RecordingFixture).cancelRecordingScreen = false;
       (window as RecordingFixture).recordingSurface = "browser";
     });
     await record.click();
@@ -3688,9 +3838,9 @@ test("records a playable screen with microphone, system audio or classroom audio
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
         fixture.recordingSurface = "monitor";
-        return [fixture.capturedRecording?.active, fixture.writersOpened ?? 0];
+        return fixture.capturedRecording?.active;
       }),
-    ).toEqual([false, 0]);
+    ).toBe(false);
 
     async function startRecording() {
       await from.bringToFront();
@@ -3703,9 +3853,13 @@ test("records a playable screen with microphone, system audio or classroom audio
     expect(
       await from.evaluate(() => {
         const fixture = window as RecordingFixture;
-        return [fixture.recordingFilePicks, fixture.recordingScreenPicks];
+        return [
+          fixture.recordingFilePicks ?? 0,
+          fixture.recordingScreenPicks,
+          fixture.recordingTimeslice,
+        ];
       }),
-    ).toEqual([3, 2]);
+    ).toEqual([0, 3, 15_000]);
     await expect(
       to.getByRole("button", { name: "Đồng ý ghi hình" }),
     ).toHaveCount(0);
@@ -3724,9 +3878,23 @@ test("records a playable screen with microphone, system audio or classroom audio
         { timeout: 110_000 },
       );
     }
+    const downloadText =
+      "Đã yêu cầu tải bản ghi. Kiểm tra mục Tải xuống của Chrome.";
+    async function loadDownload(download: Download, page = from) {
+      const clip = await readFile(await download.path());
+      const encoded = clip.toString("base64");
+      await page.evaluate((value) => {
+        (window as RecordingFixture).recordingFile = new Blob(
+          [Uint8Array.from(atob(value), (char) => char.charCodeAt(0))],
+          { type: "video/webm" },
+        );
+      }, encoded);
+    }
+    const firstDownload = from.waitForEvent("download");
     await stop.click();
+    await loadDownload(await firstDownload);
     await expect(peerIcon).toHaveCount(0);
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await expect(from.getByText(downloadText)).toBeVisible();
     const inspectRecording = (
       wanted: number[],
       unwanted: number[] = [],
@@ -3807,6 +3975,7 @@ test("records a playable screen with microphone, system audio or classroom audio
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
     );
+    const endedDownload = from.waitForEvent("download");
     await from.evaluate(() => {
       const fixture = window as RecordingFixture;
       fixture.includeSystemAudio = false;
@@ -3814,7 +3983,8 @@ test("records a playable screen with microphone, system audio or classroom audio
       video.stop();
       video.dispatchEvent(new Event("ended"));
     });
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    await loadDownload(await endedDownload);
+    await expect(from.getByText(downloadText)).toBeVisible();
     await expect(peerIcon).toHaveCount(0);
     expect(await inspectRecording([370, 1170], [690, 970])).toMatchObject({
       width: 320,
@@ -3863,46 +4033,10 @@ test("records a playable screen with microphone, system audio or classroom audio
     await expect(studentStop).toBeEnabled();
     await expect(peerIcon).toBeVisible();
     await expect(otherIcon).toBeVisible();
-    const filenames = await Promise.all(
-      [from, to].map((page) =>
-        page.evaluate(
-          () => (window as RecordingFixture).suggestedRecordingName,
-        ),
-      ),
-    );
-    const prefix = `Lớp ${links.workspaceId.slice(0, 8).toUpperCase()} - teacher1 - student1 - `;
-    expect(filenames[0]).toMatch(
-      new RegExp(`^${prefix}.* - Bản giáo viên\\.(webm|mp4)$`),
-    );
-    expect(filenames[1]).toMatch(
-      new RegExp(`^${prefix}.* - Bản học sinh\\.(webm|mp4)$`),
-    );
-    expect(
-      await from.evaluate(
-        () => (window as RecordingFixture).recordingFilePicks,
-      ),
-    ).toBe(5);
-    expect(
-      await to.evaluate(() => (window as RecordingFixture).recordingFilePicks),
-    ).toBe(1);
-    const sameFileLock = await from.evaluate(async () => {
-      const root = await navigator.storage.getDirectory();
-      const directory = await root.getDirectoryHandle("recordings");
-      const file = await directory.getFileHandle(
-        (window as RecordingFixture).suggestedRecordingName!,
-      );
-      const options: FileSystemCreateWritableOptions & { mode: "exclusive" } = {
-        mode: "exclusive",
-      };
-      try {
-        const writer = await file.createWritable(options);
-        await writer.abort();
-        return "";
-      } catch (error) {
-        return error instanceof DOMException ? error.name : "";
-      }
-    });
-    expect(sameFileLock).toBe("NoModificationAllowedError");
+    const prefix =
+      "Lớp " +
+      links.workspaceId.slice(0, 8).toUpperCase() +
+      " - teacher1 - student1 - ";
     await Promise.all(
       [from, to].map((page) =>
         page.waitForFunction(
@@ -3910,8 +4044,14 @@ test("records a playable screen with microphone, system audio or classroom audio
         ),
       ),
     );
+    const teacherDownload = from.waitForEvent("download");
     await stop.click();
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    const teacherFile = await teacherDownload;
+    expect(teacherFile.suggestedFilename()).toMatch(
+      new RegExp("^" + prefix + ".* - Bản giáo viên\\.webm$"),
+    );
+    expect(await teacherFile.failure()).toBeNull();
+    await expect(from.getByText(downloadText)).toBeVisible();
     await expect(peerIcon).toHaveCount(0);
     await expect(studentStop).toBeEnabled();
     const studentChunks = () =>
@@ -3919,8 +4059,14 @@ test("records a playable screen with microphone, system audio or classroom audio
     const nextChunk = await studentChunks();
     await expect.poll(studentChunks).toBeGreaterThan(nextChunk);
     await seesColor(to, "red");
+    const studentDownload = to.waitForEvent("download");
     await studentStop.click();
-    await expect(to.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    const studentFile = await studentDownload;
+    expect(studentFile.suggestedFilename()).toMatch(
+      new RegExp("^" + prefix + ".* - Bản học sinh\\.webm$"),
+    );
+    expect(await studentFile.failure()).toBeNull();
+    await expect(to.getByText(downloadText)).toBeVisible();
     await expect(otherIcon).toHaveCount(0);
     expect(
       await Promise.all(
@@ -3933,21 +4079,20 @@ test("records a playable screen with microphone, system audio or classroom audio
       (window as RecordingFixture).failRecordingWrite = true;
     });
     await startRecording();
-    await expect(from.getByText(/Không thể lưu bản ghi/)).toBeVisible({
+    await expect(from.getByText(/Không thể ghi tiếp/)).toBeVisible({
       timeout: 8000,
     });
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toHaveCount(0);
+    await expect(from.getByText(downloadText)).toHaveCount(0);
     await expect(peerIcon).toHaveCount(0);
     await connected(...seats);
     for (const { blobBytes, waiting } of [
       { blobBytes: 8 * 1024 * 1024, waiting: 1 },
-      { blobBytes: 1, waiting: 32 },
+      { blobBytes: 1, waiting: 8 },
     ]) {
-      const aborts = await from.evaluate(() => {
+      await from.evaluate(() => {
         const fixture = window as RecordingFixture;
         fixture.failRecordingWrite = false;
         fixture.blockRecordingWrite = true;
-        return fixture.recordingAborts ?? 0;
       });
       await startRecording();
       await from.waitForFunction(
@@ -3977,38 +4122,13 @@ test("records a playable screen with microphone, system audio or classroom audio
           return fixture.capturedRecording?.active;
         }),
       ).toBe(false);
-      await expect(from.getByText(/Không thể lưu bản ghi/)).toBeVisible();
+      await expect(from.getByText(/Không thể ghi tiếp/)).toBeVisible();
+      await expect(record).toBeEnabled();
       expect(
-        await from.evaluate(() => {
-          const fixture = window as RecordingFixture;
-          return [
-            fixture.recordingChunks,
-            fixture.recordingAborts,
-            fixture.recordingFile,
-          ];
-        }),
-      ).toEqual([1, aborts + 1, undefined]);
+        await from.evaluate(() => (window as RecordingFixture).recordingChunks),
+      ).toBe(1);
     }
-    await from.evaluate(() => {
-      (window as RecordingFixture).failRecordingWrite = false;
-      (window as RecordingFixture).expireRecordingActivation = true;
-    });
-    await record.click();
-    const continueRecording = from.getByRole("button", {
-      name: "Tiếp tục chọn màn hình",
-    });
-    await expect(continueRecording).toBeEnabled();
-    await expect(peerIcon).toHaveCount(0);
-    const picks = await from.evaluate(
-      () => (window as RecordingFixture).recordingFilePicks,
-    );
-    await continueRecording.click();
-    await expect(peerIcon).toBeVisible();
-    expect(
-      await from.evaluate(
-        () => (window as RecordingFixture).recordingFilePicks,
-      ),
-    ).toBe(picks);
+    await startRecording();
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
     );
@@ -4047,60 +4167,64 @@ test("records a playable screen with microphone, system audio or classroom audio
       .toBeGreaterThan(before);
     await join(seats[1]);
     await expect(peerIcon).toBeVisible();
+    const leaveDownload = from.waitForEvent("download");
     await from.getByRole("button", { name: "Rời phòng", exact: true }).click();
+    expect(await (await leaveDownload).failure()).toBeNull();
     await expect(peerIcon).toHaveCount(0);
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
-    await from.evaluate(async () => {
-      const root = await navigator.storage.getDirectory();
-      await root.removeEntry("recordings", { recursive: true });
-    });
+    await expect(from.getByText(downloadText)).toBeVisible();
     await from.reload();
     await join(seats[0]);
     await from.evaluate(() => {
       (window as RecordingFixture).failRecordingOpen = true;
     });
     await record.click();
-    await expect(
-      from.getByText(/Bấm Ghi hình để chọn lại tệp lưu/),
-    ).toBeVisible();
+    await expect(from.getByText(/Không thể ghi tiếp/)).toBeVisible();
     await expect(peerIcon).toHaveCount(0);
     await from.evaluate(() => {
       (window as RecordingFixture).failRecordingOpen = false;
     });
     await startRecording();
-    expect(
-      await from.evaluate(
-        () => (window as RecordingFixture).recordingFilePicks ?? 0,
-      ),
-    ).toBe(2);
-    await from.waitForFunction(
-      () => ((window as RecordingFixture).recordingChunks ?? 0) > 0,
-    );
-    await stop.click();
-    await expect(from.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
-
-    await startRecording();
     await from.waitForFunction(
       () => ((window as RecordingFixture).recordingChunks ?? 0) >= 3,
+    );
+    const sessionEntries = await from.evaluate(() =>
+      Object.entries(sessionStorage).filter(
+        ([key]) => !key.startsWith("ilw.room-tab."),
+      ),
     );
     const cdp = await teacher.newCDPSession(from);
     const crash = from.waitForEvent("crash");
     void cdp.send("Page.crash").catch(() => undefined);
     await crash;
     const reopened = await teacher.newPage();
+    await reopened.addInitScript((entries) => {
+      for (const [key, value] of entries) sessionStorage.setItem(key, value);
+    }, sessionEntries);
     await reopened.goto(links.teacherPath);
-    const recovery = reopened.getByRole("button", {
-      name: "Khôi phục bản ghi dở",
-    });
-    await expect(recovery).toBeVisible();
-    const suggested = await recovery.getAttribute("title");
-    await recovery.click();
-    await expect(reopened.getByText("Đã lưu bản ghi trên máy.")).toBeVisible();
+    const recoveredDownload = reopened.waitForEvent("download");
+    await join({ context: teacher, page: reopened });
+    const recovered = await recoveredDownload;
+    expect(recovered.suggestedFilename()).toMatch(/ - Bản tự lưu\.webm$/);
+    await loadDownload(recovered, reopened);
     expect(await inspectRecording([370], [], reopened)).toMatchObject({
       width: 320,
       height: 180,
     });
-    await expect(recovery).not.toHaveAttribute("title", suggested!);
+    const backup = reopened.getByRole("link", { name: "Tải từ bản tạm" });
+    const retry = reopened.waitForEvent("download", { timeout: 8000 });
+    await backup.click();
+    expect(await (await retry).failure()).toBeNull();
+    await reopened
+      .getByRole("button", { name: "Rời phòng", exact: true })
+      .click();
+    const duplicate = reopened
+      .waitForEvent("download", { timeout: 900 })
+      .catch(() => null);
+    await join({ context: teacher, page: reopened });
+    expect((await duplicate)?.suggestedFilename()).not.toBe(
+      recovered.suggestedFilename(),
+    );
+    await expect(backup).toBeVisible();
   } finally {
     await Promise.all([teacher.close(), student.close()]);
   }

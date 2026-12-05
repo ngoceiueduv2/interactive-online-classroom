@@ -312,6 +312,13 @@ function Room({ classroom }: { classroom: Classroom }) {
                 workspace={classroom.learning}
                 live={classroom.live}
                 role={room.role}
+                selfStudy={
+                  room.role === "student" &&
+                  !room.state.teacherOnline &&
+                  room.state.teacherReserved === false &&
+                  !view.linkOffline &&
+                  view.phase === "joined"
+                }
                 discussionOutlet={
                   reading && discussion ? discussionOutlet : null
                 }
@@ -324,6 +331,7 @@ function Room({ classroom }: { classroom: Classroom }) {
                 }
                 onManifest={setManifest}
                 onLessonAudio={classroom.onLessonAudio}
+                onLessonVideoAudio={classroom.onLessonVideoAudio}
                 listening={
                   teacherPresent &&
                   room.state.listening?.documentId === book.documentId

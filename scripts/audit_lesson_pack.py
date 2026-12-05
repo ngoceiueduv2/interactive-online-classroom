@@ -24,7 +24,8 @@ def audit(manifest_path: Path, rubric_path: Path | None = None) -> dict:
 
     def counts(items):
         tracks = {clip["file"] for page, _ in items for clip in page.get("audio", [])}
-        return {"pages": len(items), "tracks": len(tracks),
+        videos = {clip["file"] for page, _ in items for clip in page.get("video", [])}
+        return {"pages": len(items), "tracks": len(tracks), "videos": len(videos),
                 "printedMarkers": sum(len(clip.get("markers", [])) for page, _ in items for clip in page.get("audio", [])),
                 "interactivePages": sum(bool(md["fields"]) for _, md in items),
                 "fields": sum(len(md["fields"]) for _, md in items),
@@ -33,14 +34,30 @@ def audit(manifest_path: Path, rubric_path: Path | None = None) -> dict:
     definitions = [(page, load(manifest_path.parent / page["metadata"])) for page in manifest["pages"]]
     groups = {}
     starts = {section["pageId"]: section["id"] for section in manifest.get("sections", [])}
+    expected_hints = set()
     section = None
     for page, metadata in definitions:
         section = starts.get(page["id"], section)
         groups.setdefault(section, []).append((page, metadata))
         for exercise in metadata.get("exercises", []):
             require(set(exercise["fieldIds"]) <= keyed, f"private rubric does not cover exercise {exercise['id']}")
+            if exercise.get("hasStudyHint"):
+                expected_hints.add((page["id"], exercise["id"]))
+    hints_path = rubric_path.with_suffix(".hints.json") if rubric_path else None
+    actual_hints = set()
+    if hints_path and hints_path.is_file():
+        hints = load(hints_path)
+        require(isinstance(hints, dict), "expected study hints keyed by page")
+        for page_id, exercises in hints.items():
+            require(isinstance(exercises, dict), "expected study hints keyed by exercise")
+            for exercise_id, item in exercises.items():
+                require(isinstance(item, dict) and set(item) == {"vi", "en"} and
+                        all(isinstance(value, str) and value.strip() and len(value) <= 480 for value in item.values()),
+                        "expected short bilingual study hint")
+                actual_hints.add((page_id, exercise_id))
+    require(actual_hints == expected_hints, "private study hints do not match the published exercise flags")
     return {"lessonId": manifest["lessonId"], "version": manifest["version"], **counts(definitions),
-            "rubricItems": len(keyed), "sections": [
+            "rubricItems": len(keyed), "studyHints": len(actual_hints), "sections": [
                 {"id": section, **counts(items)} for section, items in groups.items() if section is not None
             ]}
 

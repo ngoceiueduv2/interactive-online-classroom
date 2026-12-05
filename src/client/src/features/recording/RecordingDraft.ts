@@ -10,15 +10,84 @@ async function folder() {
   );
 }
 
-export async function readDraft(draft: Draft) {
-  const handle = await (await folder()).getFileHandle(draft.key);
-  return (await handle.getFile()).slice(0, draft.size, "video/webm");
-}
-
 export async function removeDraft(key: string) {
   const dir = await folder();
-  await dir.removeEntry(key);
-  await dir.removeEntry(key + ".offsets");
+  for (const name of [key, key + ".offsets", key + ".requested"]) {
+    try {
+      await dir.removeEntry(name);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "NotFoundError"))
+        throw error;
+    }
+  }
+}
+
+export class RecordingDownloads {
+  private readonly urls = new Map<string, string>();
+
+  async prepare(draft: Draft) {
+    const existing = this.urls.get(draft.key);
+    if (existing) return existing;
+    const dir = await folder();
+    const file = await (await dir.getFileHandle(draft.key)).getFile();
+    if (!draft.size || file.size < draft.size)
+      throw new Error("Recording checkpoint unavailable");
+    const cached = this.urls.get(draft.key);
+    if (cached) return cached;
+    const url = URL.createObjectURL(file.slice(0, draft.size, "video/webm"));
+    this.urls.set(draft.key, url);
+    return url;
+  }
+
+  async markRequested(draft: Draft) {
+    const dir = await folder();
+    await dir.getFileHandle(draft.key + ".requested", { create: true });
+  }
+
+  recoveryName(draft: Draft) {
+    return draft.name.replace(/\.webm$/i, " - Bản tự lưu.webm");
+  }
+
+  request(draft: Draft, recovered: boolean) {
+    return navigator.locks.request("ilw-recording:" + draft.key, async () => {
+      const dir = await folder();
+      const marker = draft.key + ".requested";
+      if (await this.wasRequested(dir, marker)) return false;
+      const link = document.createElement("a");
+      link.href = await this.prepare(draft);
+      link.download = recovered ? this.recoveryName(draft) : draft.name;
+      link.hidden = true;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+      }
+      // A download request is not proof that Chrome wrote the destination.
+      await dir.getFileHandle(marker, { create: true }).catch(() => undefined);
+      return true;
+    });
+  }
+
+  discard(draft: Draft) {
+    return navigator.locks.request("ilw-recording:" + draft.key, async () => {
+      await removeDraft(draft.key);
+      const url = this.urls.get(draft.key);
+      if (url) URL.revokeObjectURL(url);
+      this.urls.delete(draft.key);
+    });
+  }
+
+  private async wasRequested(dir: FileSystemDirectoryHandle, marker: string) {
+    try {
+      await dir.getFileHandle(marker);
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "NotFoundError")
+        return false;
+      throw error;
+    }
+  }
 }
 
 export class RecordingDrafts {

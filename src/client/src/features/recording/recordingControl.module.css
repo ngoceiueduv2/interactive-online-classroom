@@ -53,3 +53,10 @@
   background: #fff0ee;
   color: #8b2632;
 }
+.draftActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  pointer-events: auto;
+}

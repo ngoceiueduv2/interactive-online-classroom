@@ -22,7 +22,7 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-06 | Teacher feedback independent of response, progress summary by question; teacher can't silently overwrite student's answer. | MVP |
 | FR-07 | Two-way mic, speaker and camera; permission preview, mute, camera controls, two thumbnails, enlarge remote camera. | MVP |
 | FR-08 | Direct P2P preferred, TURN fallback, reconnect and audio-first adaptive quality; page controls remain available during media disruption. | MVP |
-| FR-09 | Either seat chooses a local filename and an entire screen to record at ~15 FPS. Include the mic and system audio when provided, or mix mic, remote voice and lesson audio. Suggest a name with the class, participants, timestamp and role. The other seat sees the recording indicator. | MVP |
+| FR-09 | Either seat chooses an entire screen to record at ~15 FPS. Include the mic and system audio when provided, or mix mic, remote voice and lesson media. Chrome receives a download request with the class, participants, timestamp and role in the filename. The other seat sees the recording indicator. | MVP |
 | FR-10 | Session history: created/start/end/join/leave/reconnect timestamps; stable display names; optional operational ICE/quality aggregates. | MVP |
 | FR-11 | Lightweight metadata authoring: select page region, field type, ID, option region; generate JSON. | After core (MVP+ if time) |
 | FR-12 | Matching/order/custom structured tools via versioned registry, no breaking existing fields. | Post-MVP |
@@ -32,6 +32,7 @@ The usability pass in ILW-023–028 brings device setup into Join, restores an a
 | FR-16 | Admin exports month-level classroom attendance in CSV, including paired duration by teacher and student. | MVP |
 | FR-17 | Admin searches and manages independent, optionally named classroom links, participant profiles and link availability. The same pair can have several classes. | MVP |
 | FR-18 | Prepared lesson audio can play locally in sync for both seats. A teacher can check saved answers against the pinned rubric and review manually graded items in the classroom. | G4 |
+| FR-19 | Prepared, versioned lesson video plays on demand next to the interactive page. Authored study hints are available to the student during solo study, with server-side checks for teacher presence and reconnect reservation. | Post-MVP |
 
 ## Non-goals
 No simultaneous screen sharing, shared system audio, virtual backgrounds, SFU/MCU, group meetings, cloud recording, bespoke replay player, AI attention detection, advanced analytics, AI grading, payments, video upload, elaborate roles, calendar, LMS, multi-tenant infrastructure. Optional RNNoise only after A/B evidence; maintain native audio baseline. Do not implement a custom encoder or full generic whiteboard product.

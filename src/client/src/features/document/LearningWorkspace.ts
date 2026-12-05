@@ -138,6 +138,18 @@ export class LearningWorkspace {
     );
   }
 
+  readStudyHint(pageId: string, exerciseId: string) {
+    const documentId = this.attached?.documentId;
+    if (!documentId || !this.view.online)
+      return Promise.reject(new Error("No document open"));
+    return this.hub.invoke<{ vi: string; en: string } | null>(
+      "ReadStudyHint",
+      documentId,
+      pageId,
+      exerciseId,
+    );
+  }
+
   async refresh() {
     if (!this.attached || !this.view.page || !this.view.online) return;
     const page = this.view.page;

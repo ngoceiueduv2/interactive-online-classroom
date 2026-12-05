@@ -10,6 +10,7 @@ import {
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { LessonPages, type Frame } from "./LessonPages";
 import { PageAudio } from "./PageAudio";
+import { PageVideo } from "./PageVideo";
 import { ControlIcon } from "../classroom/ControlIcon";
 import type { Point } from "./learningTypes";
 import type { ListeningCue, LiveStudy, StudyViewport } from "./LiveStudy";
@@ -58,6 +59,7 @@ type Props = {
   onPage?: (id: string) => void;
   onManifest?: (manifest: Manifest) => void;
   onLessonAudio?: (track: MediaStreamTrack | null) => void;
+  onLessonVideoAudio?: (track: MediaStreamTrack | null) => void;
   listening?: ListeningCue | null;
   onListen?: LiveStudy["listen"];
   onComposition?: (active: boolean) => void;
@@ -79,6 +81,7 @@ export default function LessonReader({
   onPage,
   onManifest,
   onLessonAudio,
+  onLessonVideoAudio,
   listening,
   onListen,
   onComposition,
@@ -108,6 +111,7 @@ export default function LessonReader({
       (page) => page.id === pageId && pageId !== undefined,
     ) ?? -1;
   const index = position < 0 ? local : position;
+  const videos = manifest?.pages[index]?.video;
   const currentSection = useMemo(
     () =>
       manifest?.sections?.reduce<
@@ -360,6 +364,19 @@ export default function LessonReader({
           </button>
         </div>
         {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
+        {active && videos && (
+          <PageVideo
+            key={
+              manifestPath +
+              ":" +
+              videos.map((clip) => clip.id + "/" + clip.file).join(",")
+            }
+            clips={videos}
+            manifestPath={manifestPath}
+            language={language}
+            onTrack={onLessonVideoAudio}
+          />
+        )}
         {manifest && tools?.(manifest)}
       </div>
       <div className={styles.content}>

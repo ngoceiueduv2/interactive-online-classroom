@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ControlIcon } from "../classroom/ControlIcon";
 import type { AudioMarker, LessonAudio } from "./contracts";
 import type { ListeningCue } from "./LiveStudy";
+import { useMediaAudioTrack } from "./useMediaAudioTrack";
 import styles from "./reader.module.css";
 
 export function PageAudio({
@@ -35,6 +36,7 @@ export function PageAudio({
   const cueAt = cue?.at;
   const cuePosition = cue?.position ?? 0;
   const controlsClassAudio = !!onListen;
+  useMediaAudioTrack(player, onTrack);
 
   useEffect(() => {
     const audio = player.current!;
@@ -78,46 +80,6 @@ export function PageAudio({
     controlsClassAudio,
     folder,
   ]);
-
-  useEffect(() => {
-    const audio = player.current as HTMLAudioElement & {
-      captureStream?: () => MediaStream;
-    };
-    if (!audio.captureStream || !onTrack) return;
-    let stream: MediaStream | undefined;
-    const sync = () =>
-      onTrack(
-        !audio.paused && !audio.ended
-          ? (stream
-              ?.getAudioTracks()
-              .find((track) => track.readyState === "live") ?? null)
-          : null,
-      );
-    const start = () => {
-      if (!stream) {
-        try {
-          stream = audio.captureStream?.();
-        } catch {
-          return;
-        }
-        stream?.addEventListener("addtrack", sync);
-        stream?.addEventListener("removetrack", sync);
-      }
-      sync();
-    };
-    audio.addEventListener("playing", start);
-    audio.addEventListener("pause", sync);
-    audio.addEventListener("ended", sync);
-    return () => {
-      audio.removeEventListener("playing", start);
-      audio.removeEventListener("pause", sync);
-      audio.removeEventListener("ended", sync);
-      stream?.removeEventListener("addtrack", sync);
-      stream?.removeEventListener("removetrack", sync);
-      stream?.getTracks().forEach((track) => track.stop());
-      onTrack(null);
-    };
-  }, [onTrack]);
 
   async function toggle(track: LessonAudio) {
     const audio = player.current!;

@@ -6,6 +6,7 @@ internal sealed record GradingCriterion(string Label, int Points);
 internal sealed record GradedAnswer(string FieldId, string PageId, string QuestionId, string Status,
     int Points, int Maximum, IReadOnlyList<GradingCriterion>? Criteria, bool RequiresTeacher = false);
 internal sealed record LessonAssessment(long Revision, IReadOnlyList<GradedAnswer> Answers);
+internal sealed record StudyHint(string Vi, string En);
 
 internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnvironment environment)
 {
@@ -13,6 +14,22 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
         ? Path.GetFullPath(folder, environment.ContentRootPath)
         : Path.Combine(AppContext.BaseDirectory, "private-rubrics");
     private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
+
+    public async Task<StudyHint?> ReadStudyHintAsync(LessonReference lesson, string pageId, string exerciseId,
+        CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(Path.Combine(root, lesson.Id, FormattableString.Invariant($"v{lesson.Version}.hints.json")));
+        if (!file.Exists) return null;
+        if (file.Length > 64 * 1024) throw InvalidRubric();
+        await using var stream = file.OpenRead();
+        var pages = await JsonSerializer.DeserializeAsync<Dictionary<string, Dictionary<string, StudyHint>>>(
+            stream, json, cancellationToken);
+        var hint = pages?.GetValueOrDefault(pageId)?.GetValueOrDefault(exerciseId);
+        if (hint is not null && (!ValidHint(hint.Vi) || !ValidHint(hint.En))) throw InvalidRubric();
+        return hint;
+    }
+
+    private static bool ValidHint(string? hint) => hint is { Length: <= 480 } && !string.IsNullOrWhiteSpace(hint);
 
     public async Task<LessonAssessment?> AssessAsync(LessonIndex lesson, long revision,
         IReadOnlyDictionary<string, JsonElement> responses, CancellationToken cancellationToken, IReadOnlySet<string>? fieldIds = null)

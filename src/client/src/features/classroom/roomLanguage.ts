@@ -38,25 +38,27 @@ export const roomText = {
       stop: "Dừng ghi hình",
       stopShort: "Dừng ghi",
       live: "Đang ghi hình",
-      pickScreen: "Tiếp tục chọn màn hình",
-      details: "Ghi màn hình đã chọn và âm thanh. Video lưu trên máy bạn.",
+      details: "Ghi màn hình và âm thanh. Chrome tải video xuống khi dừng.",
       allowScreen:
         "Chọn màn hình trong mục Toàn màn hình của Chrome. Bật chia sẻ âm thanh hệ thống nếu có.",
-      continueScreen: "Bấm Tiếp tục chọn màn hình để mở hộp chọn của Chrome.",
       saving: "Đang lưu bản ghi…",
-      recover: "Khôi phục bản ghi dở",
-      saved: "Đã lưu bản ghi trên máy.",
+      recover: "Tải từ bản tạm",
+      discard: "Xóa bản tạm",
+      confirmDiscard: (name: string) =>
+        `Chỉ xóa bản tạm sau khi đã mở được video tải về. Xóa “${name}”?`,
+      requested: "Đã yêu cầu tải bản ghi. Kiểm tra mục Tải xuống của Chrome.",
+      recovered:
+        "Đã yêu cầu tải bản ghi tự lưu. Kiểm tra mục Tải xuống của Chrome.",
       legacyServer:
         "Máy chủ lớp đang chạy bản cũ. Cập nhật máy chủ để ghi hình.",
       peerRecording: (name: string) => name + " đang ghi hình",
       errors: {
-        file: "Không thể mở tệp đã chọn. Bấm Ghi hình để chọn lại tệp lưu.",
-        fileBusy: "File đang được ghi. Hãy chọn một file khác.",
         screen: "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
         capture: "Không thể bắt đầu ghi màn hình và âm thanh.",
         write:
-          "Không thể lưu bản ghi. Hãy kiểm tra dung lượng và quyền ghi file.",
+          "Không thể ghi tiếp. Hãy kiểm tra dung lượng trống và thử tải bản tạm nếu có.",
         encoding: "Chrome không thể hoàn tất bản ghi.",
+        download: "Không thể bắt đầu tải. Hãy thử tải từ bản tạm.",
       },
     },
     chat: {
@@ -150,24 +152,27 @@ export const roomText = {
       stop: "Stop recording",
       stopShort: "Stop",
       live: "Recording",
-      pickScreen: "Continue to select screen",
       details:
-        "Records the selected screen and audio. The video stays on your device.",
+        "Records the screen and audio. Chrome downloads the video when you stop.",
       allowScreen:
         "Select a screen under Entire Screen in Chrome. Turn on system audio sharing if available.",
-      continueScreen: "Choose Continue to select screen in Chrome's picker.",
       saving: "Saving recording…",
-      saved: "Recording saved on this device.",
-      recover: "Recover unfinished recording",
+      requested: "Download requested. Check Chrome’s Downloads.",
+      recovered: "Recovery download requested. Check Chrome’s Downloads.",
+      recover: "Download from backup",
+      discard: "Delete backup",
+      confirmDiscard: (name: string) =>
+        `Check that the downloaded video plays before deleting this backup. Delete “${name}”?`,
       legacyServer: "This classroom server needs an update before recording.",
       peerRecording: (name: string) => name + " is recording",
       errors: {
-        file: "Could not open the selected file. Choose Record to pick a save file again.",
-        fileBusy: "This file is already being written. Choose another file.",
         screen: "Select a screen under Entire Screen in Chrome.",
         capture: "Could not capture the screen and audio.",
-        write: "Could not save. Check free space and file permissions.",
+        write:
+          "Could not continue writing. Check free space and download the backup if available.",
         encoding: "Chrome could not finish the recording.",
+        download:
+          "Could not start the download. Try downloading from the backup.",
       },
     },
     chat: {

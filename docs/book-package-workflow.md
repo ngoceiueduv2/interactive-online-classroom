@@ -12,4 +12,6 @@ Mỗi bản sách là một gói phiên bản bất biến có `manifest.json`. 
 .venv/Scripts/python.exe scripts/audit_lesson_pack.py --manifest .local/book-content/book-id/v1/manifest.json --rubric .local/private-rubrics/book-id/v1.json
 ```
 
+Với clip bài học, khai báo `pages[].video` trong layout và truyền `--video-source` đến thư mục các MP4 có tên trùng `file`. Báo cáo đóng gói đếm clip riêng với MP3. Nếu đề mục có `hasStudyHint`, lưu gợi ý song ngữ cạnh phiếu chấm bằng tên `v1.hints.json` cho bản `v1` để script audit đối chiếu từng bài.
+
 Với nguồn PDF, truyền đường dẫn PDF vào `--source` và bỏ `--keep-images`. Với ảnh, `sourceFile` chọn tên tệp trong thư mục nguồn; mặc định là số trang kèm `.jpg`. `audit_lesson_pack.py` kiểm tra toàn bộ tệp, báo tổng trang, MP3, ô tương tác và số bài kiểm tra theo mục lục. Mọi bài có nút kiểm tra phải có phiếu chấm cho đủ các trường đã khai báo. [Ví dụ dữ liệu tổng hợp có hai bài kiểm tra](../contracts/examples/lesson-002/v2/page-001.json)

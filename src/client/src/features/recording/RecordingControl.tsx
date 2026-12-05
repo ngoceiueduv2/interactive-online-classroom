@@ -13,13 +13,8 @@ export function RecordButton({ recorder, text }: Props) {
   const { phase, available, legacyServer, recovering } = useRecording(recorder);
   const words = text.recording;
   const active = phase === "recording";
-  const busy =
-    phase === "choosing" || phase === "starting" || phase === "saving";
-  const label = active
-    ? words.stop
-    : phase === "ready"
-      ? words.pickScreen
-      : words.title;
+  const busy = phase === "starting" || phase === "saving";
+  const label = active ? words.stop : words.title;
   return (
     <button
       type="button"
@@ -40,7 +35,6 @@ export function RecordButton({ recorder, text }: Props) {
       onClick={() => (active ? recorder.stop() : void recorder.record())}
     >
       <span className={styles.glyph} aria-hidden="true" />
-      {phase === "ready" && <span>{label}</span>}
     </button>
   );
 }
@@ -67,33 +61,49 @@ export function PeerRecording({
 }
 
 export function RecordingResult({ recorder, text }: Props) {
-  const { phase, error, draft, recovering } = useRecording(recorder);
+  const { phase, error, draft, recovering, backupLink } =
+    useRecording(recorder);
   const words = text.recording;
   const message = error
     ? words.errors[error]
     : phase === "saving"
       ? words.saving
-      : phase === "saved"
-        ? words.saved
-        : phase === "ready"
-          ? words.continueScreen
+      : phase === "requested"
+        ? words.requested
+        : phase === "recovered"
+          ? words.recovered
           : phase === "starting"
             ? words.allowScreen
             : "";
-  const canRecover = draft && ["idle", "saved", "failed"].includes(phase);
+  const canRecover =
+    draft && ["idle", "requested", "recovered", "failed"].includes(phase);
   if (!message && !canRecover) return null;
   return (
     <div className={styles.result}>
       {message && <div role={error ? "alert" : "status"}>{message}</div>}
       {canRecover && (
-        <button
-          type="button"
-          onClick={() => void recorder.recover()}
-          disabled={recovering}
-          title={draft.name}
-        >
-          {recovering ? words.saving : words.recover}
-        </button>
+        <div className={styles.draftActions}>
+          {backupLink && !recovering && (
+            <a
+              href={backupLink.url}
+              download={backupLink.name}
+              onClick={() => recorder.backupRequested()}
+              title={draft.name}
+            >
+              {words.recover}
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(words.confirmDiscard(draft.name)))
+                void recorder.discardDraft();
+            }}
+            disabled={recovering}
+          >
+            {words.discard}
+          </button>
+        </div>
       )}
     </div>
   );

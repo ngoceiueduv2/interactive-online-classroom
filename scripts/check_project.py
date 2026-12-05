@@ -76,6 +76,14 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
             audio_file = manifest_path.parent / clip["file"]
             require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
             audio_ids.add(clip["id"])
+        video_ids: set[str] = set()
+        for clip in page.get("video", []):
+            require(clip["id"] not in video_ids, "duplicate video ID")
+            video_file = manifest_path.parent / clip["file"]
+            require(video_file.is_file() and video_file.stat().st_size >= 12, f"missing video file: {clip['file']}")
+            with video_file.open("rb") as source:
+                require(source.read(12)[4:8] == b"ftyp", f"invalid MP4: {clip['file']}")
+            video_ids.add(clip["id"])
         asset = manifest_path.parent / asset_name
         require(asset.is_file() and 0 < asset.stat().st_size <= 16 * 1024 * 1024, f"invalid page asset: {asset_name}")
         if "pdf" in page:

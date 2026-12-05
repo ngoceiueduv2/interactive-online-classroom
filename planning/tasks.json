@@ -917,6 +917,45 @@
       "evidence": ["reports/043-reading-explorer-1.md", "reports/044-reading-explorer-1-units.md"]
     },
     {
+      "id": "ILW-045",
+      "title": "Checkpoint once and preserve recoverable local recordings",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-041"],
+      "requirements": ["FR-09"],
+      "outputs": ["src/client/src/features/recording", "docs/media-recording.md"],
+      "acceptance": ["Request a local download after Stop, Leave or end of capture. Recover only the committed prefix after a crash and keep it available for a retry."],
+      "verification": ["Chrome downloads and playback with synthetic screen and audio, crash, reconnect, and write or backlog failure."],
+      "evidence": ["reports/046-recording-and-study-review.md"]
+    },
+    {
+      "id": "ILW-046",
+      "title": "Play versioned lesson video on demand",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-044"],
+      "requirements": ["FR-02", "FR-19"],
+      "outputs": ["contracts/schemas/lesson-manifest.schema.json", "docs/reading-explorer-1-plan.md"],
+      "acceptance": ["Open each Reading Explorer 1 clip in a player beside the interactive page, with range requests and no video preload."],
+      "verification": ["Package audit, Chrome video playback, and HTTP range responses."],
+      "evidence": ["reports/046-recording-and-study-review.md"]
+    },
+    {
+      "id": "ILW-047",
+      "title": "Pilot authored solo-study hints",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-044"],
+      "requirements": ["FR-19"],
+      "outputs": ["docs/english-tutor-design.md", "contracts/schemas/page-metadata.schema.json"],
+      "acceptance": ["Give a private authored hint on Reading Explorer 1 exercise 10B during solo study. Close it on teacher arrival and deny direct requests during the teacher reservation."],
+      "verification": ["Exercise-to-hint audit and two-seat Chrome and SignalR tests."],
+      "evidence": ["reports/046-recording-and-study-review.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

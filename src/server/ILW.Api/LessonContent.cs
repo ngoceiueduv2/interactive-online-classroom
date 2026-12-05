@@ -13,7 +13,7 @@ internal sealed partial class LessonContent(IConfiguration configuration, IWebHo
     [GeneratedRegex(@"\Av[1-9][0-9]{0,9}\z", RegexOptions.CultureInvariant)]
     private static partial Regex VersionPattern();
 
-    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.(pdf|json|mp3|png|jpg|jpeg|webp|svg)\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.(pdf|json|mp3|mp4|png|jpg|jpeg|webp|svg)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AssetPattern();
 
     public static bool ValidId(string? id) => id is not null && LessonIdPattern().IsMatch(id);
@@ -67,6 +67,7 @@ internal static class LessonContentEndpoints
         {
             ".pdf" => "application/pdf",
             ".mp3" => "audio/mpeg",
+            ".mp4" => "video/mp4",
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".webp" => "image/webp",
@@ -78,6 +79,6 @@ internal static class LessonContentEndpoints
         if (extension == ".svg")
             context.Response.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
         return Results.File(file.FullName, type,
-            lastModified: lastModified, entityTag: etag, enableRangeProcessing: extension is ".pdf" or ".mp3");
+            lastModified: lastModified, entityTag: etag, enableRangeProcessing: extension is ".pdf" or ".mp3" or ".mp4");
     }
 }

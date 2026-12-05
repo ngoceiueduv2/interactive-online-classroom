@@ -35,6 +35,7 @@ export type Exercise = {
   label: string;
   region: Rect;
   fieldIds: string[];
+  hasStudyHint?: boolean;
 };
 
 export type LessonAudio = {
@@ -45,11 +46,13 @@ export type LessonAudio = {
   markers?: AudioMarker[];
 };
 export type AudioMarker = { region: Rect; label?: string };
+export type LessonVideo = { id: string; label: string; file: string };
 export type PageFiles = {
   id: string;
   metadata: string;
   label?: string;
   audio?: LessonAudio[];
+  video?: LessonVideo[];
 } & ({ pdf: string; image?: never } | { pdf?: never; image: string });
 export type Manifest = {
   schemaVersion: 1;
@@ -112,6 +115,26 @@ function validAudio(clips: LessonAudio[] | undefined) {
   );
 }
 
+function validVideo(clips: LessonVideo[] | undefined) {
+  return (
+    clips === undefined ||
+    (Array.isArray(clips) &&
+      clips.length >= 1 &&
+      clips.length <= 6 &&
+      clips.every(
+        (clip) =>
+          clip &&
+          safeId(clip.id) &&
+          typeof clip.label === "string" &&
+          !!clip.label.trim() &&
+          clip.label.length <= 80 &&
+          typeof clip.file === "string" &&
+          /^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.mp4$/.test(clip.file),
+      ) &&
+      new Set(clips.map((clip) => clip.id)).size === clips.length)
+  );
+}
+
 export async function getManifest(
   lesson: LessonReference,
   signal: AbortSignal,
@@ -137,6 +160,7 @@ export async function getManifest(
         !page ||
         !safeId(page.id) ||
         !validAudio(page.audio) ||
+        !validVideo(page.video) ||
         (page.label !== undefined &&
           (typeof page.label !== "string" ||
             !page.label.trim() ||
@@ -218,6 +242,8 @@ function validExercises(exercises: Exercise[] | undefined, fields: Field[]) {
       ids.has(exercise.id) ||
       typeof exercise.label !== "string" ||
       !validLabel(exercise.label) ||
+      (exercise.hasStudyHint !== undefined &&
+        typeof exercise.hasStudyHint !== "boolean") ||
       !validRect(exercise.region) ||
       !Array.isArray(exercise.fieldIds) ||
       exercise.fieldIds.length < 1 ||

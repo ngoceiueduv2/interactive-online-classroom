@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Lưu bản ghi, video bài học và gợi ý tự học | [Áp dụng và thử nghiệm đề xuất](046-recording-and-study-review.md) |
 | Reading Explorer 1 v6 | [Mục lục theo trang và kiểm tra bài viết](045-reading-explorer-1-checks.md) |
 | Reading Explorer 1 v5 | [Nghiệm thu 12 Unit và bản trọn sách](044-reading-explorer-1-units.md) |
 | Reading Explorer 1 v4 | [Nghiệm thu sách local](043-reading-explorer-1.md) |

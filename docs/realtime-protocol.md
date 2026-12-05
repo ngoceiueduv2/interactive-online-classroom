@@ -29,6 +29,10 @@ The browser opens its capture picker from a user gesture. The classroom accepts 
 
 `Join.state` and `RoomChanged` declare `independentRecording: true` when supported. A client paired with an older server leaves Record unavailable and shows the version mismatch before opening browser dialogs. The client publishes `StartRecording(id)` after local recording starts. `RoomChanged.recordings` carries one active ID per recording role. A repeated start with the same ID is harmless. The server derives the role from admission and accepts `EndRecording(id)` for the caller's current ID. A departure clears that seat's status. A recorder keeps its local capture and file open when signaling drops and republishes the same recording ID after admission succeeds again. File data and the destination stay on that device.
 
+### Solo-study hints
+
+`Join.state` and `RoomChanged` expose `teacherReserved` while the teacher is connected or has a reconnect reservation. `ReadStudyHint(documentId, pageId, exerciseId)` uses the admitted student connection and resolves the document in that workspace. The hub checks the teacher seat before and after reading the authored hint. The client closes the hint on a room or connection change and discards a response to a replaced request. A server without `teacherReserved` leaves the hint control disabled.
+
 ### First classroom chat
 
 `Join` includes the workspace ID and assigned documents. `ChatHistory(beforeOrdinal)` returns up to 50 messages and a flag for older history. `SendChat(messageId, body)` derives role, workspace and session from admission. `SendAnchoredChat(messageId, body, { documentId, pageId, questionId })` validates the location in an assigned document. Omit the document ID for the original assignment. The hub accepts trimmed plain text up to 500 UTF-16 code units. It commits one row per workspace/message ID before broadcasting `ChatMessage(workspaceId, message)` and returning its ACK. A retry with the same ID, body, role and anchor returns the existing message.

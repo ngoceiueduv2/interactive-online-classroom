@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline,
+internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline, bool TeacherReserved,
     string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
     ListeningCue? Listening, StudyViewport? Viewport)
 {
@@ -209,12 +209,15 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         finally { gate.Release(); }
     }
 
-    public async Task<RoomMember> GetMemberAsync(string connection, bool sendingChat, CancellationToken cancellationToken)
+    public async Task<RoomMember> GetMemberAsync(string connection, bool sendingChat, CancellationToken cancellationToken,
+        bool selfStudy = false)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
             var (room, seat) = RequireJoined(connection);
+            if (selfStudy && (seat.Role != "student" || room.TeacherReserved))
+                throw new HubException("Self-study is unavailable while a teacher seat is active.");
             if (sendingChat) seat.LimitChat();
             return new(room.WorkspaceId, room.Id, seat.Role, room.Document, room.Documents);
         }
@@ -394,10 +397,13 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             Share = null;
         }
 
-        public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), Share?.Role,
+        public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), TeacherReserved, Share?.Role,
             Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport);
 
         private bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
+
+        public bool TeacherReserved => Seats.TryGetValue("teacher", out var teacher) &&
+            (teacher.Connection is not null || teacher.ExpiresAt > DateTimeOffset.UtcNow);
     }
 
     private sealed class Seat(string id, string role, string resumeKey, string connection)

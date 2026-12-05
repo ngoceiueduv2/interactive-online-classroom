@@ -4,7 +4,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
-internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog, IConfiguration configuration) : Hub
+internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog,
+    LessonRubrics rubrics, IConfiguration configuration) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -99,6 +100,27 @@ internal sealed class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore le
     {
         if (!LessonContent.ValidId(pageId) || !LessonContent.ValidId(exerciseId)) throw new HubException("Invalid exercise location.");
         return Grade(documentId, pageId, exerciseId);
+    }
+
+    public async Task<StudyHint?> ReadStudyHint(Guid documentId, string pageId, string exerciseId)
+    {
+        if (!LessonContent.ValidId(pageId) || !LessonContent.ValidId(exerciseId))
+            throw new HubException("Invalid exercise location.");
+        var cancellation = Context.ConnectionAborted;
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
+        var document = member.RequireDocument(documentId);
+        try
+        {
+            var package = await catalog.ReadAsync(document.Id, document.Version, cancellation);
+            if (package is null || !package.Exercises.ContainsKey((pageId, exerciseId))) return null;
+            var hint = await rubrics.ReadStudyHintAsync(document, pageId, exerciseId, cancellation);
+            await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
+            return hint;
+        }
+        catch (Exception error) when (error is IOException or JsonException)
+        {
+            throw new HubException("The study hint is unavailable.");
+        }
     }
 
     private async Task<LessonAssessment?> Grade(Guid documentId, string? pageId, string? exerciseId)

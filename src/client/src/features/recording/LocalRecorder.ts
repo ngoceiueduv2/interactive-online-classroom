@@ -1,6 +1,10 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
-import { readDraft, RecordingDrafts, removeDraft } from "./RecordingDraft";
+import {
+  RecordingDownloads,
+  RecordingDrafts,
+  removeDraft,
+} from "./RecordingDraft";
 import { maxQueuedBytes, type Draft } from "./recordingDraftProtocol";
 
 type Role = "teacher" | "student";
@@ -12,18 +16,17 @@ type AudioInputs = [
   MediaStreamTrack | null,
   MediaStreamTrack | null,
   MediaStreamTrack | null,
+  MediaStreamTrack | null,
 ];
 type Phase =
   | "idle"
-  | "choosing"
-  | "ready"
   | "starting"
   | "recording"
   | "saving"
-  | "saved"
+  | "requested"
+  | "recovered"
   | "failed";
-type ErrorCode =
-  "file" | "fileBusy" | "screen" | "capture" | "write" | "encoding";
+type ErrorCode = "screen" | "capture" | "write" | "encoding" | "download";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
@@ -31,31 +34,18 @@ type Status = {
   legacyServer?: boolean;
   error?: ErrorCode;
   draft?: Draft;
+  backupLink?: { url: string; name: string };
   recovering?: boolean;
 };
 
-type BrowserPicker = (options: {
-  suggestedName: string;
-  excludeAcceptAllOption: boolean;
-  types: { description: string; accept: Record<string, string[]> }[];
-}) => Promise<FileSystemFileHandle>;
-type FileWindow = Window & { showSaveFilePicker?: BrowserPicker };
-
-const format = {
-  mime: "video/webm;codecs=vp8,opus",
-  type: "video/webm",
-  extension: ".webm",
-};
-const maxWaitingChunks = 32;
-const exclusiveWrite: FileSystemCreateWritableOptions & { mode: "exclusive" } =
-  {
-    mode: "exclusive",
-  };
+const mimeType = "video/webm;codecs=vp8,opus";
+const timesliceMs = 15_000;
+const maxWaitingChunks = 8;
 
 class AudioMix {
   readonly output: MediaStreamAudioDestinationNode;
   private readonly compressor: DynamicsCompressorNode;
-  private readonly tracks: AudioInputs = [null, null, null];
+  private readonly tracks: AudioInputs = [null, null, null, null];
   private readonly sources: Array<MediaStreamAudioSourceNode | undefined> = [];
 
   constructor(private readonly context: AudioContext) {
@@ -90,12 +80,12 @@ class AudioMix {
 type Run = {
   id: string;
   draftKey: string;
+  name: string;
   draftWriter: RecordingDrafts;
   source: MediaStream;
   systemAudio?: MediaStreamTrack;
   mixer: AudioMix;
   recorder: MediaRecorder;
-  writer: FileSystemWritableFileStream;
   waiting: Blob[];
   waitingBytes: number;
   writingBytes: number;
@@ -116,10 +106,10 @@ export class LocalRecorder {
   private view: Status = { phase: "idle", available: false };
   private readonly listeners = new Set<() => void>();
   private readonly drafts = new RecordingDrafts();
+  private readonly downloads = new RecordingDownloads();
   private readonly canCapture: boolean;
-  private destination?: FileSystemFileHandle;
+  private scope?: string;
   private filenameParts: string[] = [];
-  private readonly filePicker = (window as FileWindow).showSaveFilePicker;
   private role?: Role;
   private run?: Run;
   private statusOnline = false;
@@ -132,10 +122,10 @@ export class LocalRecorder {
   ) {
     this.canCapture = !!(
       typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
-      this.filePicker &&
+      navigator.locks &&
       typeof navigator.storage?.getDirectory === "function" &&
       typeof MediaRecorder !== "undefined" &&
-      MediaRecorder.isTypeSupported(format.mime)
+      MediaRecorder.isTypeSupported(mimeType)
     );
     if (this.canCapture) {
       void this.refreshDraft();
@@ -153,11 +143,18 @@ export class LocalRecorder {
   snapshot = () => this.view;
 
   observe(
+    workspaceId: string,
     role: Role,
     names: [className: string, teacherName: string, studentName: string],
     independentRecording: boolean,
     entries: RecordingActivity[],
   ) {
+    const scope = workspaceId.toLowerCase() + "." + role;
+    if (this.scope !== scope) {
+      this.scope = scope;
+      this.update({ draft: undefined, backupLink: undefined });
+      void this.refreshDraft();
+    }
     this.role = role;
     this.filenameParts = names
       .map((name, index) => filePart(name, index === 0 ? 48 : 32))
@@ -186,68 +183,36 @@ export class LocalRecorder {
       legacyServer: false,
     });
     if (this.run) this.stop(false);
-    else this.cancelOpening();
+    else if (this.view.phase === "starting") {
+      this.revision++;
+      this.update({ phase: "idle" });
+    }
   }
 
   async record() {
     if (
       !this.view.available ||
       !this.role ||
+      !this.scope ||
       this.run ||
       this.view.recovering ||
-      this.view.phase === "choosing" ||
       this.view.phase === "starting"
     )
       return;
-    if (this.destination) {
-      await this.capture(this.destination, this.revision);
-      return;
-    }
-    const role = this.role;
     const revision = ++this.revision;
-    this.update({ phase: "choosing", error: undefined });
-    try {
-      const now = new Date();
-      const localDay = now.toLocaleDateString("sv-SE");
-      const localTime = now
-        .toLocaleTimeString("sv-SE", { hour12: false })
-        .replaceAll(":", "-");
-      const seat = role === "teacher" ? "Bản giáo viên" : "Bản học sinh";
-      const name = [
-        ...this.filenameParts,
-        `${localDay}_${localTime}`,
-        seat,
-      ].join(" - ");
-      const file = await this.filePicker!.call(window, {
-        suggestedName: name + format.extension,
-        excludeAcceptAllOption: true,
-        types: [
-          {
-            description: "Classroom recording",
-            accept: { [format.type]: [format.extension] },
-          },
-        ],
-      });
-      if (!file.name.toLowerCase().endsWith(format.extension))
-        throw new Error("Unexpected recording extension");
-      if (revision !== this.revision) return;
-      this.destination = file;
-      if (navigator.userActivation?.isActive === false)
-        this.update({ phase: "ready" });
-      else await this.capture(file, revision);
-    } catch (error) {
-      if (revision !== this.revision) return;
-      if (error instanceof DOMException && error.name === "AbortError")
-        this.update({ phase: "idle" });
-      else this.update({ phase: "failed", error: "file" });
-    }
-  }
-
-  private async capture(file: FileSystemFileHandle, revision: number) {
-    this.update({ phase: "starting" });
+    const now = new Date();
+    const localDay = now.toLocaleDateString("sv-SE");
+    const localTime = now
+      .toLocaleTimeString("sv-SE", { hour12: false })
+      .replaceAll(":", "-");
+    const seat = this.role === "teacher" ? "Bản giáo viên" : "Bản học sinh";
+    const name =
+      [...this.filenameParts, `${localDay}_${localTime}`, seat].join(" - ") +
+      ".webm";
     const id = crypto.randomUUID();
+    const key = `${now.getTime()}-${id} ${this.scope} ${name}`;
+    this.update({ phase: "starting", error: undefined });
     let stream: MediaStream | undefined;
-    let writer: FileSystemWritableFileStream | undefined;
     let context: AudioContext | undefined;
     let mixer: AudioMix | undefined;
     let draftKey: string | undefined;
@@ -266,11 +231,8 @@ export class LocalRecorder {
       if (!(await ready)) throw new Error("Audio mixer unavailable");
       const [systemAudio] = stream.getAudioTracks();
       mixer = new AudioMix(context);
-      failure = "file";
-      writer = await file.createWritable(exclusiveWrite);
-      if (revision !== this.revision) return;
       failure = "write";
-      draftKey = `${Date.now()}-${id} ${filePart(file.name.slice(0, -5), 96) || "Recording"}.webm`;
+      draftKey = key;
       await draftWriter.send({ kind: "open", key: draftKey });
       if (revision !== this.revision) return;
       void navigator.storage.persist().catch(() => undefined);
@@ -280,7 +242,7 @@ export class LocalRecorder {
         mixer.output.stream.getAudioTracks()[0],
       ]);
       const recorder = new MediaRecorder(mixed, {
-        mimeType: format.mime,
+        mimeType,
         videoBitsPerSecond: 700_000,
         audioBitsPerSecond: 64_000,
       });
@@ -292,11 +254,11 @@ export class LocalRecorder {
       const run: Run = {
         id,
         draftKey,
+        name,
         draftWriter,
         source: stream,
         systemAudio,
         mixer,
-        writer,
         recorder,
         waiting: [],
         waitingBytes: 0,
@@ -304,7 +266,9 @@ export class LocalRecorder {
         written: 0,
       };
       mixer.update(this.recordingInputs(run));
-      video.onended = () => this.stop();
+      video.onended = () => {
+        if (this.run === run) this.stop();
+      };
       for (const event of ["mute", "unmute", "ended"]) {
         systemAudio?.addEventListener(event, () => {
           if (this.run === run) this.synchronizeAudio();
@@ -313,7 +277,7 @@ export class LocalRecorder {
       recorder.ondataavailable = ({ data }) => this.write(run, data);
       recorder.onerror = () => this.fail(run, "encoding");
       recorder.onstop = () => void this.finish(run);
-      recorder.start(1000);
+      recorder.start(timesliceMs);
       this.run = run;
       window.addEventListener("beforeunload", this.confirmLeaving);
       this.update({ phase: "recording" });
@@ -323,36 +287,19 @@ export class LocalRecorder {
       if (
         failure === "capture" &&
         error instanceof DOMException &&
-        error.name === "InvalidStateError"
+        (error.name === "AbortError" || error.name === "NotAllowedError")
       )
-        this.update({ phase: "ready" });
-      else {
-        this.destination = undefined;
-        if (
-          failure === "capture" &&
-          error instanceof DOMException &&
-          (error.name === "AbortError" || error.name === "NotAllowedError")
-        )
-          this.update({ phase: "idle" });
-        else
-          this.update({
-            phase: "failed",
-            error:
-              error instanceof MonitorSelectionError
-                ? "screen"
-                : failure === "file" &&
-                    error instanceof DOMException &&
-                    error.name === "NoModificationAllowedError"
-                  ? "fileBusy"
-                  : failure,
-          });
-      }
+        this.update({ phase: "idle" });
+      else
+        this.update({
+          phase: "failed",
+          error: error instanceof MonitorSelectionError ? "screen" : failure,
+        });
     } finally {
       if (!this.run || this.run.mixer !== mixer) {
         stream?.getTracks().forEach((track) => track.stop());
         if (mixer) mixer.dispose();
         else if (context) void context.close().catch(() => undefined);
-        if (writer) await writer.abort().catch(() => undefined);
         if (draftKey) {
           await draftWriter.send({ kind: "close" }).catch(() => undefined);
           draftWriter.dispose();
@@ -366,7 +313,7 @@ export class LocalRecorder {
     const inputs = this.audioInputs();
     // System audio already carries the remote voice and lesson playing on this device.
     return systemAudio?.readyState === "live" && !systemAudio.muted
-      ? [inputs[0], systemAudio, null]
+      ? [inputs[0], systemAudio, null, null]
       : inputs;
   }
 
@@ -408,17 +355,6 @@ export class LocalRecorder {
     });
   }
 
-  private cancelOpening() {
-    this.revision++;
-    this.destination = undefined;
-    if (
-      this.view.phase === "choosing" ||
-      this.view.phase === "ready" ||
-      this.view.phase === "starting"
-    )
-      this.update({ phase: "idle" });
-  }
-
   private write(run: Run, data: Blob) {
     if (!data.size || run.error) return;
     if (
@@ -439,7 +375,6 @@ export class LocalRecorder {
         run.waitingBytes -= data.size;
         run.writingBytes = data.size;
         await run.draftWriter.send({ kind: "append", data });
-        await run.writer.write(data);
         run.written += data.size;
       }
     } catch {
@@ -458,86 +393,109 @@ export class LocalRecorder {
   }
 
   private async finish(run: Run) {
+    if (this.run !== run) return;
     this.stop();
     run.mixer.dispose();
     await run.draining;
-    let saved = false;
     try {
-      if (!run.written || run.error) throw new Error("Recording incomplete");
-      await run.writer.close();
-      saved = true;
+      await run.draftWriter.send({ kind: "close" });
     } catch {
-      await run.writer.abort().catch(() => undefined);
+      run.error ??= "write";
     } finally {
-      await run.draftWriter.send({ kind: "close" }).catch(() => undefined);
       run.draftWriter.dispose();
-      if (saved) await removeDraft(run.draftKey).catch(() => undefined);
+    }
+    try {
+      if (run.error || !run.written) {
+        this.update({ phase: "failed", error: run.error ?? "encoding" });
+      } else {
+        const draft = { key: run.draftKey, name: run.name, size: run.written };
+        await this.downloads.request(draft, false);
+        this.update({ phase: "requested", draft, backupLink: undefined });
+      }
+    } catch {
+      this.update({ phase: "failed", error: "download" });
+    } finally {
       window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
-      this.destination = undefined;
-      this.update(
-        saved
-          ? { phase: "saved" }
-          : { phase: "failed", error: run.error ?? "write" },
-      );
       await this.refreshDraft();
     }
   }
 
   private async refreshDraft() {
-    if (this.run || this.view.recovering) return;
+    if (this.run || this.view.recovering || this.view.phase === "starting")
+      return;
+    const scope = this.scope;
     try {
-      const draft = await this.drafts.send({ kind: "find" });
-      if (!this.run && !this.view.recovering) this.update({ draft });
+      const draft =
+        (this.view.phase === "requested" || this.view.phase === "recovered"
+          ? this.view.draft
+          : undefined) ??
+        (await this.drafts.send({ kind: "find", scope })) ??
+        (scope ? await this.drafts.send({ kind: "find" }) : undefined);
+      const url = draft
+        ? await this.downloads.prepare(draft).catch(() => undefined)
+        : undefined;
+      if (scope === this.scope && !this.run && !this.view.recovering)
+        this.update({
+          draft,
+          backupLink:
+            draft && url
+              ? { url, name: this.downloads.recoveryName(draft) }
+              : undefined,
+        });
     } catch {
       // Draft discovery must not interrupt a lesson.
     }
   }
 
-  async recover() {
-    const { draft, recovering, phase } = this.view;
+  async recoverOnJoin() {
     if (
-      !draft ||
-      !this.filePicker ||
-      recovering ||
+      !this.canCapture ||
+      !this.scope ||
+      !this.role ||
       this.run ||
-      phase === "choosing" ||
-      phase === "starting" ||
-      phase === "ready"
+      this.view.recovering
     )
       return;
-    this.update({ recovering: true, error: undefined });
-    let writer: FileSystemWritableFileStream | undefined;
+    const scope = this.scope;
+    this.update({ phase: "idle", error: undefined, recovering: true });
     try {
-      const file = await this.filePicker.call(window, {
-        suggestedName: draft.name,
-        excludeAcceptAllOption: true,
-        types: [
-          {
-            description: "Classroom recording",
-            accept: { [format.type]: [format.extension] },
-          },
-        ],
+      const draft = await this.drafts.send({
+        kind: "find",
+        scope,
+        pending: true,
       });
-      if (!file.name.toLowerCase().endsWith(format.extension))
-        throw new Error("Unexpected recording extension");
-      await navigator.locks.request(
-        `ilw-recording-recovery:${draft.key}`,
-        async () => {
-          const source = await readDraft(draft);
-          if (source.size !== draft.size)
-            throw new Error("Recording draft is incomplete");
-          writer = await file.createWritable(exclusiveWrite);
-          await writer.write(source);
-          await writer.close();
-          await removeDraft(draft.key).catch(() => undefined);
-        },
-      );
-      this.update({ phase: "saved", draft: undefined });
-    } catch (error) {
-      if (writer) await writer.abort().catch(() => undefined);
-      if (!(error instanceof DOMException && error.name === "AbortError"))
-        this.update({ phase: "failed", error: "write" });
+      if (
+        draft &&
+        this.role &&
+        this.scope === scope &&
+        (await this.downloads.request(draft, true))
+      )
+        this.update({ phase: "recovered", draft, backupLink: undefined });
+    } catch {
+      this.update({ phase: "failed", error: "download" });
+    } finally {
+      this.update({ recovering: false });
+      await this.refreshDraft();
+    }
+  }
+
+  backupRequested() {
+    const { draft } = this.view;
+    if (!draft) return;
+    this.update({ phase: "recovered", error: undefined });
+    void this.downloads.markRequested(draft).catch(() => undefined);
+  }
+
+  async discardDraft() {
+    const { draft, recovering, phase } = this.view;
+    if (!draft || recovering || this.run || phase === "starting") return;
+    this.update({ recovering: true, error: undefined });
+    try {
+      await this.downloads.discard(draft);
+      this.update({ phase: "idle", draft: undefined, backupLink: undefined });
+    } catch {
+      this.update({ phase: "failed", error: "write" });
     } finally {
       this.update({ recovering: false });
       await this.refreshDraft();

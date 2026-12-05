@@ -171,4 +171,6 @@ Nghiệm thu lời Tutor bằng bốn câu hỏi của giáo viên. Em có hiể
 2. Sau khi quyền và lưu dữ liệu ổn định, thêm giải thích sau kiểm tra, nhìn lại cuối bài và ôn lại. Đối chiếu bài viết, nghe và video ở Unit có ngữ liệu đã duyệt.
 3. Thêm tổng kết tháng sau khi có dữ liệu kỹ năng theo đủ bài. Thử từ dữ liệu giả lập gồm tháng ít bài, tháng có dữ liệu tương đương và trường hợp cùng một câu được làm nhiều lần. Khi áp dụng cho các Unit, sách Reading Explorer khác và KET, chỉ thay ngữ liệu, mục tiêu và kỹ năng của bài.
 
+Mốc thử nghiệm đầu dùng `ReadStudyHint` để mở gợi ý soạn sẵn cho bài 10B khi học sinh tự học. Phiên bản này cung cấp nền tảng quyền phòng và dữ liệu bài cho các kịch bản Tutor tiếp theo. [Báo cáo thử nghiệm](../reports/046-recording-and-study-review.md)
+
 Tài liệu liên quan gồm [phạm vi sản phẩm](product.md), [luồng phòng học](learning-ux.md), [dữ liệu và lưu bài](state-and-data.md), [quy tắc biên soạn sách](book-authoring-rules.md) và [kế hoạch Reading Explorer 1](reading-explorer-1-plan.md).

@@ -6,7 +6,7 @@ Gói dùng schema và trình đọc đã dùng cho KET. ID sách là `reading-ex
 
 - **Student Book Level 1** có 176 trang, dùng ảnh JPEG 1.720 × 2.200 px. Đây là bản trùng với bộ đáp án, audio và video Level 1. Tên tệp ghi tác giả khác với trang bản quyền. Dùng thông tin trên trang bản quyền và ISBN 9780357116258 để định danh. [Danh mục Cengage](https://www.cengage.com/c/reading-explorer-1-3e-bohlke-douglas/9780357116258/)
 - **Student Book Level 3** có 208 trang, ảnh 2.189 × 2.800 px. Gói này dùng nội dung Level 1.
-- **KEY** có 72 trang và lớp văn bản, dùng để đối chiếu theo Unit, phần A/B, chuyên mục và số câu. Thư mục video có 12 MP4, 12 tệp lời thoại và hai danh sách từ vựng. Lớp học dùng các trang bài Video trong sách và có thể mở video từ nguồn local khi dạy. Schema hiện tại phục vụ MP3 theo trang.
+- **KEY** có 72 trang và lớp văn bản, dùng để đối chiếu theo Unit, phần A/B, chuyên mục và số câu. Thư mục video có 12 MP4, 12 tệp lời thoại và hai danh sách từ vựng. Bản v7 gắn 12 MP4 vào đúng phần Video trong sách.
 
 ## Rà và nghiệm thu từng Unit
 
@@ -33,7 +33,13 @@ V4 là bản nền có đủ trang, mục lục và audio. Mỗi đợt chỉ bi
 3. Đóng gói và kiểm tra riêng Unit. Mở từng trang trong lớp Chrome hai vai trò, thử hai track, đáp án đúng, sai và trống, sửa sau khi chấm và mở lại bài đã lưu. Xem vị trí trường ở Vừa trang, Vừa chiều ngang và 200%. Ghi kết quả, số trường và các mục làm cùng giáo viên.
 4. Tích hợp metadata đã duyệt sau khi hoàn thành cả 12 Unit. Đối chiếu mục lục, trang tham chiếu, toàn bộ tệp và màn hình chấm của bản trọn sách.
 
-## Gắn bản v6 vào lớp local
+## Gắn bản v7 vào lớp local
+
+Gói v7 ở `.local/reading-explorer-1/lesson-content/reading-explorer-1/v7/`. Chép vào `<Content__Root>/reading-explorer-1/v7/`. Chép `v7.json` và `v7.hints.json` từ thư mục phiếu chấm local vào `<Content__RubricRoot>/reading-explorer-1/`. Trong quản trị, gắn **Reading Explorer 1 · Third Edition · Bản tương tác v7**. V7 là tài liệu mới có bài làm riêng.
+
+Chọn **Video · Unit 1** trong mục lục và bấm **Video** để mở *A Chameleon's Colors*. Có thể để cửa sổ phát mở khi trả lời các ô trên trang. Bài 10B có gợi ý về cách phân loại khi học sinh học một mình. Tổng dung lượng 12 MP4 là khoảng 531 MiB. Trình đọc chỉ yêu cầu video khi phát clip đã chọn.
+
+## Bản v6
 
 Gói nằm trong `.local/reading-explorer-1/lesson-content/reading-explorer-1/v6/`. Chép thư mục phiên bản vào `<Content__Root>/reading-explorer-1/v6/`. Chép phiếu chấm từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/v6.json` vào `<Content__RubricRoot>/reading-explorer-1/v6.json`. Thư mục phiếu chấm nằm ngoài web root và cây nội dung.
 
