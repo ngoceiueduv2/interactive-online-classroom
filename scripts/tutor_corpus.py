@@ -8,6 +8,9 @@ from pathlib import Path
 from check_project import load, require, validator
 
 
+MAX_TUTOR_ASSET_BYTES = 256 * 1024
+
+
 def definitions(manifest_path: Path) -> tuple[dict, dict]:
     manifest = load(manifest_path)
     validator("lesson-manifest.schema.json").validate(manifest)
@@ -25,6 +28,8 @@ def audit_tutor(manifest_path: Path, rubric_path: Path, corpus_path: Path, tutor
     paths = (rubric_path, corpus_path, tutor_path)
     require(all(not path.resolve().is_relative_to(manifest_path.parent.resolve()) for path in paths),
             "Tutor assets and rubric must be private")
+    for path in (corpus_path, tutor_path):
+        require(path.stat().st_size <= MAX_TUTOR_ASSET_BYTES, f"Tutor asset exceeds the server size limit: {path.name}")
     rubric, corpus, tutor = (load(path) for path in paths)
     validator("page-corpus.schema.json").validate(corpus)
     validator("private-tutor.schema.json").validate(tutor)
@@ -40,6 +45,7 @@ def audit_tutor(manifest_path: Path, rubric_path: Path, corpus_path: Path, tutor
             require(len(ids) == len(set(ids)), "duplicate Tutor example identifier")
             entries += len(ids)
     exercises = 0
+    guided_exercises = 0
     transfers = 0
     for page_id, items in tutor["pages"].items():
         scopes = {item["id"]: set(item["fieldIds"]) for item in pages[page_id].get("exercises", [])}
@@ -52,7 +58,12 @@ def audit_tutor(manifest_path: Path, rubric_path: Path, corpus_path: Path, tutor
                 require(transfer["answerIndex"] < len(transfer["options"]), "invalid transfer answer index")
                 transfers += 1
             exercises += 1
-    return {"pages": len(corpus["pages"]), "examples": entries, "exercises": exercises, "transfers": transfers}
+            guided_exercises += bool(item.get("hintVi") and item.get("explanationVi"))
+    return {
+        "pages": len(corpus["pages"]), "examples": entries, "exercises": exercises,
+        "guidedExercises": guided_exercises, "transfers": transfers,
+        "pagesWithExamples": sum(bool(page["vocabulary"] or page["grammar"]) for page in corpus["pages"].values()),
+    }
 
 
 def scaffold(manifest_path: Path, rubric_path: Path, output: Path, start: int, end: int | None) -> tuple[Path, Path]:

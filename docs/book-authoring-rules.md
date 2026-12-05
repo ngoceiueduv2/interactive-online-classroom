@@ -27,6 +27,7 @@
 - Gắn MP4 trong `pages[].video` trên những trang cần dùng clip. Dùng cùng tệp, nhãn và ID cho các trang liền nhau nếu dùng chung clip để cửa sổ phát tiếp tục mở khi chuyển trang. Cửa sổ phát để học sinh đọc và điền các ô sẵn có trên trang.
 - Với bài có gợi ý tự học, đặt `hasStudyHint: true` trong cụm bài và lưu lời gợi mở song ngữ trong `private-rubrics/<lessonId>/v<version>.hints.json`, theo khóa trang rồi khóa bài. Gợi ý chỉ dẫn cách tìm thông tin. Phiếu chấm chứa đáp án riêng.
 - Với khung Tutor, dùng `v<version>.corpus.json` cho mục tiêu, đoạn đọc đã duyệt và ví dụ. Dùng `v<version>.tutor.json` cho hướng dẫn từng bài và câu vận dụng. Giữ cả hai cạnh phiếu chấm, ngoài thư mục nội dung phục vụ web. Chạy `scripts/tutor_corpus.py` để đối chiếu phiên bản, mã trang, bài và toàn bộ trường của bài.
+- Mỗi tệp Tutor hoặc corpus tối đa 256 KiB theo giới hạn bộ đọc trên máy chủ. Khi báo độ phủ, đếm riêng trang có ví dụ thật, cụm bài có đủ gợi ý và lời giải thích, và câu vận dụng. Khung chỉ có nhãn kỹ năng vẫn hữu ích khi lập kế hoạch biên soạn.
 
 ## Chuẩn dữ liệu và duyệt bài
 

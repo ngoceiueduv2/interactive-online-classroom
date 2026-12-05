@@ -6,7 +6,7 @@ from check_project import EXAMPLES, load
 from audit_lesson_pack import audit
 from grade_lesson import accepted, accepted_text_groups, grade, text_aliases
 from pack_lesson import pack, write_json
-from tutor_corpus import audit_tutor, scaffold
+from tutor_corpus import MAX_TUTOR_ASSET_BYTES, audit_tutor, scaffold
 
 
 class LessonPilotTest(TestCase):
@@ -24,6 +24,16 @@ class LessonPilotTest(TestCase):
             data["version"] = 2
             write_json(tutor, data)
             with self.assertRaisesRegex(ValueError, "version mismatch"):
+                audit_tutor(manifest, rubric, corpus, tutor)
+
+    def test_tutor_audit_rejects_assets_over_the_server_limit(self):
+        manifest = EXAMPLES / "lesson-surfaces/v1/manifest.json"
+        rubric = EXAMPLES / "rubrics/lesson-surfaces/v1.json"
+        with TemporaryDirectory() as temporary:
+            corpus, tutor = scaffold(manifest, rubric, Path(temporary), 2, 2)
+            with tutor.open("ab") as stream:
+                stream.write(b" " * MAX_TUTOR_ASSET_BYTES)
+            with self.assertRaisesRegex(ValueError, "server size limit"):
                 audit_tutor(manifest, rubric, corpus, tutor)
 
     def test_pack_copies_referenced_local_video(self):

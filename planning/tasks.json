@@ -1167,6 +1167,56 @@
       "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md"]
     },
     {
+      "id": "ILW-058",
+      "title": "Prepare unit-level Tutor content for KET and Reading Explorer 1",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-057"],
+      "requirements": ["FR-18", "FR-19", "FR-20"],
+      "outputs": ["docs/book-tutor-upgrade-plan.md", "scripts/tutor_corpus.py"],
+      "acceptance": ["Validate both existing editions against the current schema. Prepare private Tutor context and guidance across all instructional units in separate local editions."],
+      "verification": ["Audit package and Tutor files, compare old media and rubrics, and verify Tutor and an older pinned document in Chrome with isolated MariaDB."],
+      "evidence": ["reports/054-four-book-tutor-pilot.md"]
+    },
+    {
+      "id": "ILW-059",
+      "title": "Convert the Movers and Flyers source archives and qualify Units 1 and 2",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "completed",
+      "dependsOn": ["ILW-058"],
+      "requirements": ["FR-02", "FR-03", "FR-18", "FR-20"],
+      "outputs": ["src/server/ILW.Api/LessonCatalog.cs", "docs/book-tutor-upgrade-plan.md"],
+      "acceptance": ["Import all available local page and audio assets. Offer the latest installed edition in admin and validate authored checks and Tutor for the first two units of each book."],
+      "verification": ["Validate assets and rubrics. Test document binding, audio, checks and authored Tutor in Chrome using a disposable classroom."],
+      "evidence": ["reports/054-four-book-tutor-pilot.md"]
+    },
+    {
+      "id": "ILW-060",
+      "title": "Author and validate the remaining Movers units in sequence",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-059"],
+      "requirements": ["FR-03", "FR-18", "FR-20"],
+      "outputs": ["docs/book-tutor-upgrade-plan.md"],
+      "acceptance": ["Audit Units 3 through 50. Assign each activity an interaction, an authored check or teacher guidance appropriate to its source."],
+      "verification": ["Complete the local authoring and Chrome gate per unit, including audio and any verified answer sources."]
+    },
+    {
+      "id": "ILW-061",
+      "title": "Author and validate the remaining Flyers units in sequence",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "planned",
+      "dependsOn": ["ILW-060"],
+      "requirements": ["FR-03", "FR-18", "FR-20"],
+      "outputs": ["docs/book-tutor-upgrade-plan.md"],
+      "acceptance": ["Audit Units 3 through 56. Include visual reading, listening and teacher-reviewed spoken and written production."],
+      "verification": ["Complete the local authoring and Chrome gate per unit, including audio and any verified answer sources."]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

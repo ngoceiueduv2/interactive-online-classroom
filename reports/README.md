@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Nâng cấp Tutor theo Unit và thử bốn sách | [Kết quả KET, Reading Explorer 1, Movers và Flyers](054-four-book-tutor-pilot.md) |
 | Giao diện MathBook English và bản thử Plesk | [Nghiệm thu và mục cần review](053-mathbook-site-and-test-release.md) |
 | Cập nhật Plesk và giữ cấu hình MariaDB | [Kiểm tra cấu hình và gói cập nhật](052-safe-plesk-update.md) |
 | MathBook English và Google OAuth Production | [Trang công khai, lỗi OAuth và cổng phát hành](051-oauth-production-readiness.md) |

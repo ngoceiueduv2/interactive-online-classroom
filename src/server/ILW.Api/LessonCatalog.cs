@@ -23,7 +23,8 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
     public async Task<IReadOnlyList<LessonReference>> ListAsync(CancellationToken cancellationToken)
     {
         var versions = content.Versions().ToArray();
-        var books = versions.Where(book => book.Id is "ket-student-book" or "reading-explorer-1")
+        var books = versions.Where(book => book.Id is
+                "ket-student-book" or "reading-explorer-1" or "fun-for-movers" or "fun-for-flyers")
             .OrderByDescending(book => book.Version).ToArray();
         var editionPicker = books.Length > 0 || !environment.IsDevelopment();
         var result = new List<LessonReference>();
