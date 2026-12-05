@@ -33,16 +33,18 @@ V4 là bản nền có đủ trang, mục lục và audio. Mỗi đợt chỉ bi
 3. Đóng gói và kiểm tra riêng Unit. Mở từng trang trong lớp Chrome hai vai trò, thử hai track, đáp án đúng, sai và trống, sửa sau khi chấm và mở lại bài đã lưu. Xem vị trí trường ở Vừa trang, Vừa chiều ngang và 200%. Ghi kết quả, số trường và các mục làm cùng giáo viên.
 4. Tích hợp metadata đã duyệt sau khi hoàn thành cả 12 Unit. Đối chiếu mục lục, trang tham chiếu, toàn bộ tệp và màn hình chấm của bản trọn sách.
 
-## Gắn bản v5 vào lớp local
+## Gắn bản v6 vào lớp local
 
-Gói nằm trong `.local/reading-explorer-1/lesson-content/reading-explorer-1/v5/`. Chép thư mục phiên bản vào `<Content__Root>/reading-explorer-1/v5/`. Chép phiếu chấm từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/v5.json` vào `<Content__RubricRoot>/reading-explorer-1/v5.json`. Thư mục phiếu chấm nằm ngoài web root và cây nội dung.
+Gói nằm trong `.local/reading-explorer-1/lesson-content/reading-explorer-1/v6/`. Chép thư mục phiên bản vào `<Content__Root>/reading-explorer-1/v6/`. Chép phiếu chấm từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/v6.json` vào `<Content__RubricRoot>/reading-explorer-1/v6.json`. Thư mục phiếu chấm nằm ngoài web root và cây nội dung.
 
-Trong quản trị, mở **Quản lý link → Tài liệu của lớp**, chọn **Reading Explorer 1 · Third Edition · Bản tương tác** phiên bản 5 và bấm **Gắn tài liệu**. Mỗi phiên bản và mỗi gói Unit có phần bài làm riêng. Mục lục có lối vào đầu mỗi Unit, từng phần đọc A/B và từng phần Video. Audio bài đọc nằm ở thanh đầu trang mở đầu phần đọc. Giáo viên mở MP4 từ thư mục nguồn khi dạy. [Báo cáo nghiệm thu từng Unit và bản trọn sách](../reports/044-reading-explorer-1-units.md)
+Trong quản trị, mở **Quản lý link → Tài liệu của lớp**, chọn **Reading Explorer 1 · Third Edition · Bản tương tác v6** và bấm **Gắn tài liệu**. Mỗi phiên bản và mỗi gói Unit có phần bài làm riêng. Mục lục hiển thị phần chứa trang hiện tại và có lối vào từng Unit, từng phần đọc A/B và Video. Audio bài đọc nằm ở thanh đầu trang mở đầu phần đọc. Giáo viên mở MP4 từ thư mục nguồn khi dạy. [Nghiệm thu từng Unit](../reports/044-reading-explorer-1-units.md) · [Kiểm thử chấm bài v6](../reports/045-reading-explorer-1-checks.md)
 
-Có thể tái tạo v5 từ `layout-v5.json`, `images/` và `audio/` trong cùng thư mục local. Dùng một thư mục đầu ra mới để giữ phiên bản đã gắn.
+Bài 10B nhận chữ cái hoặc cụm từ trong các lựa chọn in, cách nhau bằng dấu phẩy hay xuống dòng. Một cột được tính đúng khi đủ các mục tương ứng. Bài viết mở hiện **GV** sau khi học sinh nhấn **Kiểm tra**. Giáo viên xem tiêu chí trong **Chấm bài**.
+
+Có thể tái tạo v6 từ `layout-v6.json`, `images/` và `audio/` trong cùng thư mục local. Dùng một thư mục đầu ra mới để giữ phiên bản đã gắn.
 
 ```powershell
 $book = '.local/reading-explorer-1'
-.venv/Scripts/python.exe scripts/pack_lesson.py --source "$book/images" --layout "$book/layout-v5.json" --audio-source "$book/audio" --keep-images --output "$book/rebuild"
-.venv/Scripts/python.exe scripts/audit_lesson_pack.py --manifest "$book/rebuild/reading-explorer-1/v5/manifest.json" --rubric "$book/private-rubrics/reading-explorer-1/v5.json"
+.venv/Scripts/python.exe scripts/pack_lesson.py --source "$book/images" --layout "$book/layout-v6.json" --audio-source "$book/audio" --keep-images --output "$book/rebuild"
+.venv/Scripts/python.exe scripts/audit_lesson_pack.py --manifest "$book/rebuild/reading-explorer-1/v6/manifest.json" --rubric "$book/private-rubrics/reading-explorer-1/v6.json"
 ```

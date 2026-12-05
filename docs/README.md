@@ -5,7 +5,7 @@
 | Chạy bản local và chạy kiểm thử | [README dự án](../README.md) |
 | Triển khai Windows IIS hoặc Plesk | [Hướng dẫn IIS](../deploy/english.mathbook.vn/README.md), [cấu hình và khôi phục](deployment.md) |
 | Dùng sách KET hiện hành | [KET v11 và cách gắn cho lớp](ket-pilot.md), [kế hoạch và lịch sử chuyển đổi](ket-production-plan.md) |
-| Dùng Reading Explorer 1 | [Tiến độ 12 Unit và cách gắn v5](reading-explorer-1-plan.md) |
+| Dùng Reading Explorer 1 | [Tiến độ 12 Unit và cách gắn v6](reading-explorer-1-plan.md) |
 | Soạn và đóng gói sách khác | [Quy tắc biên soạn](book-authoring-rules.md), [đóng gói và kiểm tra](book-package-workflow.md), [schema và ví dụ](../contracts/README.md) |
 | Xem phạm vi sản phẩm và giao diện lớp học | [Phạm vi và nghiệm thu](product.md), [luồng sử dụng](learning-ux.md) |
 | Tra kiến trúc và quyết định kỹ thuật | [Kiến trúc](architecture.md), [các quyết định](decisions.md) |

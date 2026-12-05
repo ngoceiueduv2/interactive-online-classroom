@@ -456,11 +456,22 @@ function PageWorkbench({
     const count = current?.answers.filter(
       (answer) => answer.status === "correct",
     ).length;
-    const checkable = current?.answers.length ?? 0;
+    const checkable =
+      current?.answers.filter(
+        (answer) => !answer.requiresTeacher && answer.status !== "manual",
+      ).length ?? 0;
     const manual = current?.answers.some(
       (answer) => answer.status === "manual",
     );
     const action = language === "vi" ? "Kiểm tra" : "Check";
+    const correct = language === "vi" ? "đúng" : "correct";
+    const teacherReview = language === "vi" ? "cần chấm tay" : "teacher review";
+    const blank = language === "vi" ? "Chưa trả lời" : "No answer yet";
+    const summary = checkable
+      ? `${count}/${checkable} ${correct}${manual ? ` · ${teacherReview}` : ""}`
+      : manual
+        ? teacherReview
+        : blank;
     return (
       <div
         key={exercise.id}
@@ -474,7 +485,13 @@ function PageWorkbench({
         <button
           type="button"
           aria-label={`${action} · ${exercise.label}`}
-          title={pending ? labels.saving : `${action} · ${exercise.label}`}
+          title={
+            pending
+              ? labels.saving
+              : current
+                ? `${exercise.label} · ${summary}`
+                : `${action} · ${exercise.label}`
+          }
           disabled={!valid || !state.online || pending || result === "pending"}
           onClick={(event) => {
             const invalid = Array.from(
@@ -512,7 +529,13 @@ function PageWorkbench({
         >
           {current ? (
             <span className={styles.compactCheck}>
-              {count}/{checkable}
+              {checkable
+                ? `${count}/${checkable}`
+                : manual
+                  ? language === "vi"
+                    ? "GV"
+                    : "Review"
+                  : "–"}
             </span>
           ) : (
             <ControlIcon name="check" />
@@ -522,21 +545,19 @@ function PageWorkbench({
               ? language === "vi"
                 ? "Đang chấm…"
                 : "Checking…"
-              : current
-                ? language === "vi"
-                  ? "đúng"
-                  : "correct"
+              : current && checkable
+                ? correct
                 : action}
           </span>
         </button>
         {current && (
           <output
-            className={manual ? undefined : styles.checkAnnouncement}
+            className={
+              checkable && manual ? undefined : styles.checkAnnouncement
+            }
             aria-label={exercise.label}
           >
-            {count}/{checkable} {language === "vi" ? "đúng" : "correct"}
-            {manual &&
-              (language === "vi" ? " · cần chấm tay" : " · teacher review")}
+            {summary}
           </output>
         )}
         {(result === "missing" || result === "failed") && (

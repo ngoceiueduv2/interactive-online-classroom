@@ -4,7 +4,7 @@ from unittest import TestCase
 
 from check_project import EXAMPLES, load
 from audit_lesson_pack import audit
-from grade_lesson import accepted, grade
+from grade_lesson import accepted, accepted_text_groups, grade, text_aliases
 from pack_lesson import pack, write_json
 
 
@@ -49,6 +49,17 @@ class LessonPilotTest(TestCase):
         self.assertFalse(accepted("number", "NaN", ["3.5"]))
         self.assertTrue(accepted("multiple-choice", ["B", "A"], [["A", "B"]]))
         self.assertFalse(accepted("multiple-choice", ["B", "B", "A"], [["A", "B"]]))
+
+    def test_grouped_text_requires_one_alias_for_each_distinct_item(self):
+        aliases = text_aliases([["a", "first phrase"], ["b", "second phrase"]])
+        self.assertTrue(accepted_text_groups("Second phrase; A.", 2, aliases))
+        self.assertTrue(accepted_text_groups("b a", 2, aliases))
+        self.assertTrue(accepted_text_groups("First phrase\nsecond phrase", 2, aliases))
+        self.assertFalse(accepted_text_groups("a, first phrase", 2, aliases))
+        self.assertFalse(accepted_text_groups("a", 2, aliases))
+        self.assertFalse(accepted_text_groups("a, b, c", 2, aliases))
+        with self.assertRaisesRegex(ValueError, "duplicate text answer alias"):
+            text_aliases([["a"], ["A."]])
 
     def test_pack_keeps_image_pages_and_maps_contents_to_ordered_pages(self):
         source = EXAMPLES / "lesson-surfaces/v1"

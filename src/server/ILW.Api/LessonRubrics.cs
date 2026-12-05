@@ -4,7 +4,7 @@ using System.Text.Json;
 
 internal sealed record GradingCriterion(string Label, int Points);
 internal sealed record GradedAnswer(string FieldId, string PageId, string QuestionId, string Status,
-    int Points, int Maximum, IReadOnlyList<GradingCriterion>? Criteria);
+    int Points, int Maximum, IReadOnlyList<GradingCriterion>? Criteria, bool RequiresTeacher = false);
 internal sealed record LessonAssessment(long Revision, IReadOnlyList<GradedAnswer> Answers);
 
 internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnvironment environment)
@@ -40,15 +40,27 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
             if (item.Criteria is { } criteria)
             {
                 if (criteria.Length == 0 || criteria.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Label) || entry.Points is < 1 or > 1000) ||
-                    criteria.Sum(entry => (long)entry.Points) != item.Points || item.Accepted is not null)
+                    criteria.Sum(entry => (long)entry.Points) != item.Points ||
+                    item.Accepted is not null || item.AcceptedTextGroups is not null)
                     throw InvalidRubric();
                 results.Add(new(id, field.PageId, field.QuestionId, blank ? "blank" : "manual", 0, item.Points,
-                    fieldIds is null ? criteria : null));
+                    fieldIds is null ? criteria : null, RequiresTeacher: true));
                 continue;
             }
-            var expected = item.Accepted;
-            if (expected is not { Length: > 0 } || expected.Any(answer => !ValidKey(field, answer))) throw InvalidRubric();
-            var correct = !blank && expected.Any(answer => Matches(field.Type, value, answer));
+            bool correct;
+            if (item.AcceptedTextGroups is { } groups)
+            {
+                if (field.Type != "text" || item.Accepted is not null) throw InvalidRubric();
+                var aliases = TextAliases(groups);
+                correct = !blank && value.ValueKind == JsonValueKind.String &&
+                    MatchesTextGroups(value.GetString()!, groups.Length, aliases);
+            }
+            else
+            {
+                var expected = item.Accepted;
+                if (expected is not { Length: > 0 } || expected.Any(answer => !ValidKey(field, answer))) throw InvalidRubric();
+                correct = !blank && expected.Any(answer => Matches(field.Type, value, answer));
+            }
             results.Add(new(id, field.PageId, field.QuestionId, blank ? "blank" : correct ? "correct" : "incorrect",
                 correct ? item.Points : 0, item.Points, null));
         }
@@ -81,6 +93,39 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
         return results;
     }
 
+    private static Dictionary<string, int> TextAliases(string[][] groups)
+    {
+        if (groups.Length is < 1 or > 20) throw InvalidRubric();
+        var aliases = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var index = 0; index < groups.Length; index++)
+        {
+            if (groups[index] is not { Length: > 0 } alternatives) throw InvalidRubric();
+            foreach (var alternative in alternatives)
+            {
+                if (alternative is null || Normalize(alternative) is not { Length: > 0 } alias ||
+                    !aliases.TryAdd(alias, index))
+                    throw InvalidRubric();
+            }
+        }
+        return aliases;
+    }
+
+    private static bool MatchesTextGroups(string value, int count, IReadOnlyDictionary<string, int> aliases)
+    {
+        var parts = value.Normalize(NormalizationForm.FormKC)
+            .Split([',', ';', '/', '\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1 && count > 1)
+        {
+            var letters = parts[0].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (letters.All(letter => Normalize(letter).Length == 1)) parts = letters;
+        }
+        if (parts.Length != count) return false;
+        var matched = new HashSet<int>();
+        foreach (var part in parts)
+            if (!aliases.TryGetValue(Normalize(part), out var group) || !matched.Add(group)) return false;
+        return true;
+    }
+
     private static decimal? Number(JsonElement value) => value.ValueKind == JsonValueKind.String &&
         decimal.TryParse(value.GetString()!.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
 
@@ -89,5 +134,6 @@ internal sealed class LessonRubrics(IConfiguration configuration, IWebHostEnviro
 
     private static InvalidDataException InvalidRubric() => new("Invalid lesson rubric.");
     private sealed record Rubric(string LessonId, int Version, RubricEntry[] Items);
-    private sealed record RubricEntry(string FieldId, int Points, JsonElement[]? Accepted, GradingCriterion[]? Criteria);
+    private sealed record RubricEntry(string FieldId, int Points, JsonElement[]? Accepted, GradingCriterion[]? Criteria,
+        string[][]? AcceptedTextGroups);
 }

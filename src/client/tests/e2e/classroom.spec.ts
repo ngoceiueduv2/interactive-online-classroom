@@ -1136,6 +1136,8 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
   const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
   const pageChooser = (side: Seat) =>
     side.page.getByRole("combobox", { name: "Trang tài liệu" });
+  const contents = (side: Seat) =>
+    side.page.getByRole("combobox", { name: "Mục lục" });
   const zoom = (side: Seat) =>
     side.page.getByRole("combobox", { name: "Thu phóng" });
   const scroll = (side: Seat) => side.page.locator("[data-document-scroll]");
@@ -1151,6 +1153,7 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
       paper(student, "pdf").locator("canvas[data-pdf-canvas]"),
     ).toBeVisible();
     await connected(teacher, student);
+    await expect(contents(student)).toHaveValue("");
     await expect(zoom(student)).toHaveValue("0");
     await student.page
       .getByRole("button", { name: "Chia sẻ màn hình", exact: true })
@@ -1207,13 +1210,15 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await expect(zoom(teacher)).toHaveValue("2");
     await zoom(teacher).selectOption("1.5");
     await expect(zoom(student)).toHaveValue("1.5");
-    await pageChooser(student).selectOption("2");
+    await contents(student).selectOption({ label: "Trang vector" });
     await expect(paper(student, "svg")).toBeVisible();
+    await expect(contents(student)).toHaveValue("p003");
     await expect(paper(teacher, "pdf")).toBeVisible();
     await scroll(teacher).evaluate((node) => {
       node.scrollTop = (node.scrollHeight - node.clientHeight) * 0.4;
     });
     await expect(paper(student, "pdf")).toBeVisible();
+    await expect(contents(student)).toHaveValue("");
     await expect
       .poll(() =>
         scroll(student).evaluate(
@@ -1225,6 +1230,8 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await zoom(teacher).selectOption("1");
     await pageChooser(teacher).selectOption("1");
     await expect(paper(student, "image").locator("img")).toBeVisible();
+    await expect(contents(teacher)).toHaveValue("p002");
+    await expect(contents(student)).toHaveValue("p002");
     await expect(
       student.page.locator('textarea[data-field-id="q1-solution"]'),
     ).toHaveCount(0);
@@ -1236,6 +1243,7 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     ).toHaveValue("Ba hình tròn");
     await pageChooser(teacher).selectOption("2");
     await expect(paper(student, "svg").locator("img")).toBeVisible();
+    await expect(contents(student)).toHaveValue("p003");
     await expect(
       student.page.getByText("Đã lưu", { exact: true }),
     ).toBeVisible();
@@ -2296,11 +2304,17 @@ test("shares repeated audio markers and checks only saved answers for the select
       name: "Câu q1 · q1-solution",
     });
     await expect(response).toHaveCSS("border-bottom-style", "solid");
+    const checkWriting = page.getByRole("button", {
+      name: "Kiểm tra · Bài 1",
+      exact: true,
+    });
+    await checkWriting.click();
+    await expect(checkWriting).toHaveAttribute("title", /Chưa trả lời/);
     await response.fill("A sample response");
-    await page
-      .getByRole("button", { name: "Kiểm tra · Bài 1", exact: true })
-      .click();
-    await expect(page.getByText(/cần chấm tay/)).toBeVisible();
+    await checkWriting.click();
+    await expect(checkWriting).toHaveAttribute("title", /cần chấm tay/);
+    await expect(checkWriting.getByText("GV", { exact: true })).toBeVisible();
+    await expect(checkWriting).not.toContainText("0/1");
     await expect(page.getByText("Explain the reasoning")).toHaveCount(0);
     await expect(correct).toHaveCount(1);
   } finally {

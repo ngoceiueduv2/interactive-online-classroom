@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -107,6 +108,18 @@ export default function LessonReader({
       (page) => page.id === pageId && pageId !== undefined,
     ) ?? -1;
   const index = position < 0 ? local : position;
+  const currentSection = useMemo(
+    () =>
+      manifest?.sections?.reduce<
+        NonNullable<Manifest["sections"]>[number] | undefined
+      >((current, section) => {
+        const start = manifest.pages.findIndex(
+          (page) => page.id === section.pageId,
+        );
+        return start >= 0 && start <= index ? section : current;
+      }, undefined),
+    [index, manifest],
+  );
   const { id, version, title, manifestPath } = lesson;
 
   useEffect(() => {
@@ -264,7 +277,8 @@ export default function LessonReader({
           {manifest?.sections && (
             <select
               aria-label={text.contents}
-              value=""
+              title={currentSection?.label ?? text.contents}
+              value={currentSection?.pageId ?? ""}
               onChange={(event) =>
                 jump(
                   manifest.pages.findIndex(

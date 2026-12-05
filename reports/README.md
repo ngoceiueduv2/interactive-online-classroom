@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Reading Explorer 1 v6 | [Mục lục theo trang và kiểm tra bài viết](045-reading-explorer-1-checks.md) |
 | Reading Explorer 1 v5 | [Nghiệm thu 12 Unit và bản trọn sách](044-reading-explorer-1-units.md) |
 | Reading Explorer 1 v4 | [Nghiệm thu sách local](043-reading-explorer-1.md) |
 | Đồng bộ trang, thu phóng và cuộn | [Điều khiển tài liệu trong lớp](042-teacher-viewport-sync.md) |

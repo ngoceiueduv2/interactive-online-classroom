@@ -3,6 +3,10 @@
   "lessonId": "lesson-surfaces",
   "version": 1,
   "title": "Tài liệu tương tác mẫu",
+  "sections": [
+    { "id": "images", "label": "Ảnh trang", "pageId": "p002" },
+    { "id": "vector", "label": "Trang vector", "pageId": "p003" }
+  ],
   "pages": [
     { "id": "p001", "label": "1 · PDF", "pdf": "page-001.pdf", "metadata": "page-001.json" },
     { "id": "p002", "label": "2 · Ảnh PNG", "image": "page-002.png", "metadata": "page-002.json" },

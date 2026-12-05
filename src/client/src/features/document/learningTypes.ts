@@ -74,6 +74,7 @@ export type GradedAnswer = {
   status: "correct" | "incorrect" | "blank" | "manual";
   points: number;
   maximum: number;
+  requiresTeacher?: boolean;
   criteria?: { label: string; points: number }[];
 };
 export type LessonAssessment = { revision: number; answers: GradedAnswer[] };
