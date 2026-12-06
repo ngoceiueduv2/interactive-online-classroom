@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { recordingRequest } from "../recording/DriveChunkUploader";
+import {
+  recordingRequest,
+  recordingStorageIssue,
+  type DriveIssue,
+} from "../recording/DriveChunkUploader";
 import { formatRecordingSize } from "../recording/recordingSize";
 import styles from "./admin.module.css";
 
@@ -16,6 +20,7 @@ export type ActiveClass = {
   page?: string;
   teacherRecording: boolean;
   cloudRecordingEnabled: boolean;
+  recordingStorageIssue?: DriveIssue;
 };
 type Live = {
   classes: ActiveClass[];
@@ -24,6 +29,13 @@ type Live = {
   configured: boolean;
 };
 const mib = (bytes: number) => Math.round(bytes / 1048576);
+const storageIssueText: Record<DriveIssue, string> = {
+  authorization_required: "Kho Google Drive cần cấp lại quyền",
+  quota_exceeded: "Kho Drive đã đầy",
+  storage_permission: "Ứng dụng thiếu quyền ghi vào kho Drive",
+  classroom_permission: "Cần kiểm tra quyền ghi của lớp",
+  unavailable: "Kết nối với kho Drive tạm gián đoạn",
+};
 
 export function useLiveClasses(enabled: boolean) {
   const [snapshot, setSnapshot] = useState<{ data: Live; received: number }>();
@@ -142,7 +154,7 @@ export function LiveRecordingOverview({
   const live = snapshot?.data;
   const now = useClock();
   const [quota, setQuota] = useState<{ used: number; limit: number | null }>();
-  const [driveNeedsAuthorization, setDriveNeedsAuthorization] = useState(false);
+  const [quotaIssue, setQuotaIssue] = useState<DriveIssue>();
   const [folder, setFolder] = useState<{
     folderId: string;
     writable: boolean;
@@ -153,7 +165,12 @@ export function LiveRecordingOverview({
     setFolderCheck("Đang kiểm tra…");
     try {
       const response = await recordingRequest(undefined, "/admin/folder");
-      if (response.status !== 200) throw new Error("Drive folder unavailable");
+      if (response.status !== 200) {
+        setFolderCheck(
+          storageIssueText[await recordingStorageIssue(response)] + ".",
+        );
+        return;
+      }
       setFolder(await response.json());
       setFolderCheck("");
     } catch {
@@ -169,18 +186,23 @@ export function LiveRecordingOverview({
           const result = await response.json();
           if (active) {
             setQuota(result);
-            setDriveNeedsAuthorization(false);
+            setQuotaIssue(undefined);
           }
-        } else if (response.status === 503) {
-          const detail = await response.json().catch(() => null);
+        } else {
+          const issue =
+            response.status === 204
+              ? undefined
+              : await recordingStorageIssue(response);
           if (active) {
             setQuota(undefined);
-            if (detail?.status === "authorization_required")
-              setDriveNeedsAuthorization(true);
+            setQuotaIssue(issue);
           }
         }
       } catch {
-        if (active) setQuota(undefined);
+        if (active) {
+          setQuota(undefined);
+          setQuotaIssue("unavailable");
+        }
       }
     };
     void readQuota();
@@ -214,9 +236,11 @@ export function LiveRecordingOverview({
             <p>
               Kho Drive đã dùng {mib(quota.used)} MiB
               {quota.limit ? ` / ${mib(quota.limit)} MiB` : ""}
-              {quota.limit && quota.used >= quota.limit * 0.85
-                ? " · Sắp đầy"
-                : ""}
+              {quota.limit && quota.used >= quota.limit
+                ? " · Đã đầy"
+                : quota.limit && quota.used >= quota.limit * 0.85
+                  ? " · Sắp đầy"
+                  : ""}
             </p>
           )}
           {live?.configured && (
@@ -240,11 +264,11 @@ export function LiveRecordingOverview({
           )}
         </div>
       </div>
-      {driveNeedsAuthorization && (
+      {quotaIssue && (
         <p role="status" className={styles.liveWarning}>
-          Kho Google Drive cần cấp lại quyền. Phòng học vẫn hoạt động. Quản trị
-          viên hãy cấp lại quyền cho tài khoản lưu trữ và cập nhật refresh
-          token.
+          {storageIssueText[quotaIssue]}.{" "}
+          {quotaIssue === "authorization_required" &&
+            "Cấp lại quyền cho tài khoản lưu trữ và cập nhật refresh token."}
         </p>
       )}
       {!error && live && live.classes.length > 0 && (
@@ -275,7 +299,9 @@ export function LiveRecordingOverview({
                   ` · ${room.book.title}${room.page ? ` · ${room.page}` : ""}`}
                 {live.configured &&
                   (room.teacherRecording ? (
-                    committed === undefined ? (
+                    committed === undefined && room.recordingStorageIssue ? (
+                      " · Đang ghi trên máy giáo viên"
+                    ) : committed === undefined ? (
                       " · Đang chờ kho Drive"
                     ) : committed > 0 ? (
                       ` · Đang ghi, Drive đã nhận ${formatRecordingSize(committed)}`
@@ -296,6 +322,9 @@ export function LiveRecordingOverview({
                       refresh={refresh}
                     />
                   ))}
+                {room.recordingStorageIssue && (
+                  <span> · {storageIssueText[room.recordingStorageIssue]}</span>
+                )}
                 {live.configured && saved > 0 && ` · ${saved} tệp đã lưu`}
               </li>
             );

@@ -47,6 +47,9 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
 
     public Task EndRecording(Guid id) => rooms.EndRecordingAsync(Context.ConnectionId, id, Context.ConnectionAborted);
 
+    public Task ReportRecordingStorage(Guid id, string? code) =>
+        rooms.SetRecordingStorageIssueAsync(Context.ConnectionId, id, code, Context.ConnectionAborted);
+
     public async Task SetListening(Guid documentId, string page, string clip, bool playing, double position)
     {
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);

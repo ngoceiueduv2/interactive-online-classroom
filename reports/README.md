@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Ghi hình V2 và ưu tiên đường truyền | [Đo đường cơ sở và kết quả theo bốn bước](062-recording-resilience-v2.md) |
 | Review chuyên gia về Recorder và Reading Explorer Tutor | [Đối chiếu đề xuất, quyết định và kiểm thử](061-expert-recording-and-tutor-review.md) |
 | Ghi nối tiếp một tệp và tự chốt Drive | [Nghiệm thu đóng Chrome, mất mạng và đổi máy](060-continuous-drive-finalization.md) |
 | Ghi hình và xem lại theo từng đoạn 15 giây | [Kiểm thử tắt Chrome giáo viên và phát từ máy học sinh](059-fifteen-second-drive-recording.md) |

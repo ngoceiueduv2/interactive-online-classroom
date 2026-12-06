@@ -3205,7 +3205,11 @@ test("clears the media recovery notice when the peer connection recovers and aft
           observer.disconnect();
         }
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
       (window as FixtureWindow).testFailMedia!();
     }, recovering);
     await expect(student.page.locator("body")).toHaveAttribute(

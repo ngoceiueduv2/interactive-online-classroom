@@ -100,11 +100,7 @@ export function PeerRecording({
   );
 }
 
-export function RecordingResult({
-  recorder,
-  text,
-  constrained,
-}: Props & { constrained?: boolean }) {
+export function RecordingResult({ recorder, text }: Props) {
   const {
     phase,
     error,
@@ -116,10 +112,13 @@ export function RecordingResult({
     available,
     cloudBytes,
     localBytes,
-    driveRetrying,
+    driveIssue,
+    driveYielding,
     pendingParts,
     partial,
     screenEnded,
+    audioWarning,
+    seconds,
   } = useRecording(recorder);
   if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
@@ -139,15 +138,11 @@ export function RecordingResult({
                   ? "Drive đã chốt phần nhận được. Bản trên máy có thể chứa thêm phần cuối."
                   : phase === "requested" || phase === "recovered"
                     ? "Đã lưu bản ghi lên Drive."
-                    : error === "screen" ||
-                        error === "capture" ||
-                        error === "activation"
+                    : error
                       ? text.recording.errors[error]
-                      : error
-                        ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
-                        : available || canEnableCloud
-                          ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
-                          : undefined;
+                      : available || canEnableCloud
+                        ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
+                        : undefined;
     if (!message) return null;
     return (
       <div className={styles.result}>
@@ -157,25 +152,51 @@ export function RecordingResult({
             tục buổi học.
           </p>
         )}
+        {active && audioWarning && (
+          <p role="alert">
+            {text.recording.audioWarning}{" "}
+            <button type="button" onClick={() => recorder.reconnectAudio()}>
+              {text.recording.repairAudio}
+            </button>
+          </p>
+        )}
         <span role="status">{message}</span>{" "}
+        {active && (
+          <span>
+            {" "}
+            · {text.recording.recordedSource} ·{" "}
+            {new Date((seconds ?? 0) * 1000).toISOString().slice(11, 19)}{" "}
+          </span>
+        )}
+        {phase === "requested" && error && (
+          <p role="alert">{text.recording.errors[error]}</p>
+        )}
         {!!pendingParts && (active || phase === "saving") && (
           <span role="status">
             {pendingParts} đoạn đang chờ Drive xác nhận.{" "}
           </span>
         )}
-        {(active || phase === "saving") && driveRetrying && (
-          <span role="status">
-            Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.
-          </span>
+        {(active || phase === "saving") &&
+          (localBytes ?? 0) > (cloudBytes ?? 0) && (
+            <span>
+              {text.recording.pendingBytes(
+                formatRecordingSize((localBytes ?? 0) - (cloudBytes ?? 0)),
+              )}
+            </span>
+          )}
+        {(active || phase === "saving") && driveIssue && (
+          <span role="status">{text.recording.driveIssues[driveIssue]}</span>
         )}{" "}
-        {active && constrained && !driveRetrying && (
+        {(active || phase === "saving") && driveYielding && (
           <span role="status">Đang hoãn tải lên để ưu tiên âm thanh.</span>
         )}
-        {error && available && !recovering && (
-          <button type="button" onClick={() => void recorder.recoverOnJoin()}>
-            Thử tải bản ghi dở
-          </button>
-        )}
+        {(error === "write" || error === "download") &&
+          available &&
+          !recovering && (
+            <button type="button" onClick={() => void recorder.recoverOnJoin()}>
+              Thử tải bản ghi dở
+            </button>
+          )}
         {partial && backupLink && (
           <a href={backupLink.url} download={backupLink.name}>
             Tải bản ghi trên máy

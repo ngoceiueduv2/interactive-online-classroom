@@ -24,7 +24,7 @@ internal sealed record JoinResult(string WorkspaceId, string Role, string Teache
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record ActiveClassroom(string WorkspaceId, string? Label, string Teacher, string Student,
     DateTimeOffset StartedAt, int PairedSeconds, bool TeacherOnline, bool StudentOnline,
-    LessonReference? Book, string? Page, bool TeacherRecording, bool CloudRecordingEnabled);
+    LessonReference? Book, string? Page, bool TeacherRecording, bool CloudRecordingEnabled, string? RecordingStorageIssue);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub,
     ILogger<Rooms> logger, RecordingLibrary recordings) : BackgroundService
@@ -228,6 +228,21 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         finally { gate.Release(); }
     }
 
+    public async Task SetRecordingStorageIssueAsync(string connection, Guid id, string? code, CancellationToken cancellationToken)
+    {
+        if (code is not (null or "authorization_required" or "quota_exceeded" or "storage_permission" or "classroom_permission" or "unavailable"))
+            throw new HubException("Invalid recording status.");
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (seat.Role != "teacher" || !room.CloudRecordingEnabled ||
+                !room.Recordings.TryGetValue("teacher", out var active) || active.Id != id) return;
+            room.RecordingStorageIssue = code is null ? null : (id, code, DateTimeOffset.UtcNow.AddSeconds(45));
+        }
+        finally { gate.Release(); }
+    }
+
     public async Task<bool> RecorderPresentAsync(string workspace, string resumeKey, CancellationToken cancellation)
     {
         await gate.WaitAsync(cancellation);
@@ -262,7 +277,9 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                     (int)(room.PairedDuration + (room.PairedSince is { } since ? now - since : TimeSpan.Zero)).TotalSeconds,
                     room.Online("teacher"), room.Online("student"),
                     room.Documents.FirstOrDefault(book => book.DocumentId == room.Focus?.DocumentId) ?? room.Document,
-                    room.Focus?.PageId ?? room.StudentPlace?.PageId, room.Recordings.ContainsKey("teacher"), room.CloudRecordingEnabled))
+                    room.Focus?.PageId ?? room.StudentPlace?.PageId, room.Recordings.ContainsKey("teacher"), room.CloudRecordingEnabled,
+                    room.RecordingStorageIssue is { } issue && issue.Expires > now &&
+                        room.Recordings.TryGetValue("teacher", out var capture) && capture.Id == issue.Id ? issue.Code : null))
                 .ToArray();
         }
         finally { gate.Release(); }
@@ -515,6 +532,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public bool PairBrokenExplicitly { get; set; }
         public Dictionary<string, Seat> Seats { get; } = new();
         public Dictionary<string, RecordingActivity> Recordings { get; } = new();
+        public (Guid Id, string Code, DateTimeOffset Expires)? RecordingStorageIssue { get; set; }
         public long Revision { get; set; }
         public long MediaEpoch { get; private set; }
         public DateTimeOffset LastRestart { get; set; }

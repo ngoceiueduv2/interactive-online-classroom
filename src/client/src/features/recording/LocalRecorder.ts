@@ -4,6 +4,8 @@ import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import {
   DriveChunkUploader,
   PublishedRecording,
+  RecordingTransferError,
+  type DriveIssue,
   type RecordingPolicy,
 } from "./DriveChunkUploader";
 import {
@@ -13,6 +15,8 @@ import {
 } from "./RecordingDraft";
 import type { Draft } from "./recordingDraftProtocol";
 import { OpfsRecordingSpooler } from "./OpfsRecordingSpooler";
+import { RecordingUploadPacer } from "./RecordingUploadPacer";
+import type { RecordingNetworkSample } from "../media/Peer";
 
 type Role = "teacher" | "student";
 export type RecordingActivity = {
@@ -30,7 +34,15 @@ type Phase =
   | "recovered"
   | "failed";
 type ErrorCode =
-  "screen" | "capture" | "activation" | "write" | "encoding" | "download";
+  | "screen"
+  | "capture"
+  | "permission"
+  | "captureUnavailable"
+  | "captureFocus"
+  | "activation"
+  | "write"
+  | "encoding"
+  | "download";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
@@ -44,14 +56,20 @@ type Status = {
   canEnableCloud?: boolean;
   cloudBytes?: number;
   localBytes?: number;
-  driveRetrying?: boolean;
+  driveIssue?: DriveIssue;
+  driveYielding?: boolean;
   pendingParts?: number;
   partial?: boolean;
   screenEnded?: boolean;
+  audioWarning?: boolean;
+  seconds?: number;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
-const timesliceMs = 15_000;
+const cloudTimesliceMs = 2_000;
+const legacyTimesliceMs = 15_000;
+const heartbeatIntervalMs = 15_000;
+const uploadIntervalMs = 1_000;
 
 type Run = {
   id: string;
@@ -72,6 +90,12 @@ type Run = {
   retryAt?: number;
   retries?: number;
   finishedAt?: number;
+  encoded: boolean;
+  encoderCheckAt: number;
+  requestedData?: boolean;
+  replacedEncoder?: boolean;
+  missingAudioSamples?: number;
+  triedAudioReconnect?: boolean;
 };
 type ClosedPart = {
   draftKey: string;
@@ -108,15 +132,26 @@ export class LocalRecorder {
   private paired = false;
   private pairChanged?: () => void;
   private heartbeatTimer?: number;
+  private uploadTimer?: number;
+  private captureTimer?: number;
   private pendingParts: ClosedPart[] = [];
   private publishingParts = false;
   private retryPartsTimer?: number;
+  private readonly uploadPacer: RecordingUploadPacer;
 
   constructor(
     private readonly hub: HubConnection,
     private readonly audioInputs: () => AudioInputs,
-    private readonly canUpload: () => boolean,
+    mediaNetwork: () => {
+      mediaConnected: boolean;
+      protectedMedia: boolean;
+      sample?: RecordingNetworkSample;
+    },
   ) {
+    this.uploadPacer = new RecordingUploadPacer(() => {
+      const { mediaConnected, ...network } = mediaNetwork();
+      return { ...network, inCall: this.paired || mediaConnected };
+    });
     this.canCapture = !!(
       typeof navigator.mediaDevices?.getDisplayMedia === "function" &&
       navigator.locks &&
@@ -266,6 +301,8 @@ export class LocalRecorder {
         (run.pausedMillis ?? 0) + (Date.now() - (run.pausedAt ?? Date.now()));
       run.pausedAt = undefined;
       run.recorder.resume();
+      run.encoderCheckAt = performance.now() + 5_000;
+      run.requestedData = false;
       this.update({ phase: "recording" });
       this.synchronizeAudio();
       this.announce();
@@ -320,9 +357,12 @@ export class LocalRecorder {
       error: undefined,
       cloudBytes: undefined,
       localBytes: undefined,
-      driveRetrying: false,
+      driveIssue: undefined,
+      driveYielding: false,
       partial: false,
       screenEnded: false,
+      audioWarning: false,
+      seconds: 0,
       draft: undefined,
       backupLink: undefined,
     });
@@ -353,6 +393,17 @@ export class LocalRecorder {
           throw new Error("Drive recording is unavailable");
       }
       const cloud = this.cloudCredentials;
+      if (cloud) {
+        const { width, height } = video.getSettings();
+        if ((width ?? 0) > 1920 || (height ?? 0) > 1080)
+          await video
+            .applyConstraints({
+              width: { max: 1920 },
+              height: { max: 1080 },
+              frameRate: { max: 15 },
+            })
+            .catch(() => undefined);
+      }
       failure = "capture";
       if (cloud && !this.paired) await this.waitForPair(video, revision);
       if (revision !== this.revision) return;
@@ -396,12 +447,16 @@ export class LocalRecorder {
         failure === "capture" &&
         error instanceof DOMException &&
         (error.name === "AbortError" || error.name === "NotAllowedError")
-      )
-        this.update({ phase: "idle" });
-      else
+      ) {
+        this.update({
+          phase: "idle",
+          error:
+            this.cloudCredentials || enableCloud ? "permission" : undefined,
+        });
+      } else
         this.update({
           phase: "failed",
-          error: error instanceof MonitorSelectionError ? "screen" : failure,
+          error: this.captureError(error, failure),
         });
     } finally {
       if (!started) {
@@ -410,6 +465,16 @@ export class LocalRecorder {
         else if (context) void context.close().catch(() => undefined);
       }
     }
+  }
+
+  private captureError(error: unknown, failure: ErrorCode): ErrorCode {
+    if (error instanceof MonitorSelectionError) return "screen";
+    if (failure !== "capture" || !(error instanceof DOMException))
+      return failure;
+    if (error.name === "InvalidStateError") return "captureFocus";
+    if (error.name === "NotReadableError" || error.name === "NotFoundError")
+      return "captureUnavailable";
+    return failure;
   }
 
   private async preparePart(
@@ -429,13 +494,7 @@ export class LocalRecorder {
     const name =
       [...this.filenameParts, `${day}_${time}`, seat].join(" - ") + ".webm";
     const draftKey = `${now.getTime()}-${id} ${scope}${cloud ? "-drive" : ""} ${name}`;
-    const recorder = new MediaRecorder(
-      new MediaStream([
-        source.getVideoTracks()[0],
-        mixer.output.stream.getAudioTracks()[0],
-      ]),
-      { mimeType, videoBitsPerSecond: 700_000, audioBitsPerSecond: 64_000 },
-    );
+    const recorder = this.createEncoder(source, mixer);
     const spool = new OpfsRecordingSpooler(draftKey);
     await spool.open();
     const run: Run = {
@@ -448,6 +507,8 @@ export class LocalRecorder {
       recorder,
       systemAudio: source.getAudioTracks()[0],
       startedAt: 0,
+      encoded: false,
+      encoderCheckAt: 0,
       maxBytes: cloud ? this.policy?.maxBytes : undefined,
       uploader:
         cloud &&
@@ -457,27 +518,132 @@ export class LocalRecorder {
           id,
           draftKey,
           (bytes) => {
-            if (this.run === run) this.update({ cloudBytes: bytes });
+            if (
+              this.run === run ||
+              (!this.run && this.pendingParts[0]?.draftKey === draftKey)
+            )
+              this.update({ cloudBytes: bytes });
           },
         ),
     };
-    recorder.ondataavailable = ({ data }) => this.write(run, data);
-    recorder.onerror = () => this.fail(run, "encoding");
-    recorder.onstop = () => void this.finish(run);
+    this.observeEncoder(run);
     return run;
   }
 
+  private createEncoder(source: MediaStream, mixer: ClassroomAudioMixer) {
+    return new MediaRecorder(
+      new MediaStream([
+        source.getVideoTracks()[0],
+        mixer.output.stream.getAudioTracks()[0],
+      ]),
+      { mimeType, videoBitsPerSecond: 700_000, audioBitsPerSecond: 64_000 },
+    );
+  }
+
+  private observeEncoder(run: Run) {
+    const recorder = run.recorder;
+    recorder.ondataavailable = ({ data }) => this.write(run, data);
+    recorder.onerror = () => this.replaceEncoder(run);
+    recorder.onstop = () => void this.finish(run);
+  }
+
   private startRun(run: Run) {
-    run.recorder.start(timesliceMs);
+    run.recorder.start(run.uploader ? cloudTimesliceMs : legacyTimesliceMs);
+    run.encoderCheckAt = performance.now() + 5_000;
     run.startedAt = Date.now();
     this.run = run;
     if (!run.uploader) return;
+    this.captureTimer = window.setInterval(() => this.watchCapture(run), 1_000);
     this.heartbeatTimer = window.setInterval(() => {
       if (this.run === run && navigator.onLine) {
         void run.uploader?.heartbeat().catch(() => undefined);
-        this.upload(run);
+        if (this.view.driveIssue)
+          this.reportDriveIssue(run, this.view.driveIssue);
       }
-    }, timesliceMs);
+    }, heartbeatIntervalMs);
+    // Also retry when the screen is static and there is no new encoder event.
+    this.uploadTimer = window.setInterval(
+      () => this.upload(run),
+      uploadIntervalMs,
+    );
+  }
+
+  private watchCapture(run: Run) {
+    if (this.run !== run || this.view.phase !== "recording") return;
+    const seconds = this.duration(run);
+    if (seconds !== this.view.seconds) this.update({ seconds });
+    const now = performance.now();
+    if (
+      !run.encoded &&
+      now >= run.encoderCheckAt &&
+      run.recorder.state === "recording"
+    ) {
+      if (run.requestedData) this.replaceEncoder(run);
+      else {
+        run.requestedData = true;
+        run.encoderCheckAt = now + 3_000;
+        try {
+          run.recorder.requestData();
+        } catch {
+          this.replaceEncoder(run);
+        }
+      }
+    }
+    if (this.view.phase !== "recording") return;
+    const signal = run.mixer.signal();
+    if (signal === "present") {
+      run.missingAudioSamples = 0;
+      run.triedAudioReconnect = false;
+      if (this.view.audioWarning) this.update({ audioWarning: false });
+    } else if (signal === "missing") {
+      run.missingAudioSamples = (run.missingAudioSamples ?? 0) + 1;
+      if (run.missingAudioSamples < 3) return;
+      if (!run.triedAudioReconnect) {
+        run.triedAudioReconnect = true;
+        run.missingAudioSamples = 0;
+        this.reconnectAudio();
+      } else if (!this.view.audioWarning) this.update({ audioWarning: true });
+    } else if (!run.triedAudioReconnect) {
+      run.missingAudioSamples = 0;
+    }
+  }
+
+  reconnectAudio() {
+    const run = this.run;
+    if (!run || this.view.phase !== "recording") return;
+    void run.mixer.reconnect(this.recordingInputs(run)).catch(() => {
+      if (this.run === run && this.view.phase === "recording")
+        this.update({ audioWarning: true });
+    });
+  }
+
+  private replaceEncoder(run: Run) {
+    if (
+      !run.uploader ||
+      run.encoded ||
+      run.replacedEncoder ||
+      this.run !== run ||
+      this.view.phase !== "recording" ||
+      run.source.getVideoTracks()[0]?.readyState !== "live"
+    ) {
+      this.fail(run, "encoding");
+      return;
+    }
+    run.replacedEncoder = true;
+    const previous = run.recorder;
+    try {
+      run.recorder = this.createEncoder(run.source, run.mixer);
+      previous.ondataavailable = previous.onerror = previous.onstop = null;
+      if (previous.state !== "inactive") previous.stop();
+      this.observeEncoder(run);
+      run.recorder.start(cloudTimesliceMs);
+      run.encoderCheckAt = performance.now() + 5_000;
+      run.requestedData = false;
+    } catch {
+      this.fail(run, "encoding");
+      if (run.recorder !== previous && run.recorder.state === "inactive")
+        void this.finish(run);
+    }
   }
 
   private recordingInputs({ systemAudio }: Run): AudioInputs {
@@ -513,8 +679,10 @@ export class LocalRecorder {
   private releaseCapture(run: Run, notifyPeer: boolean) {
     if (this.view.phase === "saving") return;
     window.clearInterval(this.heartbeatTimer);
+    window.clearInterval(this.uploadTimer);
+    window.clearInterval(this.captureTimer);
     run.finishedAt = Date.now();
-    this.update({ phase: "saving" });
+    this.update({ phase: "saving", seconds: this.duration(run) });
     run.source.getTracks().forEach((track) => track.stop());
     if (this.announced?.run === run) {
       this.announced = undefined;
@@ -551,8 +719,19 @@ export class LocalRecorder {
     });
   }
 
+  private reportDriveIssue(run: Run, issue?: DriveIssue) {
+    if (
+      this.announced?.run === run &&
+      this.hub.state === HubConnectionState.Connected
+    )
+      void this.hub
+        .invoke("ReportRecordingStorage", run.id, issue ?? null)
+        .catch(() => undefined);
+  }
+
   private write(run: Run, data: Blob) {
     if (!data.size || run.error) return;
+    run.encoded = true;
     if (run.maxBytes && run.spool.pendingSize + data.size > run.maxBytes) {
       this.stop();
       return;
@@ -576,22 +755,36 @@ export class LocalRecorder {
   private upload(run: Run) {
     if (
       !run.uploader ||
+      this.run !== run ||
+      (this.view.phase !== "recording" && this.view.phase !== "paused")
+    )
+      return;
+    const driveYielding = this.uploadPacer.yielding;
+    if (!!this.view.driveYielding !== driveYielding)
+      this.update({ driveYielding });
+    if (
       run.uploading ||
       (this.publishingParts && run.spool.size > 0) ||
-      (this.view.phase !== "recording" && this.view.phase !== "paused") ||
       !navigator.onLine ||
       (run.retryAt ?? 0) > Date.now()
     )
       return;
+    const initialTicket = !run.uploader.hasTicket;
+    const priorConfirmed = this.view.cloudBytes ?? 0;
     run.uploading = run.uploader
-      .sync(run.spool.size, false, this.duration(run), this.canUpload)
+      .sync(run.spool.size, false, this.duration(run), this.uploadPacer)
       .then((value) => {
         run.retries = 0;
         run.retryAt = undefined;
-        if (this.view.phase !== "saving")
-          void run.uploader?.heartbeat().catch(() => undefined);
-        if (this.run === run && this.view.driveRetrying)
-          this.update({ driveRetrying: false });
+        if (
+          this.run === run &&
+          this.view.driveIssue &&
+          ((initialTicket && run.uploader?.hasTicket) ||
+            (this.view.cloudBytes ?? 0) > priorConfirmed)
+        ) {
+          this.update({ driveIssue: undefined });
+          this.reportDriveIssue(run);
+        }
         return value;
       })
       .catch((error: unknown) => {
@@ -601,8 +794,17 @@ export class LocalRecorder {
         }
         run.retries = Math.min(5, (run.retries ?? 0) + 1);
         run.retryAt = Date.now() + 1500 * 2 ** run.retries;
-        if (this.run === run && !this.view.driveRetrying)
-          this.update({ driveRetrying: true });
+        if (this.run === run) {
+          const issue =
+            error instanceof RecordingTransferError
+              ? error.code
+              : "unavailable";
+          if (this.view.driveIssue !== issue) {
+            this.update({ driveIssue: issue });
+            this.reportDriveIssue(run, issue);
+          }
+          if (issue === "classroom_permission") this.stop();
+        }
         return undefined;
       })
       .finally(() => {
@@ -630,7 +832,7 @@ export class LocalRecorder {
           uploader: run.uploader,
         });
       else await removeDraft(run.draftKey).catch(() => undefined);
-      this.update({ pendingParts: this.pendingParts.length });
+      this.update({ pendingParts: this.pendingParts.length, error: run.error });
       this.run = undefined;
       if (!this.run && !this.pendingParts.length) {
         window.removeEventListener("beforeunload", this.confirmLeaving);
@@ -662,27 +864,25 @@ export class LocalRecorder {
   }
 
   private async publishParts() {
-    if (
-      this.publishingParts ||
-      !this.pendingParts.length ||
-      !navigator.onLine ||
-      (this.paired && !this.canUpload())
-    )
+    if (this.publishingParts || !this.pendingParts.length || !navigator.onLine)
       return;
     if (this.retryPartsTimer !== undefined) return;
     this.publishingParts = true;
     try {
-      while (
-        this.pendingParts.length &&
-        navigator.onLine &&
-        (!this.paired || this.canUpload())
-      ) {
+      while (this.pendingParts.length && navigator.onLine) {
         const part = this.pendingParts[0];
+        void part.uploader.heartbeat().catch(() => undefined);
         let saved: boolean;
         try {
           saved = await navigator.locks.request(
             "ilw-drive:" + part.draftKey,
-            () => part.uploader.sync(part.bytes, true, part.seconds),
+            () =>
+              part.uploader.sync(
+                part.bytes,
+                true,
+                part.seconds,
+                this.uploadPacer,
+              ),
           );
         } catch (error) {
           if (!(error instanceof PublishedRecording)) throw error;
@@ -694,20 +894,28 @@ export class LocalRecorder {
           });
           continue;
         }
-        if (!saved) throw new Error("Drive did not confirm the segment");
+        if (!saved) {
+          const driveYielding = this.uploadPacer.yielding;
+          if (!!this.view.driveYielding !== driveYielding)
+            this.update({ driveYielding });
+          this.retryPendingParts(1_000);
+          return;
+        }
         await removeDraft(part.draftKey).catch(() => undefined);
         this.pendingParts.shift();
         this.update({
           pendingParts: this.pendingParts.length,
-          driveRetrying: false,
+          driveIssue: undefined,
+          driveYielding: false,
         });
       }
-    } catch {
-      this.update({ driveRetrying: true });
-      this.retryPartsTimer = window.setTimeout(() => {
-        this.retryPartsTimer = undefined;
-        void this.publishParts();
-      }, 5000);
+    } catch (error) {
+      const issue =
+        error instanceof RecordingTransferError ? error.code : "unavailable";
+      this.update({ driveIssue: issue });
+      this.retryPendingParts(
+        issue === "authorization_required" ? 15_000 : 5_000,
+      );
     } finally {
       this.publishingParts = false;
       if (!this.run && !this.pendingParts.length) {
@@ -721,6 +929,13 @@ export class LocalRecorder {
     }
   }
 
+  private retryPendingParts(delay: number) {
+    this.retryPartsTimer = window.setTimeout(() => {
+      this.retryPartsTimer = undefined;
+      void this.publishParts();
+    }, delay);
+  }
+
   private async offerLocalBackup(draft: Draft) {
     const url = await this.downloads.prepare(draft).catch(() => undefined);
     this.update({
@@ -732,7 +947,7 @@ export class LocalRecorder {
         : undefined,
       pendingParts: this.pendingParts.length,
       recovering: false,
-      driveRetrying: false,
+      driveIssue: undefined,
       error: undefined,
     });
   }
@@ -843,22 +1058,57 @@ export class LocalRecorder {
         const elapsed =
           ((draft.lastCheckpoint ?? 0) - Number(draft.key.slice(0, 13))) / 1000;
         const seconds = Math.max(0, Math.min(14_400, Math.round(elapsed)));
-        const uploaded = await navigator.locks.request(
-          "ilw-drive:" + draft.key,
-          async () => {
-            const transfer = new DriveChunkUploader(
-              cloud.token,
-              cloud.seat,
-              segment,
-              draft.key,
-              () => undefined,
-            );
-            const recovered = await transfer.sync(draft.size, true, seconds);
-            if (recovered) await removeDraft(draft.key);
-            return recovered;
+        const transfer = new DriveChunkUploader(
+          cloud.token,
+          cloud.seat,
+          segment,
+          draft.key,
+          (bytes) => {
+            if (!this.run && this.view.draft?.key === draft.key)
+              this.update({ cloudBytes: bytes });
+            else if (!this.run && this.pendingParts[0]?.draftKey === draft.key)
+              this.update({ cloudBytes: bytes });
           },
         );
-        if (!uploaded) throw new Error("Pending recording unavailable");
+        let uploadIssue: DriveIssue | undefined;
+        const uploaded = await navigator.locks
+          .request("ilw-drive:" + draft.key, async () => {
+            const recovered = await transfer.sync(
+              draft.size,
+              true,
+              seconds,
+              this.uploadPacer,
+            );
+            if (recovered) await removeDraft(draft.key);
+            return recovered;
+          })
+          .catch((error: unknown) => {
+            if (error instanceof PublishedRecording) throw error;
+            uploadIssue =
+              error instanceof RecordingTransferError
+                ? error.code
+                : "unavailable";
+            return false;
+          });
+        if (!uploaded) {
+          this.pendingParts.push({
+            draftKey: draft.key,
+            name: draft.name,
+            bytes: draft.size,
+            seconds,
+            uploader: transfer,
+          });
+          this.update({
+            phase: "saving",
+            draft: undefined,
+            pendingParts: this.pendingParts.length,
+            driveIssue: uploadIssue,
+            localBytes: draft.size,
+            seconds,
+          });
+          void this.publishParts();
+          return;
+        }
         this.update({ phase: "recovered", draft: undefined });
       }
     } catch (error) {

@@ -18,7 +18,14 @@ internal static class RecordingEndpoints
         recordings.AddEndpointFilter(async (invocation, next) =>
         {
             try { return await next(invocation); }
-            catch (DriveAuthorizationRequiredException) { return Results.StatusCode(503); }
+            catch (DriveAuthorizationRequiredException)
+            {
+                return Results.Json(new { status = "authorization_required" }, statusCode: 503);
+            }
+            catch (DriveStorageException error)
+            {
+                return Results.Json(new { status = error.Code }, statusCode: error.Code == "quota_exceeded" ? 507 : 503);
+            }
             catch (Exception error) when (error is HttpRequestException or MySqlException or IOException or JsonException
                 or CryptographicException or KeyNotFoundException)
             {
@@ -81,25 +88,14 @@ internal static class RecordingEndpoints
     private static async Task<IResult> QuotaAsync(RecordingPolicy policy, IRecordingCloudStore cloud, CancellationToken cancellation)
     {
         if (!policy.Enabled) return Results.NoContent();
-        try { return Results.Ok(await cloud.QuotaAsync(cancellation)); }
-        catch (DriveAuthorizationRequiredException)
-        {
-            return Results.Json(new { status = "authorization_required" }, statusCode: 503);
-        }
+        return Results.Ok(await cloud.QuotaAsync(cancellation));
     }
 
     private static async Task<IResult> FolderAsync(RecordingPolicy policy, IRecordingCloudStore cloud, CancellationToken cancellation)
     {
         if (!policy.Enabled || policy.RootFolder is not { } folder) return Results.NoContent();
-        try
-        {
-            var writable = await cloud.CanAddToRootAsync(folder, cancellation);
-            return Results.Ok(new { folderId = folder, writable });
-        }
-        catch (DriveAuthorizationRequiredException)
-        {
-            return Results.Json(new { status = "authorization_required" }, statusCode: 503);
-        }
+        var writable = await cloud.CanAddToRootAsync(folder, cancellation);
+        return Results.Ok(new { folderId = folder, writable });
     }
 
     private static async Task<IResult> PolicyAsync(HttpContext context, ClassroomStore database, RecordingPolicy policy,

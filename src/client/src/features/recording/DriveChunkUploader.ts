@@ -1,4 +1,5 @@
 import { readRecordingBytes } from "./RecordingDraft";
+import type { RecordingUploadPacer } from "./RecordingUploadPacer";
 
 export type RecordingPolicy = {
   role: "teacher" | "student";
@@ -17,8 +18,10 @@ type Ticket = {
   maxBytes: number;
 };
 const root = "/api/v1/recordings";
-const chunkBytes = 8 * 1024 * 1024;
 const driveBlockBytes = 256 * 1024;
+const chunkBytes = 2 * driveBlockBytes;
+const finalizingChunkBytes = 8 * 1024 * 1024;
+const shortBlockDelayMs = 8_000;
 
 export function recordingRequest(
   token: string | undefined,
@@ -47,13 +50,65 @@ export class PublishedRecording extends Error {
   }
 }
 
+export type DriveIssue =
+  | "authorization_required"
+  | "quota_exceeded"
+  | "storage_permission"
+  | "classroom_permission"
+  | "unavailable";
+
+export class RecordingTransferError extends Error {
+  constructor(readonly code: DriveIssue) {
+    super(code);
+  }
+}
+
+export async function recordingStorageIssue(
+  response: Response,
+): Promise<DriveIssue> {
+  if (response.status === 401 || response.status === 403)
+    return "classroom_permission";
+  if (response.status === 507) return "quota_exceeded";
+  const detail = await response.json().catch(() => undefined);
+  switch (detail?.status) {
+    case "authorization_required":
+    case "quota_exceeded":
+    case "storage_permission":
+      return detail.status;
+    default:
+      return "unavailable";
+  }
+}
+
+async function uploadStorageIssue(response: Response): Promise<DriveIssue> {
+  if (response.status === 401) return "authorization_required";
+  if (response.status === 507) return "quota_exceeded";
+  if (response.status !== 403) return "unavailable";
+  const error = await response.json().catch(() => undefined);
+  const reasons = Array.isArray(error?.error?.errors)
+    ? error.error.errors.map((item: { reason?: string } | null) => item?.reason)
+    : [];
+  if (
+    reasons.includes("storageQuotaExceeded") ||
+    reasons.includes("teamDriveFileLimitExceeded")
+  )
+    return "quota_exceeded";
+  if (
+    reasons.includes("insufficientFilePermissions") ||
+    reasons.includes("appNotAuthorizedToFile")
+  )
+    return "storage_permission";
+  return "unavailable";
+}
+
 export class DriveChunkUploader {
   private ticket?: Ticket;
   private offset?: number;
   private accepted = false;
   private confirmed = 0;
   private confirmedSeconds = 0;
-  private lastHeartbeat?: { at: number; bytes: number };
+  private shortBlockSince?: number;
+  private lastHeartbeat?: number;
 
   constructor(
     private readonly token: string,
@@ -63,14 +118,18 @@ export class DriveChunkUploader {
     private readonly report: (bytes: number) => void,
   ) {}
 
+  get hasTicket() {
+    return this.ticket !== undefined;
+  }
+
   async sync(
     size: number,
     final: boolean,
     seconds: number,
-    canUpload = () => true,
+    pacer: RecordingUploadPacer,
   ) {
     if (final && size <= 0) return false;
-    if (this.accepted) return final && (await this.complete(size, seconds));
+    if (this.accepted) return final && (await this.publish(size, seconds));
     if (final && !this.ticket && (await this.complete(size, seconds)))
       return true;
     this.ticket ??= await this.start(false);
@@ -82,11 +141,7 @@ export class DriveChunkUploader {
     if (size > this.ticket.maxBytes)
       throw new Error("Recording exceeds the available storage limit");
     if (this.offset === undefined) await this.resume(final, size, seconds);
-    while (
-      !this.accepted &&
-      this.offset !== undefined &&
-      (final || canUpload())
-    ) {
+    while (!this.accepted && this.offset !== undefined) {
       if (this.offset > size)
         throw new Error("Drive has more bytes than the journal");
       const waiting = size - this.offset;
@@ -97,33 +152,53 @@ export class DriveChunkUploader {
         break;
       }
       const sendable = final
-        ? waiting
-        : Math.floor(waiting / driveBlockBytes) * driveBlockBytes;
-      if (sendable <= 0) break;
-      const end = this.offset + Math.min(sendable, chunkBytes);
+        ? Math.min(
+            waiting,
+            pacer.afterClass ? finalizingChunkBytes : chunkBytes,
+          )
+        : this.intermediateBytes(waiting);
+      if (!sendable || !pacer.begin()) break;
+      const end = this.offset + sendable;
       const previous: number = this.offset;
+      const lastBlock = final && end === size;
       try {
         const response = await this.put(
           await readRecordingBytes(this.key, previous, end),
-          `bytes ${previous}-${end - 1}/${final && end === size ? size : "*"}`,
+          `bytes ${previous}-${end - 1}/${lastBlock ? size : "*"}`,
         );
         if (response.status === 404) {
           this.offset = undefined;
           throw new Error("Drive upload session expired");
         }
-        await this.setPosition(response, final ? size : undefined);
+        await this.setPosition(response, lastBlock ? size : undefined);
         if (!this.accepted && (this.offset ?? 0) <= previous)
           throw new Error("Drive has not acknowledged the requested block");
         const committed = this.accepted ? end : this.offset!;
+        this.shortBlockSince = undefined;
         this.confirmed = committed;
         this.confirmedSeconds = seconds;
         this.report(committed);
       } catch (error) {
         this.offset = undefined;
         throw error;
+      } finally {
+        pacer.end();
       }
     }
-    return this.accepted && (await this.complete(size, seconds));
+    return this.accepted && (await this.publish(size, seconds));
+  }
+
+  private intermediateBytes(waiting: number) {
+    if (waiting >= chunkBytes) return chunkBytes;
+    if (waiting < driveBlockBytes) {
+      this.shortBlockSince = undefined;
+      return 0;
+    }
+    const now = performance.now();
+    this.shortBlockSince ??= now;
+    return now - this.shortBlockSince >= shortBlockDelayMs
+      ? driveBlockBytes
+      : 0;
   }
 
   private async resume(final: boolean, size: number, seconds: number) {
@@ -155,7 +230,7 @@ export class DriveChunkUploader {
       return;
     }
     if (response.status !== 308)
-      throw new Error("Drive upload temporarily unavailable");
+      throw new RecordingTransferError(await uploadStorageIssue(response));
     const range = response.headers.get("Range");
     if (!range) {
       const state = await this.checkpoint(total);
@@ -187,7 +262,8 @@ export class DriveChunkUploader {
       this.token,
       `/segments/${this.segment}/checkpoint${query}`,
     );
-    if (!response.ok) throw new Error("Drive checkpoint unavailable");
+    if (!response.ok)
+      throw new RecordingTransferError(await recordingStorageIssue(response));
     return response.json();
   }
 
@@ -197,7 +273,8 @@ export class DriveChunkUploader {
       seat: this.seat,
       renew,
     });
-    if (!response.ok) throw new Error("Recording upload ticket unavailable");
+    if (!response.ok)
+      throw new RecordingTransferError(await recordingStorageIssue(response));
     return response.json();
   }
 
@@ -225,19 +302,22 @@ export class DriveChunkUploader {
       const checkpoint = await this.checkpoint().catch(() => undefined);
       this.checkPublished(checkpoint?.publishedBytes, bytes, true);
     }
+    if (!response.ok && response.status !== 409)
+      throw new RecordingTransferError(await recordingStorageIssue(response));
     return response.ok;
+  }
+
+  private async publish(bytes: number, seconds: number) {
+    if (!(await this.complete(bytes, seconds)))
+      throw new Error("Drive did not confirm the recording");
+    return true;
   }
 
   async heartbeat() {
     if (!this.ticket || this.ticket.ready || this.accepted) return;
     const now = Date.now();
-    if (
-      this.lastHeartbeat?.bytes === this.confirmed &&
-      now - this.lastHeartbeat.at < 10_000
-    )
-      return;
-    const current = { at: now, bytes: this.confirmed };
-    this.lastHeartbeat = current;
+    if (now - (this.lastHeartbeat ?? -Infinity) < 15_000) return;
+    this.lastHeartbeat = now;
     const response = await recordingRequest(
       this.token,
       `/segments/${this.segment}/progress`,
@@ -246,7 +326,7 @@ export class DriveChunkUploader {
         seconds: this.confirmedSeconds,
       },
     );
-    if (!response.ok && this.lastHeartbeat === current)
+    if (!response.ok && this.lastHeartbeat === now)
       this.lastHeartbeat = undefined;
   }
 

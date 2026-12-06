@@ -18,6 +18,17 @@ type PeerEvents = {
 };
 
 type AudioReport = { revision: string; time: number; lost: boolean };
+type LossReport = { revision: string; time: number; fraction: number };
+
+export type RecordingNetworkSample = {
+  time: number;
+  pairId?: string;
+  relay: boolean;
+  rttMs?: number;
+  outgoingBitrate?: number;
+  loss?: number;
+  sharingScreen: boolean;
+};
 
 export class Peer {
   private readonly connection: RTCPeerConnection;
@@ -33,6 +44,8 @@ export class Peer {
   private goodSamples = 0;
   private quality = 0;
   private audioReports = new Map<string, AudioReport>();
+  private lossReports = new Map<string, LossReport>();
+  private recordingSample?: RecordingNetworkSample;
   private closed = false;
 
   constructor(
@@ -188,6 +201,7 @@ export class Peer {
 
   private async sampleQuality() {
     const stats = await this.connection.getStats();
+    this.sampleRecordingNetwork(stats);
     let congested = false;
     const activeAudioReports = new Map<string, AudioReport>();
     stats.forEach((report) => {
@@ -232,5 +246,69 @@ export class Peer {
     }
     this.events.constrained(this.quality > 0);
     await this.enqueue(() => this.applyVideo());
+  }
+
+  get recordingNetwork() {
+    if (this.connection.connectionState !== "connected") return undefined;
+    return this.recordingSample;
+  }
+
+  private sampleRecordingNetwork(stats: RTCStatsReport) {
+    const now = performance.now();
+    const reports = Array.from(stats.values());
+    const transport = reports.find(
+      (report) => report.type === "transport" && report.selectedCandidatePairId,
+    );
+    const pair =
+      (transport && stats.get(transport.selectedCandidatePairId)) ??
+      reports.find(
+        (report) =>
+          report.type === "candidate-pair" &&
+          report.nominated &&
+          report.state === "succeeded",
+      );
+    const lossReports = new Map<string, LossReport>();
+    let loss: number | undefined;
+    for (const report of reports) {
+      if (
+        report.type !== "remote-inbound-rtp" ||
+        !Number.isFinite(report.fractionLost)
+      )
+        continue;
+      const outbound = stats.get(report.localId);
+      const kind = report.kind ?? outbound?.kind;
+      if (kind !== "audio" && kind !== "video") continue;
+      if (!outbound || (kind === "video" && !this.video?.track)) continue;
+      const revision = [
+        report.packetsReceived,
+        report.packetsLost,
+        report.roundTripTimeMeasurements,
+        report.fractionLost,
+      ].join("/");
+      const previous = this.lossReports.get(report.id);
+      const sample =
+        previous?.revision === revision
+          ? previous
+          : { revision, time: now, fraction: report.fractionLost as number };
+      lossReports.set(report.id, sample);
+      if (now - sample.time <= 5_000)
+        loss = Math.max(loss ?? 0, sample.fraction);
+    }
+    this.lossReports = lossReports;
+    this.recordingSample = {
+      time: now,
+      pairId: pair?.id,
+      relay:
+        stats.get(pair?.localCandidateId)?.candidateType === "relay" ||
+        stats.get(pair?.remoteCandidateId)?.candidateType === "relay",
+      rttMs: Number.isFinite(pair?.currentRoundTripTime)
+        ? pair.currentRoundTripTime * 1000
+        : undefined,
+      outgoingBitrate: Number.isFinite(pair?.availableOutgoingBitrate)
+        ? pair.availableOutgoingBitrate
+        : undefined,
+      loss,
+      sharingScreen: !!this.screen,
+    };
   }
 }

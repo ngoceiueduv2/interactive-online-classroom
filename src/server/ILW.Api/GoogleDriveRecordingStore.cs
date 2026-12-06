@@ -7,6 +7,11 @@ internal sealed record DriveFile(long Bytes, string? Mime, bool Trashed);
 internal sealed record DriveQuota(long Used, long? Limit);
 internal sealed class DriveAuthorizationRequiredException() :
     HttpRequestException("Google Drive authorization must be renewed.", null, HttpStatusCode.BadRequest);
+internal sealed class DriveStorageException(string code, HttpStatusCode status) :
+    HttpRequestException("Google Drive storage is unavailable.", null, status)
+{
+    public string Code => code;
+}
 
 internal interface IRecordingCloudStore
 {
@@ -101,6 +106,7 @@ internal sealed class GoogleDriveRecordingStore(
         using var response = await factory.CreateClient("RecordingDrive").SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         if (response.StatusCode == HttpStatusCode.NotFound) return new(0, false, true);
         if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Created) return new(0, true, false);
+        await CheckStorageErrorAsync(response, cancellation);
         if ((int)response.StatusCode != 308) throw new HttpRequestException("Upload checkpoint unavailable.");
         if (!response.Headers.TryGetValues("Range", out var values)) return new(0, false, false);
         if (!RangeHeaderValue.TryParse(values.Single().Replace(" ", ""), out var range) ||
@@ -175,17 +181,27 @@ internal sealed class GoogleDriveRecordingStore(
         request.Headers.Authorization = new("Bearer", await AccessTokenAsync(cancellation));
         configure?.Invoke(request);
         var response = await factory.CreateClient("RecordingDrive").SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        try
         {
-            await credentials.WaitAsync(cancellation);
-            try
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
-                token = default;
-                quota = null;
+                await credentials.WaitAsync(cancellation);
+                try
+                {
+                    token = default;
+                    quota = null;
+                }
+                finally { credentials.Release(); }
+                throw new DriveAuthorizationRequiredException();
             }
-            finally { credentials.Release(); }
+            await CheckStorageErrorAsync(response, cancellation);
+            return response;
         }
-        return response;
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     private async Task<string> AccessTokenAsync(CancellationToken cancellation)
@@ -203,11 +219,12 @@ internal sealed class GoogleDriveRecordingStore(
             var endpoint = testEndpoint is null ? new Uri("https://oauth2.googleapis.com/token") : new Uri(testEndpoint, "/token");
             using var form = new FormUrlEncodedContent(values);
             using var response = await factory.CreateClient("RecordingDrive").PostAsync(endpoint, form, cancellation);
-            if (response.StatusCode == HttpStatusCode.BadRequest && await IsInvalidGrantAsync(response, cancellation))
+            if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized &&
+                await RequiresNewCredentialsAsync(response, cancellation))
             {
                 quota = null;
                 Interlocked.Exchange(ref checkAuthorizationAfter, DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
-                logger.LogWarning("Google Drive OAuth requires reauthorization (invalid_grant).");
+                logger.LogWarning("Google Drive OAuth requires reauthorization.");
                 throw new DriveAuthorizationRequiredException();
             }
             using var body = await JsonAsync(response, cancellation);
@@ -229,7 +246,7 @@ internal sealed class GoogleDriveRecordingStore(
             throw new DriveAuthorizationRequiredException();
     }
 
-    private static async Task<bool> IsInvalidGrantAsync(HttpResponseMessage response, CancellationToken cancellation)
+    private static async Task<bool> RequiresNewCredentialsAsync(HttpResponseMessage response, CancellationToken cancellation)
     {
         try
         {
@@ -237,9 +254,43 @@ internal sealed class GoogleDriveRecordingStore(
             using var error = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
             return error.RootElement.ValueKind == JsonValueKind.Object &&
                 error.RootElement.TryGetProperty("error", out var code) &&
-                code.ValueKind == JsonValueKind.String && code.GetString() == "invalid_grant";
+                code.ValueKind == JsonValueKind.String && code.GetString() is "invalid_grant" or "invalid_client" or "unauthorized_client";
         }
         catch (JsonException) { return false; }
+    }
+
+    private async Task CheckStorageErrorAsync(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        if (response.StatusCode == HttpStatusCode.InsufficientStorage)
+        {
+            quota = null;
+            throw new DriveStorageException("quota_exceeded", response.StatusCode);
+        }
+        if (response.StatusCode != HttpStatusCode.Forbidden) return;
+        try
+        {
+            var json = await response.Content.ReadAsStringAsync(cancellation);
+            using var body = JsonDocument.Parse(json);
+            if (body.RootElement.ValueKind != JsonValueKind.Object ||
+                !body.RootElement.TryGetProperty("error", out var error) ||
+                error.ValueKind != JsonValueKind.Object ||
+                !error.TryGetProperty("errors", out var details) ||
+                details.ValueKind != JsonValueKind.Array) return;
+            foreach (var detail in details.EnumerateArray())
+            {
+                if (detail.ValueKind != JsonValueKind.Object ||
+                    !detail.TryGetProperty("reason", out var reason) ||
+                    reason.ValueKind != JsonValueKind.String) continue;
+                if (reason.GetString() is "storageQuotaExceeded" or "teamDriveFileLimitExceeded")
+                {
+                    quota = null;
+                    throw new DriveStorageException("quota_exceeded", response.StatusCode);
+                }
+                if (reason.GetString() is "insufficientFilePermissions" or "appNotAuthorizedToFile")
+                    throw new DriveStorageException("storage_permission", response.StatusCode);
+            }
+        }
+        catch (JsonException) { }
     }
 
     private Uri Api(string path) => new(testEndpoint ?? new Uri("https://www.googleapis.com"), path);

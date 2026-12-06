@@ -52,9 +52,31 @@ export const roomText = {
       legacyServer:
         "Máy chủ lớp đang chạy bản cũ. Cập nhật máy chủ để ghi hình.",
       peerRecording: (name: string) => name + " đang ghi hình",
+      audioWarning:
+        "Bản ghi chưa nhận được tiếng dù nguồn âm thanh đang hoạt động.",
+      repairAudio: "Kết nối lại tiếng bản ghi",
+      driveIssues: {
+        authorization_required:
+          "Kho Drive cần cấp lại quyền. Bản ghi được giữ trên máy. Hãy báo quản trị viên.",
+        quota_exceeded:
+          "Kho Drive đã đầy. Bản ghi được giữ trên máy và sẽ được gửi lại khi có dung lượng.",
+        storage_permission:
+          "Kho Drive chưa cho ứng dụng quyền ghi. Bản ghi được giữ trên máy. Hãy báo quản trị viên.",
+        classroom_permission:
+          "Chưa có quyền gửi bản ghi của lớp. Hãy vào lại bằng link giáo viên hoặc nhờ quản trị viên kiểm tra.",
+        unavailable:
+          "Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.",
+      },
+      recordedSource: "Toàn màn hình",
+      pendingBytes: (size: string) => "Đang chờ Drive nhận " + size,
       errors: {
         screen: "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
         capture: "Không thể bắt đầu ghi màn hình và âm thanh.",
+        permission:
+          "Bạn đã đóng hộp chọn màn hình hoặc Chrome chưa được cấp quyền. Bấm Ghi hình để chọn lại.",
+        captureUnavailable:
+          "Chrome không lấy được hình từ màn hình. Kiểm tra quyền ghi màn hình trong cài đặt Windows hoặc macOS rồi thử lại.",
+        captureFocus: "Mở lại tab lớp và bấm Ghi hình để chọn màn hình.",
         activation: "Chưa bật được ghi Drive. Hãy thử lại khi lớp đã kết nối.",
         write:
           "Không thể ghi tiếp. Hãy kiểm tra dung lượng trống và thử tải bản tạm nếu có.",
@@ -166,9 +188,31 @@ export const roomText = {
         `Check that the downloaded video plays before deleting this backup. Delete “${name}”?`,
       legacyServer: "This classroom server needs an update before recording.",
       peerRecording: (name: string) => name + " is recording",
+      audioWarning: "The recording is silent while an audio source is active.",
+      repairAudio: "Reconnect recording audio",
+      driveIssues: {
+        authorization_required:
+          "Drive needs reauthorization. The recording is kept on this device. Contact your administrator.",
+        quota_exceeded:
+          "Drive storage is full. The recording is kept on this device and will retry when space is available.",
+        storage_permission:
+          "The app needs permission to write to Drive. The recording is kept on this device. Contact your administrator.",
+        classroom_permission:
+          "The recording cannot be uploaded from this seat. Rejoin with the teacher link or contact your administrator.",
+        unavailable:
+          "Drive upload is unavailable. The recording is kept on this device for retry.",
+      },
+      recordedSource: "Entire screen",
+      pendingBytes: (size: string) => "Waiting to send " + size + " to Drive",
       errors: {
         screen: "Select a screen under Entire Screen in Chrome.",
         capture: "Could not capture the screen and audio.",
+        permission:
+          "The screen picker was closed or Chrome needs permission. Click Record to choose again.",
+        captureUnavailable:
+          "Chrome could not capture the screen. Check screen recording permissions in Windows or macOS, then try again.",
+        captureFocus:
+          "Return to the classroom tab and click Record to choose the screen.",
         activation:
           "Could not enable Drive recording. Try again when the classroom is connected.",
         write:

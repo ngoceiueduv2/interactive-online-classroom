@@ -115,7 +115,11 @@ export class Classroom {
       this.lessonAudio,
       this.lessonVideoAudio,
     ],
-    () => !this.view.constrained,
+    () => ({
+      mediaConnected: this.view.media === "connected",
+      protectedMedia: this.view.constrained,
+      sample: this.peer?.recordingNetwork,
+    }),
   );
   private peer?: Peer;
   private configuring?: number;

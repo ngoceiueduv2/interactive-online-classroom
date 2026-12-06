@@ -14,7 +14,7 @@
 | Thiết kế Tutor tự học tiếng Anh | [Kịch bản, prompt và nghiệm thu](english-tutor-design.md) |
 | Tra kiến trúc và quyết định kỹ thuật | [Kiến trúc](architecture.md), [các quyết định](decisions.md) |
 | Sửa trình đọc, đồng bộ hoặc lưu bài | [Tài liệu và trang](document-contract.md), [dữ liệu và lưu bài](state-and-data.md), [giao thức realtime](realtime-protocol.md) |
-| Sửa mic, camera, chia sẻ hoặc ghi hình | [Media và ghi hình](media-recording.md), [ghi lên Google Drive](cloud-recording-plan.md), [quyết định chốt và khôi phục](drive-recording-finalization.md) |
+| Sửa mic, camera, chia sẻ hoặc ghi hình | [Media và ghi hình](media-recording.md), [ghi lên Google Drive](cloud-recording-plan.md), [quyết định chốt và khôi phục](drive-recording-finalization.md), [kế hoạch nâng cấp ghi hình V2](recording-resilience-v2-plan.md) |
 | Theo dõi tiến độ hay nghiệm thu | [Hàng đợi task](../planning/tasks.json), [các cổng nghiệm thu](implementation-plan.md), [kế hoạch kiểm thử](quality-and-testing.md), [báo cáo](../reports/README.md) |
 
 Tài liệu ở đây mô tả cách làm hiện hành. Báo cáo đánh số ghi kết quả đã đo tại từng mốc. Khi hai nơi đề cập cùng nội dung, dùng tài liệu hiện hành để thực hiện và báo cáo để kiểm chứng lịch sử.
