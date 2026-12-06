@@ -970,7 +970,7 @@
       "gate": "Post-MVP",
       "priority": "MVP",
       "status": "blocked",
-      "blocker": "Gemini Developer API does not qualify for a student-facing app likely to be accessed by minors. Live provider qualification needs a provider and deployment approved for the intended learners. Authored Tutor remains available.",
+      "blocker": "Gemini Developer API works in isolated adult tests. Student-facing integration needs a provider and deployment approved for the intended learners. Authored Tutor remains available.",
       "dependsOn": ["ILW-047"],
       "requirements": ["FR-05", "FR-19", "FR-20"],
       "outputs": ["docs/english-tutor-design.md", "src/client/src/features", "src/server/ILW.Api"],
@@ -978,8 +978,8 @@
         "Qualify the provider for the intended learners and permitted data. Confirm whether a server execution mode belongs in scope.",
         "Allow a student in solo study to request bounded context and a provider response. Keep browser-entered keys on the device and fall back to authored hints."
       ],
-      "verification": ["Synthetic provider tests for the room gate, answer redaction, context validation, credential lifecycle, quota failure and stale responses."],
-      "evidence": ["reports/048-tutor-implementation.md"]
+      "verification": ["Synthetic provider tests for the room gate, answer redaction, context validation, credential lifecycle, quota failure and stale responses. Isolated live provider checks with adult test content in server and browser modes."],
+      "evidence": ["reports/048-tutor-implementation.md", "reports/056-open-tasks-and-books.md"]
     },
     {
       "id": "ILW-049",

@@ -5,9 +5,15 @@
 | Mục | Kết quả và điều kiện còn lại |
 | --- | --- |
 | ILW-009, ILW-010, ILW-015 | Sáu ca Chrome Windows đạt gồm mức âm, đổi thiết bị, luân phiên chia sẻ, tranh quyền, phục hồi sau hủy và Chrome từ chối chia sẻ tab thật. CI đã thử TURN xác thực với coturn. Còn ma trận mic và màn hình vật lý, hai thiết bị Chrome trên mạng độc lập, kết nối trực tiếp và cưỡng bức TURN khi giới hạn uplink. [Bằng chứng media](036-g1-media-evidence.md) |
-| ILW-048 | `TutorProviderProbe` đạt với dữ liệu tổng hợp, gồm mặc định tắt, xử lý quota, header và phản hồi. Tutor biên soạn hoạt động cho học sinh. Cấu hình Gemini Developer API dành cho đối tượng từ 18 tuổi và điều khoản giới hạn ứng dụng có khả năng được người dưới 18 tuổi truy cập. Nhánh provider thật chờ lựa chọn phù hợp với đối tượng. [Điều khoản Gemini](https://aistudio.google.com/docs/terms#age-requirements) |
+| ILW-048 | `TutorProviderProbe` đạt với dữ liệu tổng hợp, gồm mặc định tắt, xử lý quota giả lập, header và phản hồi. Đã gọi Gemini thật ở cả hai chế độ trong môi trường thử cô lập dành cho người lớn. Việc tích hợp nhà cung cấp cho học sinh còn chờ lựa chọn phù hợp với đối tượng. Tutor biên soạn hoạt động cho học sinh. [Điều khoản Gemini](https://aistudio.google.com/docs/terms#age-requirements) |
 | ILW-051–055 | Chrome trên bản Production chạy HTTPS cô lập, MariaDB riêng và Drive thật. Tải hai đoạn, phục hồi checkpoint sau F5, phát qua Range, phân quyền xem và thu hồi. Ca Playwright đạt trong 16,2 giây. Dùng bằng chứng giả lập sẵn có cho biên hết hạn và dọn file. [Kiểm thử Drive thật](050-google-drive-live-qa.md) · [Ca giới hạn và dọn file](049-google-drive-recording.md) |
 | ILW-062 | `english.mathbook.vn` trả 200 tại `/health/live` và 503 tại `/health/ready`. Nghiệm thu IIS/Plesk, MariaDB hiện hữu và OAuth đích cần truy cập cấu hình hiệu lực của host. Các lớp thật chỉ bật ghi sau khi lớp tổng hợp xác nhận màn hình, mic, phục hồi và Range trên host. [Chẩn đoán Plesk](052-safe-plesk-update.md) |
+
+## Kiểm tra Gemini thật
+
+Google xác thực khóa và trả HTTP 200 khi liệt kê model và gọi `gemini-3.1-flash-lite`. `TutorProvider` nhận phản hồi JSON hợp lệ cho ngữ pháp, từ vựng và bài vận dụng theo kỳ. Ca theo kỳ giữ số liệu tổng hợp trên ứng dụng và đưa bài luyện tìm bằng chứng. Module trình duyệt chạy trên Chrome với hai ca đọc và viết email. Cả hai nhận phản hồi tiếng Việt có ví dụ tiếng Anh và bước tự làm tiếp. Khóa tồn tại qua lần tải lại, được xóa sau kiểm tra và chỉ xuất hiện trong header của yêu cầu trực tiếp tới Google khi chạy ca Chrome. [API Gemini](https://aistudio.google.com/api-reference/generate-content)
+
+Ba ca qua bộ kết nối C# mất 0,8–2,0 giây mỗi lượt. Hai ca qua module Chrome mất 1,3–2,9 giây. Đây là phép thử cục bộ với ngữ cảnh tự tạo, dùng hai bộ kết nối thật của ứng dụng. Lớp học trên host và quyền truy cập của lớp thuộc phạm vi nghiệm thu triển khai.
 
 ## Unit 7–8 trên bản thử
 
