@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ControlIcon } from "../classroom/ControlIcon";
 import type { Exercise } from "./contracts";
 import type { LearningWorkspace } from "./LearningWorkspace";
 import { TutorCards } from "./TutorCards";
@@ -29,6 +31,9 @@ type Props = {
   exercises: Exercise[];
   revision: number;
   pending: boolean;
+  outlet?: HTMLElement | null;
+  question?: string | null;
+  selectedExercise?: string | null;
   jump?: (page: string, question: string | null) => void;
 };
 
@@ -36,6 +41,16 @@ export function TutorLauncher(props: Props) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const title = props.role === "teacher" ? "Tiến độ tự học" : "Tutor";
+  const desk = open ? (
+    <TutorDesk
+      {...props}
+      title={title}
+      close={() => {
+        setOpen(false);
+        anchor.current?.focus();
+      }}
+    />
+  ) : null;
   return (
     <>
       <button
@@ -47,16 +62,7 @@ export function TutorLauncher(props: Props) {
       >
         {title}
       </button>
-      {open && (
-        <TutorDesk
-          {...props}
-          title={title}
-          close={() => {
-            setOpen(false);
-            anchor.current?.focus();
-          }}
-        />
-      )}
+      {desk && (props.outlet ? createPortal(desk, props.outlet) : desk)}
     </>
   );
 }
@@ -69,6 +75,9 @@ function TutorDesk({
   exercises,
   revision,
   pending,
+  outlet,
+  question,
+  selectedExercise,
   jump,
   title,
   close,
@@ -96,28 +105,110 @@ function TutorDesk({
     };
   }, [role, pageId, workspace]);
   const page = context?.page;
+  const reading = context?.reading;
+  const exercise = exercises.find((item) => item.id === selectedExercise);
   const entries =
     (mode === "vocabulary" ? page?.vocabulary : page?.grammar) ?? [];
   const chosen = entries.find((entry) => entry.id === target);
   return (
     <dialog
       open
-      className={styles.desk}
+      className={outlet ? `${styles.desk} ${styles.split}` : styles.desk}
       aria-labelledby={id}
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
       }}
     >
       <header>
-        <strong id={id}>{title}</strong>
-        <button type="button" autoFocus onClick={close}>
-          Đóng
-        </button>
+        <div>
+          <strong id={id}>{title}</strong>
+          {reading && (
+            <small>
+              {reading.unit} · {reading.reading}
+            </small>
+          )}
+        </div>
+        <div className={styles.actions}>
+          {context?.provider.mode === "browser" && (
+            <button
+              type="button"
+              onClick={openSettings}
+              aria-label="Cài đặt Tutor"
+              title="Cài đặt Tutor"
+            >
+              <ControlIcon name="settings" />
+            </button>
+          )}
+          <button type="button" autoFocus onClick={close}>
+            Đóng
+          </button>
+        </div>
       </header>
       {role === "teacher" ? (
         <TutorProgress workspace={workspace} monthly jump={jump} />
       ) : (
         <>
+          {reading && (
+            <section
+              className={styles.readingContext}
+              aria-label="Ngữ cảnh bài đọc"
+            >
+              {question && (
+                <p>
+                  {exercise?.label ? `${exercise.label} · ` : ""}Câu {question}
+                </p>
+              )}
+              {!!reading.sources.length && (
+                <details>
+                  <summary>Xem nhanh phần đọc</summary>
+                  {reading.sources.map((source, index) => (
+                    <div key={source.pageId}>
+                      <p lang="en">{source.text}</p>
+                      <button
+                        type="button"
+                        onClick={() => jump?.(source.pageId, null)}
+                      >
+                        Mở trang nguồn {index + 1}
+                      </button>
+                    </div>
+                  ))}
+                </details>
+              )}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("reading");
+                    setTarget(null);
+                  }}
+                >
+                  Tìm bằng chứng
+                </button>
+                {!!page?.vocabulary.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("vocabulary");
+                      setTarget(null);
+                    }}
+                  >
+                    Đoán nghĩa từ ngữ cảnh
+                  </button>
+                )}
+                {!!exercises.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("hint");
+                      setTarget(null);
+                    }}
+                  >
+                    Gợi ý bài tập
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
           <label className={styles.field}>
             Em muốn học gì?
             <select
@@ -204,7 +295,11 @@ function TutorDesk({
               workspace={workspace}
               pageId={pageId}
               scenario={mode}
-              target={target}
+              target={
+                mode === "reading" || mode === "hint"
+                  ? (exercise?.id ?? null)
+                  : target
+              }
               provider={context.provider}
               openSettings={openSettings}
             />

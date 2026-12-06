@@ -83,6 +83,7 @@ export default function LearningDocument(props: Props) {
   const [undo, setUndo] = useState<History[]>([]);
   const [redo, setRedo] = useState<History[]>([]);
   const [assessment, setAssessment] = useState<AssessmentView>();
+  const [tutorOutlet, setTutorOutlet] = useState<HTMLDivElement | null>(null);
   const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
   const retry = page.drafts.some((draft) => draft.issue === "retry");
   const queued = page.drafts.length > 0;
@@ -252,6 +253,17 @@ export default function LearningDocument(props: Props) {
                 openSettings={openSettings}
                 role={role}
                 pageId={frame.metadata.pageId}
+                outlet={role === "student" ? tutorOutlet : undefined}
+                question={question}
+                selectedExercise={
+                  frame.metadata.exercises?.find((exercise) =>
+                    frame.metadata.fields.some(
+                      (field) =>
+                        field.questionId === question &&
+                        exercise.fieldIds.includes(field.id),
+                    ),
+                  )?.id
+                }
                 exercises={frame.metadata.exercises ?? []}
                 revision={page.revision}
                 pending={page.drafts.some(
@@ -309,20 +321,29 @@ export default function LearningDocument(props: Props) {
       panel={(frame, manifest) => (
         <>
           {selfStudy &&
+            role === "student" &&
+            studyMode !== undefined &&
+            lesson.documentId &&
+            page.online && (
+              <div className={styles.tutorOutlet} ref={setTutorOutlet} />
+            )}
+          {selfStudy &&
             page.online &&
             lesson.documentId &&
             frame.metadata.exercises?.some(
               (exercise) => exercise.hasStudyHint,
             ) && (
-              <StudyHints
-                key={frame.metadata.pageId + language}
-                workspace={workspace}
-                pageId={frame.metadata.pageId}
-                exercises={frame.metadata.exercises.filter(
-                  (exercise) => exercise.hasStudyHint,
-                )}
-                language={language}
-              />
+              <div className={styles.bookHints}>
+                <StudyHints
+                  key={frame.metadata.pageId + language}
+                  workspace={workspace}
+                  pageId={frame.metadata.pageId}
+                  exercises={frame.metadata.exercises.filter(
+                    (exercise) => exercise.hasStudyHint,
+                  )}
+                  language={language}
+                />
+              </div>
             )}
           {assessment && (
             <AssessmentPanel

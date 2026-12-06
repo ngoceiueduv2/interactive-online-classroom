@@ -23,6 +23,7 @@ export function TutorConnection({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [reply, setReply] = useState<TutorReply>();
+  const [model, setModel] = useState<string>();
   const active = useRef<AbortController>(null);
   useEffect(() => () => active.current?.abort(), []);
 
@@ -41,19 +42,21 @@ export function TutorConnection({
         target,
       );
       if (controller.signal.aborted) return;
-      const result =
-        request.reply ??
-        (request.prompt && provider.mode === "browser"
+      const browserReply =
+        request.prompt && provider.mode === "browser"
           ? await askGemini(
               provider.models,
               key,
               request.prompt,
               controller.signal,
             )
-          : undefined);
+          : undefined;
+      const result = request.reply ?? browserReply?.reply;
       if (!controller.signal.aborted) {
-        if (result) setReply(result);
-        else
+        if (result) {
+          setReply(result);
+          setModel(browserReply?.model);
+        } else
           setStatus(
             "AI đang không khả dụng. Em có thể dùng hướng dẫn của bài.",
           );
@@ -86,6 +89,7 @@ export function TutorConnection({
       </div>
       {busy && <p role="status">Đang kết nối…</p>}
       {status && <p role="status">{status}</p>}
+      {model && <small aria-label="Mô hình vừa trả lời">{model}</small>}
       {reply && (
         <article>
           <p>{reply.replyVi}</p>

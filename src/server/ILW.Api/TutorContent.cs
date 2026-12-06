@@ -7,7 +7,10 @@ internal sealed record TutorExercise(string Skill, string? HintVi, string? Expla
 internal sealed record TutorTransfer(string Question, string[] Options, int AnswerIndex, string WhyVi);
 internal sealed record TutorTransferQuestion(string Question, string[] Options);
 internal sealed record TutorTransferResult(bool Correct, string WhyVi);
-internal sealed record TutorContext(TutorPage? Page, IReadOnlyDictionary<string, string> Skills, TutorAvailability Provider);
+internal sealed record TutorReadingSource(string PageId, string Text);
+internal sealed record TutorReading(string Unit, string Reading, TutorReadingSource[] Sources);
+internal sealed record TutorContext(TutorPage? Page, IReadOnlyDictionary<string, string> Skills, TutorAvailability Provider,
+    TutorReading? Reading);
 internal sealed record TutorExerciseHelp(string Skill, string? HintVi, string? ExplanationVi, TutorTransferQuestion? Transfer);
 
 internal sealed class TutorContent(IConfiguration configuration, IWebHostEnvironment environment)
@@ -21,6 +24,33 @@ internal sealed class TutorContent(IConfiguration configuration, IWebHostEnviron
     {
         var corpus = await ReadAsync<Dictionary<string, TutorPage>>(lesson, "corpus", cancellation);
         return corpus?.GetValueOrDefault(page);
+    }
+
+    public async Task<(TutorPage? Page, TutorReading? Reading)> ReadContextAsync(
+        LessonReference lesson, LessonIndex index, string page, CancellationToken cancellation)
+    {
+        var corpus = await ReadAsync<Dictionary<string, TutorPage>>(lesson, "corpus", cancellation);
+        var current = corpus?.GetValueOrDefault(page);
+        if (lesson.Id != "reading-explorer-1" || corpus is null) return (current, null);
+
+        var pageOrder = index.Pages.ToList();
+        var position = pageOrder.IndexOf(page);
+        var sections = index.Sections.TakeWhile(section => pageOrder.IndexOf(section.PageId) <= position).ToArray();
+        var section = sections.LastOrDefault();
+        if (section is null || !section.Id.StartsWith("reading-", StringComparison.Ordinal))
+            return (current, null);
+        var start = pageOrder.IndexOf(section.PageId);
+        var unit = sections.LastOrDefault(item => item.Id.StartsWith("unit-", StringComparison.Ordinal));
+        var sources = new List<TutorReadingSource>();
+        // Passage pages precede the first group of structured reading exercises.
+        foreach (var source in pageOrder.Skip(start).Take(3))
+        {
+            if (source != section.PageId && (index.Sections.Any(item => item.PageId == source) ||
+                index.Exercises.Keys.Any(exercise => exercise.Page == source))) break;
+            if (corpus.GetValueOrDefault(source)?.ReadingEn is { Length: > 0 } text)
+                sources.Add(new(source, text[..Math.Min(text.Length, 700)]));
+        }
+        return (current, new(unit?.Label ?? lesson.Title, section.Label, sources.ToArray()));
     }
 
     public async Task<IReadOnlyDictionary<string, string>> ReadSkillsAsync(LessonReference lesson, string page, CancellationToken cancellation)

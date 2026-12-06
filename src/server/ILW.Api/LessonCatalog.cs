@@ -11,9 +11,11 @@ internal sealed record LessonReference(string Id, int Version, string Title)
 
 internal sealed record CatalogField(string Id, string QuestionId, string PageId, string Type, int? MaxLength,
     bool Multiline, IReadOnlySet<string> Options);
+internal sealed record LessonSection(string Id, string Label, string PageId);
 internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IReadOnlyList<string> Pages,
     IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio,
-    IReadOnlyDictionary<(string Page, string Exercise), IReadOnlySet<string>> Exercises);
+    IReadOnlyDictionary<(string Page, string Exercise), IReadOnlySet<string>> Exercises,
+    IReadOnlyList<LessonSection> Sections);
 
 internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment environment) : IDisposable
 {
@@ -155,7 +157,8 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
                     previous = index;
                 }
             }
-            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks, exercises);
+            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks, exercises,
+                manifest.Sections?.OfType<LessonSection>().ToArray() ?? []);
             cache.Set(key, package, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) });
             return package;
         }
@@ -177,8 +180,7 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
 
     private static InvalidDataException InvalidPackage() => new("Invalid lesson package metadata.");
 
-    private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages, Section?[]? Sections);
-    private sealed record Section(string Id, string Label, string PageId);
+    private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages, LessonSection?[]? Sections);
     private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio, VideoClip?[]? Video);
     private sealed record VideoClip(string Id, string Label, string File);
     private static bool ValidLabel(string? label) => label is null || label.Length <= 100 && !string.IsNullOrWhiteSpace(label);

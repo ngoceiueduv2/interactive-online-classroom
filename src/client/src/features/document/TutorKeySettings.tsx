@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  askGemini,
+  listTutorModels,
+  loadTutorCatalog,
   loadTutorKey,
+  loadTutorModel,
   storeTutorKey,
+  storeTutorModel,
   subscribeTutorKey,
 } from "./geminiTutor";
 import styles from "./tutor.module.css";
 
 export function TutorKeySettings({ models = [] }: { models?: string[] }) {
   const savedKey = useSyncExternalStore(subscribeTutorKey, loadTutorKey);
+  const selected = useSyncExternalStore(subscribeTutorKey, loadTutorModel);
+  const [catalog, setCatalog] = useState(() => loadTutorCatalog());
+  const eligible = testCatalog(catalog, models);
   const [input, setInput] = useState<string>();
   const value = input ?? savedKey;
   const testConnection = models.length > 0;
@@ -28,27 +34,35 @@ export function TutorKeySettings({ models = [] }: { models?: string[] }) {
     setBusy(true);
     setStatus("");
     try {
-      if (testConnection)
-        await askGemini(
-          models,
-          entered,
-          {
-            instruction:
-              'Return JSON with replyVi="Đã kết nối", exampleEn="", nextStepVi="Tiếp tục", takeaway="".',
-            context: "Kiểm tra kết nối bằng câu mẫu.",
-          },
-          controller.signal,
-        );
+      const available = testConnection
+        ? await listTutorModels(models, entered, controller.signal)
+        : undefined;
       if (controller.signal.aborted) return;
-      storeTutorKey(entered);
+      if (available?.length === 0) {
+        setStatus(
+          "Khóa hợp lệ. Google chưa trả về mô hình nào trong danh sách lớp.",
+        );
+        setCatalog(undefined);
+        return;
+      }
+      storeTutorKey(entered, available);
+      if (
+        available &&
+        selected &&
+        !available.some((model) => model.id === selected)
+      )
+        storeTutorModel("");
+      setCatalog(available);
       setInput(undefined);
       setStatus("Đã lưu khóa trên thiết bị này.");
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted)
         setStatus(
-          testConnection
-            ? "Chưa xác nhận được khóa. Kiểm tra mã hoặc hạn mức trên Google AI Studio."
-            : "Chưa lưu được khóa trong trình duyệt.",
+          error instanceof Error && error.message === "invalid-key"
+            ? "Khóa API không hợp lệ hoặc đã bị hạn chế."
+            : testConnection
+              ? "Chưa xác nhận được khóa. Kiểm tra mã hoặc hạn mức trên Google AI Studio."
+              : "Chưa lưu được khóa trong trình duyệt.",
         );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -81,13 +95,16 @@ export function TutorKeySettings({ models = [] }: { models?: string[] }) {
           value={value}
           disabled={busy}
           maxLength={240}
-          onChange={(event) => setInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setInput(event.currentTarget.value);
+            setCatalog(undefined);
+          }}
         />
       </label>
       <small>
         {savedKey ? "Thiết bị này đã lưu một khóa. " : ""}
         {testConnection
-          ? "Khóa lưu trong trình duyệt. Khi kiểm tra, Google chỉ nhận một câu mẫu."
+          ? "Khi kiểm tra, trình duyệt chỉ lấy danh sách mô hình từ Google."
           : "Khóa lưu trong trình duyệt để dùng khi lớp bật Gemini."}
       </small>
       <div className={styles.actions}>
@@ -105,6 +122,7 @@ export function TutorKeySettings({ models = [] }: { models?: string[] }) {
             onClick={() => {
               try {
                 storeTutorKey("");
+                setCatalog(undefined);
                 setInput(undefined);
                 setStatus("Đã xóa khóa khỏi thiết bị.");
               } catch {
@@ -116,7 +134,39 @@ export function TutorKeySettings({ models = [] }: { models?: string[] }) {
           </button>
         )}
       </div>
+      {!!eligible.length && (
+        <>
+          <label>
+            Mô hình Gemini
+            <select
+              value={selected}
+              onChange={(event) => storeTutorModel(event.currentTarget.value)}
+            >
+              <option value="">Tự động theo thứ tự bên dưới</option>
+              {eligible.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name} · {model.id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ol aria-label="Thứ tự mô hình Gemini">
+            {eligible.map((model) => (
+              <li key={model.id}>{model.name}</li>
+            ))}
+          </ol>
+        </>
+      )}
       {status && <p role="status">{status}</p>}
     </form>
+  );
+}
+
+function testCatalog(
+  catalog: ReturnType<typeof loadTutorCatalog>,
+  models: string[],
+) {
+  return models.flatMap(
+    (id) => catalog?.find((model) => model.id === id) ?? [],
   );
 }

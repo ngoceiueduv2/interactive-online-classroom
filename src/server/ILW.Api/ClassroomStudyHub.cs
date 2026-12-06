@@ -26,11 +26,11 @@ internal sealed partial class ClassroomHub
     public Task<TutorContext> ReadTutorContext(Guid documentId, string pageId) =>
         StudyAsync(documentId, async (lesson, cancellation) =>
         {
-            await StudyPageAsync(lesson, pageId);
-            var page = await tutor.ReadPageAsync(lesson, pageId, cancellation);
+            var index = await StudyPageAsync(lesson, pageId);
+            var (page, reading) = await tutor.ReadContextAsync(lesson, index, pageId, cancellation);
             var skills = await tutor.ReadSkillsAsync(lesson, pageId, cancellation);
             var member = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
-            return new TutorContext(page, skills, provider.Availability(member.TutorMode));
+            return new TutorContext(page, skills, provider.Availability(member.TutorMode), reading);
         });
 
     public Task<TutorExerciseHelp?> ReadTutorExercise(Guid documentId, string pageId, string exerciseId, bool review) =>
@@ -108,19 +108,28 @@ internal sealed partial class ClassroomHub
     public Task<TutorRequest> PrepareTutor(Guid documentId, string pageId, string scenario, string? target) =>
         StudyAsync(documentId, async (lesson, cancellation) =>
         {
-            await StudyPageAsync(lesson, pageId);
+            var index = await StudyPageAsync(lesson, pageId);
             var member = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
             var mode = provider.Availability(member.TutorMode).Mode;
             if (mode == "authored") return new TutorRequest(null, null);
-            var page = await tutor.ReadPageAsync(lesson, pageId, cancellation);
+            var (page, reading) = await tutor.ReadContextAsync(lesson, index, pageId, cancellation);
             var context = scenario switch
             {
                 "vocabulary" => SelectEntry(page?.Vocabulary, target),
                 "grammar" => SelectEntry(page?.Grammar, target),
                 _ => page?.GoalVi ?? "Luyện kỹ năng tiếng Anh trên bài tập hiện tại."
             };
+            if (reading is not null)
+            {
+                var references = string.Join("\n", reading.Sources.Select((source, i) => $"Nguồn {i + 1}: {source.Text}"));
+                context = $"{reading.Unit}\n{reading.Reading}\n{context}\nTóm lược đã biên soạn:\n{references}";
+                if (scenario is "reading" or "hint" && target is not null &&
+                    index.Exercises.ContainsKey((pageId, target)) &&
+                    await tutor.ReadExerciseAsync(lesson, pageId, target, cancellation) is { } exercise)
+                    context += $"\nKỹ năng: {exercise.Skill}. Gợi mở: {exercise.HintVi}";
+            }
             // External context consists of authored examples and goals. User text, answers and identifiers stay here.
-            var prompt = TutorProvider.BuildPrompt(scenario, context);
+            var prompt = TutorProvider.BuildPrompt(scenario, context, reading is not null);
             var latest = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation, selfStudy: true);
             if (latest.TutorMode != member.TutorMode) return new TutorRequest(null, null);
             if (mode == "browser") return new TutorRequest(prompt, null);

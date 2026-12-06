@@ -2,6 +2,8 @@
 
 Đề xuất ngày 05/12/2026. Dùng Reading Explorer 1 Unit 1 để thử luồng đầu tiên và dùng cùng thiết kế cho các Unit sau, các quyển Reading Explorer khác và KET. Các câu tiếng Anh và số liệu minh họa dưới đây là dữ liệu giả lập.
 
+Bản review ngày 06/12/2026 thêm ngăn Tutor cạnh sách và ngữ cảnh Reading Explorer theo phần A/B trong mục lục. Tutor có tóm lược đã biên soạn và nút mở đúng trang nguồn. Trên môi trường dùng Gemini, kiểm tra khóa lấy danh mục model từ Google. Cấu hình lớp quyết định chuỗi ưu tiên, trình duyệt lưu lựa chọn và hiện model đã trả lời. [Quyết định và kết quả kiểm thử](../reports/061-expert-recording-and-tutor-review.md)
+
 ## Trải nghiệm học sinh
 
 Tutor nên giúp học sinh **hiểu một điểm, thử lại một bước và nhớ được điều đã học**. Mặc định giải thích bằng tiếng Việt, giữ ví dụ bằng tiếng Anh, và đưa một việc có thể làm ngay. Khi học sinh hỏi rõ một từ hoặc quy tắc ngoài câu đang được chấm, giải thích trực tiếp. Khi học sinh đang làm bài, ưu tiên gợi ý vừa đủ để em tự tìm câu trả lời. Cuối bài, lấy một câu mới ngắn để kiểm tra khả năng vận dụng. Khi ôn lại, mời học sinh tự nhớ trước khi hiện lời giải. Cách phản hồi này dựa trên việc giúp học sinh sử dụng phản hồi, tự theo dõi quá trình học và ôn cách quãng. [EEF về phản hồi](https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback/) · [EEF về tự điều chỉnh việc học](https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/metacognition-and-self-Regulation) · [IES về ôn tập và truy hồi kiến thức](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)

@@ -87,8 +87,9 @@ jobs:
           Recording__LegacyLocalFileSaveEnabled: "true"
           Tutor__Gemini__AdultOnlyDeployment: "true"
           Tutor__Gemini__Mode: browser
-          Tutor__Gemini__Models__0: gemini-3.1-flash-lite
-          Tutor__Gemini__Models__1: gemini-2.5-flash-lite
+          Tutor__Gemini__Models__0: gemini-4-hydrogen
+          Tutor__Gemini__Models__1: gemini-3.8-flash
+          Tutor__Gemini__Models__2: gemini-3.5-flash-lite
           Logging__LogLevel__Microsoft: Warning
         run: |
           secret="$(openssl rand -hex 32)"

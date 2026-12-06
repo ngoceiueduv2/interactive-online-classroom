@@ -21,6 +21,11 @@ export type TutorContext = {
   page?: TutorPage | null;
   skills: Record<string, string>;
   provider: TutorProvider;
+  reading?: {
+    unit: string;
+    reading: string;
+    sources: { pageId: string; text: string }[];
+  } | null;
 };
 
 export type StudyAnswer = {

@@ -272,3 +272,25 @@ input.input {
   z-index: 4;
   overflow-wrap: anywhere;
 }
+.tutorOutlet {
+  flex: 0 0 clamp(17rem, 29%, 29rem);
+  min-width: 0;
+  min-height: 0;
+}
+.tutorOutlet:empty {
+  display: none;
+}
+.bookHints {
+  display: contents;
+}
+.tutorOutlet:not(:empty) + .bookHints {
+  display: none;
+}
+@media (max-width: 760px) {
+  .tutorOutlet {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 20;
+    width: min(26rem, 90%);
+  }
+}
