@@ -3776,11 +3776,14 @@ test("keeps a Tutor key on the device and falls back across synthetic Gemini res
     const panel = page.getByRole("dialog", { name: "Tutor", exact: true });
     await panel.getByRole("button", { name: "Thiết lập Tutor AI" }).click();
     const options = page.getByRole("dialog", { name: "Cài đặt lớp học" });
-    await options.getByLabel("Khóa API Gemini").fill(key);
+    const keyInput = options.getByLabel("Khóa API Gemini");
+    await expect(keyInput).toHaveAttribute("type", "text");
+    await keyInput.fill(key);
     await options.getByRole("button", { name: "Kiểm tra và lưu" }).click();
     await expect(
       options.getByText("Đã lưu khóa trên thiết bị này."),
     ).toBeVisible();
+    await expect(keyInput).toHaveValue(key);
     expect(
       await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
     ).toBe(key);
@@ -3795,12 +3798,27 @@ test("keeps a Tutor key on the device and falls back across synthetic Gemini res
     );
     expect(signaling.every((frame) => !frame.includes(key))).toBe(true);
     await page.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    await expect(keyInput).toHaveValue(key);
     await options
       .getByRole("button", { name: "Xóa khóa khỏi thiết bị" })
       .click();
+    await expect(keyInput).toHaveValue("");
     expect(
       await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
     ).toBeNull();
+    expect(
+      (await admin.put(settings, { data: { mode: "authored" } })).status(),
+    ).toBe(204);
+    await expect(
+      options.getByText("Lớp chưa bật kết nối Gemini."),
+    ).toBeVisible();
+    await keyInput.fill(key);
+    await options.getByRole("button", { name: "Lưu trên thiết bị" }).click();
+    await expect(
+      options.getByText("Đã lưu khóa trên thiết bị này."),
+    ).toBeVisible();
+    await expect(keyInput).toHaveValue(key);
+    expect(providerCalls).toHaveLength(4);
   } finally {
     await context.close();
   }

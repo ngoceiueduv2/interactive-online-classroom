@@ -7,18 +7,18 @@ import {
 } from "./geminiTutor";
 import styles from "./tutor.module.css";
 
-export function TutorKeySettings({ models }: { models: string[] }) {
-  const hasKey = useSyncExternalStore(subscribeTutorKey, () =>
-    Boolean(loadTutorKey()),
-  );
-  const [input, setInput] = useState("");
+export function TutorKeySettings({ models = [] }: { models?: string[] }) {
+  const savedKey = useSyncExternalStore(subscribeTutorKey, loadTutorKey);
+  const [input, setInput] = useState<string>();
+  const value = input ?? savedKey;
+  const testConnection = models.length > 0;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const active = useRef<AbortController>(null);
   useEffect(() => () => active.current?.abort(), []);
 
   async function save() {
-    const entered = input.trim();
+    const entered = value.trim();
     if (entered.length < 12 || entered.length > 240 || /\s/.test(entered)) {
       setStatus("Khóa không đúng định dạng.");
       return;
@@ -28,24 +28,27 @@ export function TutorKeySettings({ models }: { models: string[] }) {
     setBusy(true);
     setStatus("");
     try {
-      await askGemini(
-        models,
-        entered,
-        {
-          instruction:
-            'Return JSON with replyVi="Đã kết nối", exampleEn="", nextStepVi="Tiếp tục", takeaway="".',
-          context: "Kiểm tra kết nối bằng câu mẫu.",
-        },
-        controller.signal,
-      );
+      if (testConnection)
+        await askGemini(
+          models,
+          entered,
+          {
+            instruction:
+              'Return JSON with replyVi="Đã kết nối", exampleEn="", nextStepVi="Tiếp tục", takeaway="".',
+            context: "Kiểm tra kết nối bằng câu mẫu.",
+          },
+          controller.signal,
+        );
       if (controller.signal.aborted) return;
       storeTutorKey(entered);
-      setInput("");
+      setInput(undefined);
       setStatus("Đã lưu khóa trên thiết bị này.");
     } catch {
       if (!controller.signal.aborted)
         setStatus(
-          "Chưa xác nhận được khóa. Kiểm tra mã hoặc hạn mức trên Google AI Studio.",
+          testConnection
+            ? "Chưa xác nhận được khóa. Kiểm tra mã hoặc hạn mức trên Google AI Studio."
+            : "Chưa lưu được khóa trong trình duyệt.",
         );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -71,29 +74,38 @@ export function TutorKeySettings({ models }: { models: string[] }) {
       <label>
         Khóa API Gemini
         <input
-          type="password"
+          type="text"
           autoComplete="off"
-          value={input}
+          autoCapitalize="off"
+          spellCheck={false}
+          value={value}
+          disabled={busy}
           maxLength={240}
           onChange={(event) => setInput(event.currentTarget.value)}
         />
       </label>
       <small>
-        {hasKey ? "Thiết bị này đã lưu một khóa. " : ""}
-        Khóa lưu trong trình duyệt. Khi kiểm tra, Google chỉ nhận một câu mẫu.
+        {savedKey ? "Thiết bị này đã lưu một khóa. " : ""}
+        {testConnection
+          ? "Khóa lưu trong trình duyệt. Khi kiểm tra, Google chỉ nhận một câu mẫu."
+          : "Khóa lưu trong trình duyệt để dùng khi lớp bật Gemini."}
       </small>
       <div className={styles.actions}>
-        <button type="submit" disabled={busy || !input.trim()}>
-          {busy ? "Đang kiểm tra…" : "Kiểm tra và lưu"}
+        <button type="submit" disabled={busy || !value.trim()}>
+          {busy
+            ? "Đang kiểm tra…"
+            : testConnection
+              ? "Kiểm tra và lưu"
+              : "Lưu trên thiết bị"}
         </button>
-        {hasKey && (
+        {savedKey && (
           <button
             type="button"
             disabled={busy}
             onClick={() => {
               try {
                 storeTutorKey("");
-                setInput("");
+                setInput(undefined);
                 setStatus("Đã xóa khóa khỏi thiết bị.");
               } catch {
                 setStatus("Chưa xóa được khóa trong trình duyệt.");

@@ -81,11 +81,14 @@ export function RoomSettings({
                 : "Tutor AI is configured by your administrator."}
             </p>
           ) : studyMode === "authored" || studyMode === "off" ? (
-            <p>
-              {vi
-                ? "Lớp chưa bật kết nối Gemini."
-                : "Gemini is unavailable for this class."}
-            </p>
+            <>
+              <p>
+                {vi
+                  ? "Lớp chưa bật kết nối Gemini."
+                  : "Gemini is unavailable for this class."}
+              </p>
+              <TutorKeySettings />
+            </>
           ) : !browserSetupAvailable || !pageId ? (
             <p>
               {vi
