@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Trạng thái công việc và Movers/Flyers Unit 7–8 | [Bằng chứng, phần đang chạy và điều kiện còn thiếu](056-open-tasks-and-books.md) |
 | Duyệt Tutor theo câu và Movers/Flyers Unit 3–6 | [Kết quả và ca Chrome](055-book-unit-followup.md) |
 | Nâng cấp Tutor theo Unit và thử bốn sách | [Kết quả KET, Reading Explorer 1, Movers và Flyers](054-four-book-tutor-pilot.md) |
 | Giao diện MathBook English và bản thử Plesk | [Nghiệm thu và mục cần review](053-mathbook-site-and-test-release.md) |

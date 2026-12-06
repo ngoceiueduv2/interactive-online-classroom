@@ -14,6 +14,7 @@ The canonical queue is [planning/tasks.json](../planning/tasks.json). Task IDs a
 | G5 Validate and ready | ILW-012 | E2E, real devices and networks, 90-minute soak, benchmark, staged rollout/rollback report. | 3–7 days |
 | After MVP | ILW-013, 014, 045–050 | Optional authoring and advanced interactions, local recording recovery, versioned video, Tutor and solo-study evidence. | Evidence-driven |
 | Cloud recording | ILW-051–055 | Drive broker and legacy fallback, direct upload, OPFS recovery, session replay and retention, admin live operations. | [Cloud recording plan](cloud-recording-plan.md) |
+| Target host recording qualification | ILW-062 | IIS/Plesk readiness and a synthetic Chrome class with physical capture and the intended Drive account. | [Status and evidence](../reports/056-open-tasks-and-books.md) |
 
 G1 is the first classroom a teacher can use. The owner authorized moving it before the learning core on 2026-12-01 because course books are unavailable for the first release. G0 remains the technical bootstrap. Tasks can overlap if dependencies are satisfied and file boundaries do not conflict. Critical defects (data loss, room leak, audio unusable, corrupt recording) block release. Other defects are prioritized by direct learning impact.
 

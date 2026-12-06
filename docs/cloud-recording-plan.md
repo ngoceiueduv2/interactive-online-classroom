@@ -1,6 +1,6 @@
 # Kế hoạch ghi hình lên Google Drive
 
-Phạm vi triển khai là cấu hình, ghi hình, khôi phục, xem lại và vận hành trên môi trường phát triển. OAuth thật, xác nhận với tài khoản Drive của chủ hệ thống, migration trên máy chủ và bật cho lớp thật có cổng nghiệm thu riêng.
+ILW-051 đến ILW-055 bao gồm cấu hình, ghi hình, khôi phục, xem lại và vận hành trên môi trường thử cô lập. Bản đóng gói HTTPS đã chạy với Drive thật và dữ liệu tổng hợp. ILW-062 giữ cổng nghiệm thu trên host đích gồm cấu hình IIS/Plesk, đúng MariaDB, tài khoản Drive đích, màn hình và mic vật lý trước khi bật ghi cho lớp thật. [Bằng chứng và trạng thái](../reports/056-open-tasks-and-books.md)
 
 | Mốc | Thực hiện và nghiệm thu |
 | --- | --- |

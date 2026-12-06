@@ -70,7 +70,8 @@
       "title": "WebRTC media and authenticated TURN fallback",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "blocked",
+      "blocker": "The remaining direct and forced TURN qualification needs two controlled Chrome devices on independent networks.",
       "dependsOn": [
         "ILW-006"
       ],
@@ -107,7 +108,8 @@
       "title": "Audio-first media quality",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "blocked",
+      "blocker": "Physical speech and camera measurements under a constrained uplink require the independent-device test environment from ILW-009.",
       "dependsOn": [
         "ILW-009"
       ],
@@ -137,7 +139,8 @@
       "title": "Alternating screen sharing in the first 1\u20131 release",
       "gate": "G1",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "blocked",
+      "blocker": "The remaining screen-share check needs whole-screen capture, physical audio and an independent Chrome receiver.",
       "dependsOn": [
         "ILW-009",
         "ILW-010"
@@ -966,7 +969,8 @@
       "title": "Qualify and integrate a Tutor provider for solo study",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "blocked",
+      "blocker": "Gemini Developer API does not qualify for a student-facing app likely to be accessed by minors. Live provider qualification needs a provider and deployment approved for the intended learners. Authored Tutor remains available.",
       "dependsOn": ["ILW-047"],
       "requirements": ["FR-05", "FR-19", "FR-20"],
       "outputs": ["docs/english-tutor-design.md", "src/client/src/features", "src/server/ILW.Api"],
@@ -1013,7 +1017,7 @@
       "title": "Configure a private Google Drive broker and retain legacy export",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-045",
         "ILW-050"
@@ -1029,7 +1033,7 @@
         "Teacher-only upload ticket, server OAuth, size verification and preserved legacy export."
       ],
       "verification": [
-        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+        "Chrome and isolated MariaDB with a Drive fixture, then real OAuth, quota and upload on the HTTPS release build. Target-host qualification is required under ILW-062 before real classes use recording."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1041,7 +1045,7 @@
       "title": "Record from the teacher’s join gesture and upload committed blocks",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-051"
       ],
@@ -1055,7 +1059,7 @@
         "Record without a local export, keep the class usable on denial, and continue from acknowledged offsets."
       ],
       "verification": [
-        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+        "Chrome capture cancellation and direct resumable upload in the isolated real-Drive test. Physical capture on the target host is covered by ILW-062."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1067,7 +1071,7 @@
       "title": "Resume OPFS drafts and group independent recording parts",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-052"
       ],
@@ -1081,7 +1085,7 @@
         "Recover the committed prefix after reload and group parts admitted within ten minutes."
       ],
       "verification": [
-        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+        "Verify committed offsets, reload and grouping on the isolated HTTPS release build with real Drive."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1093,7 +1097,7 @@
       "title": "Offer private recording history and enforce 30-day retention",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-053"
       ],
@@ -1107,7 +1111,7 @@
         "Authorized Range playback, workspace isolation, early revocation and expiry cleanup."
       ],
       "verification": [
-        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+        "Verify expiry and retry with the Drive fixture, then authorized Range playback, workspace isolation and revocation with real Drive on the isolated release build."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1119,7 +1123,7 @@
       "title": "Show live classes and Drive quota in the admin dashboard",
       "gate": "Post-MVP",
       "priority": "MVP",
-      "status": "in_progress",
+      "status": "completed",
       "dependsOn": [
         "ILW-054"
       ],
@@ -1133,7 +1137,7 @@
         "Report live seat presence, elapsed time, observed uploaded bytes and account quota."
       ],
       "verification": [
-        "Browser and isolated MariaDB with a Drive protocol double. Real Drive/Chrome staging verification before enabling live classes."
+        "Verify the dashboard lifecycle and upload statistics with the fixture, then live quota and class presence on the isolated HTTPS release build with real Drive."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1203,7 +1207,7 @@
       "outputs": ["docs/book-tutor-upgrade-plan.md"],
       "acceptance": ["Audit Units 3 through 50. Assign each activity an interaction, an authored check or teacher guidance appropriate to its source."],
       "verification": ["Complete the local authoring and Chrome gate per unit, including audio and any verified answer sources."],
-      "evidence": ["reports/055-book-unit-followup.md"]
+      "evidence": ["reports/055-book-unit-followup.md", "reports/056-open-tasks-and-books.md"]
     },
     {
       "id": "ILW-061",
@@ -1216,7 +1220,21 @@
       "outputs": ["docs/book-tutor-upgrade-plan.md"],
       "acceptance": ["Audit Units 3 through 56. Include visual reading, listening and teacher-reviewed spoken and written production."],
       "verification": ["Complete the local authoring and Chrome gate per unit, including audio and any verified answer sources."],
-      "evidence": ["reports/055-book-unit-followup.md"]
+      "evidence": ["reports/055-book-unit-followup.md", "reports/056-open-tasks-and-books.md"]
+    },
+    {
+      "id": "ILW-062",
+      "title": "Qualify cloud recording on the target IIS/Plesk host",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "blocked",
+      "blocker": "The public site returns HTTP 503 on /health/ready. Target-host qualification needs access to verify the effective IIS/Plesk configuration, the existing MariaDB schema and the target Drive configuration.",
+      "dependsOn": ["ILW-055", "ILW-056", "ILW-057"],
+      "requirements": ["FR-09", "FR-17", "FR-21"],
+      "outputs": ["deploy/english.mathbook.vn/README.md", "docs/google-oauth-production.md", "reports/056-open-tasks-and-books.md"],
+      "acceptance": ["Recover readiness against the intended MariaDB and verify the existing classroom mappings. Run an authorized synthetic class on the target host with whole-screen capture, physical microphones and the intended Drive storage before enabling recording for real classes."],
+      "verification": ["Check HTTPS/WSS, readiness and IIS Range playback. Observe upload and checkpoint recovery, playback and revocation, then confirm the target environment handles cleanup and recording without interrupting the call."],
+      "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md", "reports/056-open-tasks-and-books.md"]
     },
     {
       "id": "ILW-012",
