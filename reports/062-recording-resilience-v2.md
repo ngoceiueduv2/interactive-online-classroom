@@ -38,6 +38,10 @@ Lượt đầu giữ âm thanh liên tục và ghi được 294.873.149 byte tr�
 
 Trace trên Chrome cho thấy Drive đã trả `308`, trong khi `fetch` với chuyển hướng thủ công cung cấp `opaqueredirect` và mã 0. Trình duyệt gắn nhầm đây là lỗi tạm thời và tăng thời gian thử lại tới 48 giây. Đã chuyển trường hợp này sang đọc offset Drive qua máy chủ. Chỉ tiến offset theo byte Drive báo. Ca hồi quy yêu cầu ít nhất năm PUT liên tiếp trong cửa sổ kiểm tra, thất bại trên bản trước sửa với ba PUT và qua trên bản sửa.
 
+Lượt chạy lại với Chrome Windows và Drive giả lập qua đủ 3.000 mẫu, mỗi mẫu cách khoảng một giây. Nguồn màn hình xen kẽ cảnh tĩnh và chuyển động. Cùng một tệp nhận 575 PUT trong buổi, khối lớn nhất 512 KiB. Khi bấm **Rời phòng**, lớp báo đã lưu sau 359 ms trong môi trường loopback. Tệp sẵn sàng có 295.433.752 byte, gồm trường hợp flush thêm khi kết thúc so với 295.257.597 byte Chrome đã phát trước thao tác rời. Ghế học sinh đọc được cả đầu và cuối tệp qua HTTP 206.
+
+OPFS xác nhận phần đầu sau 2.055 ms, P95 thời gian xử lý một phần là 7,9 ms. Học sinh nhận màn hình 1280 × 720 với trung vị 15 FPS. RTT và jitter audio P95 đều 1 ms. Đã nhận 151.668 gói audio, mất 0 gói và có 0 khoảng lấy mẫu mà số gói đứng yên. Các số đo này áp dụng cho hai ngữ cảnh Chrome trên cùng máy.
+
 ## Kiểm thử và phạm vi phát hành
 
 | Lệnh hoặc ca kiểm thử | Kết quả |
@@ -45,10 +49,12 @@ Trace trên Chrome cho thấy Drive đã trả `308`, trong khi `fetch` với ch
 | `npm --prefix src/client run build`, `lint` và `format:check` | Qua |
 | `dotnet publish src/server/ILW.Api/ILW.Api.csproj -c Release --no-restore --no-self-contained` | Qua trên bản publish cô lập |
 | `.venv/Scripts/python.exe scripts/check_project.py` | Qua schema, liên kết và 62 task |
-| `recording-resilience.spec.ts` trên Drive giả lập | 10 ca ở nhóm Drive và điều tiết. Chạy thêm 4 ca chính sau khi gắn nhịp điều tiết với trạng thái WebRTC, tất cả qua |
+| `recording-resilience.spec.ts` trên Drive giả lập | Qua nhóm Drive và điều tiết. Sau bản sửa `308`, chạy lại 5 ca gồm checkpoint mơ hồ, ưu tiên media, Drive ngắt mạng, F5 trước khi có phiên tải và khôi phục checkpoint |
 | Chế độ ghi máy khẩn cấp | Phạm vi thông báo ghế, máy chủ cũ và WebM có tiếng qua trên server bật local recording |
-| `classroom.spec.ts` trên Chrome Windows | Ca OAuth, đổi thiết bị, truyền hai chiều và nối lại media qua. Phép kiểm tra thông báo nối lại đã bổ sung theo dõi khi React cập nhật nội dung trực tiếp của nút văn bản |
-| Lượt dài 50 phút | Đang chạy trên bản publish cô lập, cập nhật số đo sau khi chốt và đối chiếu lịch sử |
+| `classroom.spec.ts` trên Chrome Windows | Ca OAuth, đổi thiết bị, truyền hai chiều và nối lại media qua. Phép kiểm tra thông báo nối lại cũng theo dõi cập nhật văn bản hiện có của React |
+| Lượt dài 50 phút trên bản publish sau sửa | Qua. Một tệp 295.433.752 byte, ghế học sinh đọc được đầu và cuối |
+
+CI của commit phần mềm `0984140` đã qua nhóm lớp học hai trình duyệt với TURN xác thực, ghi hình Drive giả lập và kiểm tra schema. [First classroom](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/47682122494) · [Project contracts](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/47682122438)
 
 Thử nghiệm loopback và mẫu RTT tiêm vào không đại diện cho shared uplink vật lý. Nghiệm thu với hai máy thật Windows/macOS, uplink 0,5–10 Mbps, TURN xác thực và IIS/Plesk theo ILW-062 còn chờ môi trường đích. Pilot chỉ ghi tab lớp và dùng chung nguồn Share giữ nguyên điều kiện thử riêng trong kế hoạch. Bản mặc định yêu cầu Toàn màn hình.
 
