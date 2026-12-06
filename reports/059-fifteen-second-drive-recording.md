@@ -8,5 +8,18 @@ Chrome gửi video thẳng lên Drive. Bảng quản trị hiện số đoạn �
 
 - Chạy bản ZIP đã giải nén trên HTTPS với MariaDB cô lập và Drive thật. Ba ca Chrome đã qua. Xác nhận bật ghi từ quản trị khi lớp đang mở, khôi phục checkpoint sau F5 và kiểm tra đúng thư mục Drive gốc. Ca tắt Chrome xác nhận hai đoạn dài từ 14 đến 17 giây đã có trong lịch sử. Chrome phía học sinh phát WebM và tự chuyển đoạn sau khi phiên Chrome giáo viên đã đóng. Dùng màn hình và dữ liệu tổng hợp.
 - Chạy lại ba ca Chrome với Drive giả lập. Cả ba qua, gồm nhánh Drive trả 503 sau khi đã nhận dữ liệu và ứng dụng tiếp tục từ offset Drive xác nhận.
+- Ba ca Chrome cho đường tải tệp local dự phòng đều qua, gồm tệp phát được với âm thanh và thông báo ghi đúng vai trò.
 - Ca quay định kỳ và xem lại chạy trong 44,9 giây. Con số gồm hai chu kỳ ghi, chuyển dữ liệu, tải trình phát và phát hết đoạn đầu ở tốc độ 2×.
 - Bản cập nhật dùng schema hiện tại, có `web.config` ở gốc ZIP và giữ cấu hình kho Drive do chủ dự án cung cấp. Dùng để cập nhật website hiện có. Màn hình và mic vật lý trên máy giáo viên và IIS/Plesk phải được xác nhận trên host đích theo ILW-062.
+
+Lệnh kiểm thử hồi quy với máy chủ thử tương ứng đã chạy và các biến môi trường của bộ kiểm thử đã thiết lập.
+
+```powershell
+npm --prefix src/client test -- --grep "Drive checkpoint|enables automatic recording for an open class|playable fifteen-second Drive segment"
+npm --prefix src/client test -- --grep "records a playable screen|keeps recording notifications scoped|old recording contract"
+npm --prefix src/client run lint
+npm --prefix src/client run format:check
+python scripts/check_project.py
+```
+
+[Commit ghi hình 15 giây](https://github.com/ngoceiueduv2/interactive-online-classroom/commit/dde7e17) · [Pipeline kiểm thử](https://github.com/ngoceiueduv2/interactive-online-classroom/actions/runs/47627037572)
