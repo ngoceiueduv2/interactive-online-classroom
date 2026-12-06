@@ -1,0 +1,836 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "reading-explorer-1",
+  "unitCode": "1A",
+  "unitTitle": "Amazing Animals — The Incredible Dolphin",
+  "cefrTarget": "A2+-B1",
+  "unitTutorDirectives": {
+    "bookSkillFocus": "Skimming for Gist (Trang 11): Hướng học sinh nhìn tiêu đề, 3 tiêu đề phụ (Communication, Play, Teamwork), ảnh minh họa và câu đầu mỗi đoạn để nắm ý bao quát trước khi tra chi tiết.",
+    "passageStructureNote": "Đoạn [A] đặt câu hỏi mở 'dolphins and humans are alike — How?'; ba đoạn [B], [C], [D] lần lượt chứng minh 3 điểm tương đồng về giao tiếp, vui chơi xã hội và lập kế hoạch hợp tác.",
+    "aiSystemGuardNote": "Giữ từ vựng giải thích ở mức A2-B1; chỉ bám vào 3 hành vi khoa học trong bài (huýt sáo tên riêng, chơi ném rong biển theo đàn, báo hiệu lưới cho ngư dân Brazil); tuyệt đối không nói thẳng đáp án A/B/C.",
+    "deterministicRulesSummaryVi": [
+      "Bắt tất định lỗi đặt 'alike' đứng trước danh từ (*alike animals) — nhắc quy tắc tính từ vị ngữ đứng sau 'be'.",
+      "Bắt tất định lỗi chia thiếu giới từ 'communicate each other' — nhắc cấu trúc 'communicate WITH each other'.",
+      "Dẫn dắt đủ 2 bậc Socratic tất định (Step 1 định vị đoạn → Step 2 chỉ cặp từ đối chiếu) trước khi cho phép sinh câu ví dụ song song bằng AI."
+    ]
+  },
+  "sourceMedia": {
+    "bookPages": [8, 9, 10, 11, 12],
+    "openingPhotoPage": 8,
+    "audioFile": "Unit 1 Reading 1A.mp3",
+    "videoFile": null,
+    "videoTitle": null,
+    "videoExcerpt": null
+  },
+  "passage": {
+    "title": "The Incredible Dolphin",
+    "subtitle": "Reading 1A · Pages 8–12",
+    "paragraphs": [
+      {
+        "id": "A",
+        "pageNumber": 9,
+        "text": "Many people say dolphins are intelligent. They seem to be able to think, understand, and learn things quickly. But are they as smart as humans, or are they more like cats and dogs? Dolphins use their brains quite differently from the way people do. But scientists say dolphins and humans are alike in some ways. How?"
+      },
+      {
+        "id": "B",
+        "heading": "Communication",
+        "pageNumber": 9,
+        "text": "Like humans, every dolphin has its own \"name.\" The name is a special whistle. Each dolphin chooses a whistle for itself, usually by its first birthday. Dolphins are like people in other ways, too. They \"talk\" to each other about a lot of things—such as their age, their feelings, and possible danger. They also use a system of sounds and body language to communicate. Understanding dolphin conversation is not easy for humans. No one \"speaks dolphin\" yet, but some scientists are trying to learn."
+      },
+      {
+        "id": "C",
+        "heading": "Play",
+        "pageNumber": 9,
+        "text": "Dolphins live in groups called pods, and they often join other dolphins from different pods to play games and have fun—just like people. Sometimes they chase other dolphins carrying objects (e.g., seaweed) and throw these objects back and forth. Scientists believe playing together is something only intelligent animals do."
+      },
+      {
+        "id": "D",
+        "heading": "Teamwork",
+        "pageNumber": 9,
+        "text": "Dolphins and humans are similar in another way: They both make plans for getting things they want. In the seas of southern Brazil, for example, dolphins use an intelligent method to get food. When there are fish near a boat, dolphins signal to the fishermen to put their nets in the water. With the dolphins' help, the men can catch a lot of fish. Why do dolphins assist the men? There is an advantage for the dolphins: They get to eat some of the fish that escape from the net."
+      }
+    ],
+    "footnotes": [
+      {
+        "term": "whistle",
+        "glossEn": "A whistle is a high-pitched sound made by blowing air through a hole."
+      },
+      {
+        "term": "signal",
+        "glossEn": "If you signal to someone, you make an action or a sound to tell them something."
+      }
+    ]
+  },
+  "passageMentalHooks": {
+    "openingImagePrompt": {
+      "pageNumber": 8,
+      "imageCaptionEn": "A spotted dolphin swims in the clear waters of the Caribbean.",
+      "observationCueVi": "Quan sát bức ảnh chú cá heo đốm trang 8 cùng ba tiêu đề phụ của bài: Communication, Play, Teamwork...",
+      "predictionQuestionVi": "Trước khi đọc, em dự đoán xem các nhà khoa học đánh giá trí tuệ của cá heo dựa trên khía cạnh nào rõ nét nhất?",
+      "quickHypotheses": [
+        "Cách cá heo giao tiếp, vui chơi theo nhóm và phối hợp kiếm ăn",
+        "Khả năng bơi vượt đại dương nhanh hơn các loài cá lớn",
+        "Cách cá heo tự xây nơi trú ẩn dưới rạn san hô sâu"
+      ],
+      "followUpValidationVi": "Giữ giả thuyết của em nhé — giờ mình đọc 4 đoạn [A]–[D] để đối chiếu bằng chứng thực tế!"
+    },
+    "paragraphCheckpoints": [
+      {
+        "afterParagraph": "D",
+        "maxDurationSec": 8,
+        "imaginationPromptVi": "Dừng 5 giây dựng cảnh trong đầu nhé: Ở vùng biển phía nam Brazil, cá heo và ngư dân phối hợp bắt cá theo trình tự nào?",
+        "expectedCoreIdea": "Cá heo phát tín hiệu báo chỗ có cá để ngư dân quăng lưới, rồi ăn những con cá thoát ra khỏi lưới.",
+        "quickMentalSnapshots": [
+          {
+            "label": "Ngư dân ném mồi dụ cá heo bơi vào trong lưới",
+            "isCore": false,
+            "feedbackVi": "Ngược chiều hành động rồi: đàn cá heo ngoài tự nhiên chủ động ra hiệu cho thuyền đánh cá quăng lưới."
+          },
+          {
+            "label": "Cá heo ra hiệu quăng lưới → ngư dân kéo nhiều cá → cá heo ăn cá thoát ra",
+            "isCore": true,
+            "feedbackVi": "Đúng trình tự đoạn [D]: sự hợp tác mang lại lợi ích cho cả hai phía."
+          }
+        ]
+      }
+    ]
+  },
+  "lexicalBlueprint": [
+    {
+      "lemma": "intelligent",
+      "surfaceForm": "intelligent",
+      "inflections": ["intelligent", "intelligence"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "able to think, understand, and learn things quickly",
+      "discoveryQuestionVi": "Đọc cụm vừa tô sáng ('think, understand, and learn things quickly'): từ 'intelligent' mô tả phẩm chất gì của cá heo?",
+      "acceptedFreeGuessKeywords": ["thông minh", "sáng dạ", "nhanh trí", "lanh lợi", "khôn", "giỏi", "smart", "clever"],
+      "quickGuessOptions": [
+        { "label": "Bơi nhanh nhất đại dương", "isCorrect": false, "bridgeFeedbackVi": "Câu sau đang nói về khả năng 'think, understand, and learn' bằng trí não chứ chưa nhắc tốc độ bơi." },
+        { "label": "Sáng dạ, học và hiểu nhanh", "isCorrect": true },
+        { "label": "Hiền lành với con người", "isCorrect": false, "bridgeFeedbackVi": "Cụm từ tô sáng mô tả năng lực tư duy chứ không nói về tính tình hiền hay dữ." }
+      ],
+      "seriousnessFallbackHintVi": "Nhìn ba động từ quen 'think, understand, learn quickly': một học sinh làm tốt cả ba việc đó là người lười biếng hay sáng dạ?",
+      "simpleEnglish": "good at thinking, understanding, and learning quickly",
+      "imageryCueVi": "🧠 Hình dung bộ não cá heo xử lý tình huống dưới biển rất nhạy bén.",
+      "senseVi": "thông minh, có trí tuệ cao",
+      "wordFamilyNote": "intelligent (adj) → intelligence (n: trí thông minh, VD: AI = Artificial Intelligence)",
+      "reclickPolarityQuestionVi": "Từ 'intelligent' vừa gặp ở đoạn trước khen ngợi khía cạnh nào của cá heo?",
+      "reclickPolarityOptions": [
+        { "label": "Trí não nhạy bén", "isCorrect": true },
+        { "label": "Sức mạnh cơ bắp", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Ghim chữ 'AI' = Artificial Intelligence (Trí tuệ nhân tạo) — thấy 'intelligent' là nhớ tới trí não nhạy bén!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Từ neo mở đầu đoạn [A] và chuẩn bị cho danh từ 'intelligence' ở bài tập C trang 12.",
+        "parallelExampleSeed": "Mô tả loài quạ hoặc tinh tinh học cách dùng cành cây lấy thức ăn rất nhanh (dùng 'Crows are intelligent animals because...').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:dolphins?|dogs?|cats?|animals?|people|humans?|he|she|they)\\s+very\\s+intelligent\\b",
+            "diagnosticVi": "Bẫy rơi động từ 'to be' từ tiếng Việt ('rất thông minh'): Trước 'very intelligent' bắt buộc có 'am/is/are'!",
+            "correctionExampleEn": "Dolphins are very intelligent sea animals."
+          },
+          {
+            "pattern": "\\b(?:is|are)\\s+intelligence\\b",
+            "diagnosticVi": "'intelligence' là DANH TỪ (trí thông minh); đứng sau 'is/are' để tả tính chất phải dùng TÍNH TỪ 'intelligent'!",
+            "correctionExampleEn": "Elephants are intelligent creatures."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "smart",
+      "surfaceForm": "smart",
+      "inflections": ["smart", "smarter", "smartest"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Đi sát sau 'intelligent' trong cùng đoạn [A]; mở nhanh để tránh hỏi dồn hai từ gần nghĩa.",
+      "simpleEnglish": "clever; able to think quickly in everyday life",
+      "imageryCueVi": "💡 Nhớ từ 'Smartphone' — từ thân mật, đời thường hơn 'intelligent'.",
+      "senseVi": "thông minh, lanh lợi"
+    },
+    {
+      "lemma": "alike",
+      "surfaceForm": "alike",
+      "inflections": ["alike"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "quite differently from the way people do. But scientists say dolphins and humans are alike",
+      "discoveryQuestionVi": "Câu trước nêu chữ 'differently' rồi đảo chiều bằng từ nối 'But'. Vậy cá heo và con người 'are alike' nghĩa là thế nào?",
+      "acceptedFreeGuessKeywords": ["giống nhau", "tương đồng", "tương tự", "như nhau", "giống với nhau", "similar"],
+      "quickGuessOptions": [
+        { "label": "Có nhiều nét tương tự", "isCorrect": true },
+        { "label": "Đối đầu nhau trên biển", "isCorrect": false, "bridgeFeedbackVi": "Từ nối 'But' đang đảo ngược ý 'differently' sang chiều gắn kết gần nhau." },
+        { "label": "Sống tách biệt hoàn toàn", "isCorrect": false, "bridgeFeedbackVi": "Ba đoạn tiếp theo chứng minh cả hai đều có tên riêng, biết chơi đùa và lập kế hoạch." }
+      ],
+      "seriousnessFallbackHintVi": "Nhìn từ nối 'But' nhé: ngược lại với 'differently' (khác nhau) là chia rẽ hay có nét chung?",
+      "simpleEnglish": "similar to each other in some ways",
+      "imageryCueVi": "🪞 Hai tấm gương phản chiếu những thói quen rất gần gũi giữa người và cá heo.",
+      "senseVi": "giống nhau, tương đồng",
+      "wordFamilyNote": "alike (tính từ vị ngữ: đứng sau 'be/seem/look', không đứng trực tiếp trước danh từ)",
+      "reclickPolarityQuestionVi": "Đứng sau chữ 'But' ngược với 'differently', từ 'alike' mang nghĩa nào?",
+      "reclickPolarityOptions": [
+        { "label": "Có điểm tương đồng", "isCorrect": true },
+        { "label": "Khác biệt hoàn toàn", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Tách nhẹ: a + like → 'are alike' = có nét giống nhau!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Đối chiếu 'alike' (sau be) với 'like + N' xuất hiện ở đầu đoạn [B] ('Like humans...').",
+        "parallelExampleSeed": "So sánh hai loài vật quen thuộc (chó sói và chó nhà, hoặc ong và kiến) có điểm chung dùng cấu trúc 'X and Y are alike in some ways'.",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\balike\\s+(?:animals?|people|humans?|dolphins?|things|friends?)\\b",
+            "diagnosticVi": "Lưu ý vị trí ngữ pháp: 'alike' chỉ đứng SAU động từ 'be/seem/look' (VD: 'Dolphins and humans are alike'), không đứng trước danh từ!",
+            "correctionExampleEn": "Dolphins and humans are alike in several ways."
+          },
+          {
+            "pattern": "\\balike\\s+(?:with|to)\\b",
+            "diagnosticVi": "'alike' không đi kèm giới từ 'with/to'; hãy đặt chủ ngữ số nhiều trước 'are alike' hoặc đổi sang 'similar to'!",
+            "correctionExampleEn": "Cats and tigers are alike in their hunting style."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "whistle",
+      "surfaceForm": "whistle",
+      "inflections": ["whistle", "whistles", "whistling"],
+      "paragraph": "B",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Danh từ chỉ âm thanh cụ thể đã có chú thích chân trang của sách; giải nhanh 3s giữ nhịp.",
+      "simpleEnglish": "a clear high sound made by blowing air",
+      "imageryCueVi": "🎵 Tiếng sáo âm cao vang dưới làn nước như tín hiệu gọi tên.",
+      "senseVi": "tiếng huýt sáo / âm rít cao"
+    },
+    {
+      "lemma": "special",
+      "surfaceForm": "special",
+      "inflections": ["special", "specially"],
+      "paragraph": "B",
+      "cefr": "A2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "every dolphin has its own \"name.\" The name is a special whistle.",
+      "discoveryQuestionVi": "Mỗi chú cá heo tự chọn một 'whistle' làm 'its own name'. Vậy 'a special whistle' mang tính chất gì?",
+      "acceptedFreeGuessKeywords": ["đặc biệt", "riêng biệt", "độc đáo", "khác thường", "unique"],
+      "quickGuessOptions": [
+        { "label": "Rất ồn ào chói tai", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'its own name' nhấn mạnh tính định danh riêng chứ không nói độ to nhỏ." },
+        { "label": "Giống hệt mọi con khác", "isCorrect": false, "bridgeFeedbackVi": "Nếu con nào cũng phát âm y hệt nhau thì không thể làm tên gọi riêng được." },
+        { "label": "Khác thường, dành riêng mỗi cá thể", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Để làm 'its own name' (tên của riêng nó), âm thanh đó phải đại trà hay khác với số đông?",
+      "simpleEnglish": "different from normal things; belonging to only one person or animal",
+      "imageryCueVi": "🌟 Một dấu ấn âm thanh độc đáo dành cho từng chú cá heo khi tròn 1 tuổi.",
+      "senseVi": "đặc biệt, riêng biệt",
+      "wordFamilyNote": "special (adj) → specially (adv) → specialist (n: chuyên gia)",
+      "reclickPolarityQuestionVi": "Âm thanh làm tên riêng ('special whistle') mang sắc thái nào?",
+      "reclickPolarityOptions": [
+        { "label": "Bình thường đại trà", "isCorrect": false },
+        { "label": "Độc đáo, riêng biệt", "isCorrect": true }
+      ],
+      "mnemonicReclickVi": "Nhớ cụm 'Special gift' (món quà đặc biệt) — thứ riêng biệt không trộn lẫn!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Làm rõ nghĩa định danh cá thể ('a special whistle') chuẩn bị gặp lại ở Unit 1B ('special cells').",
+        "parallelExampleSeed": "Mỗi con ngựa vằn có một kiểu sọc riêng biệt để mẹ nhận ra con ('a special stripe pattern').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:is|are)\\s+more\\s+specially\\b",
+            "diagnosticVi": "Sau động từ 'to be' cần tính từ 'special' (không dùng trạng từ 'specially')!",
+            "correctionExampleEn": "This holiday is very special to my family."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "feelings",
+      "surfaceForm": "feelings",
+      "inflections": ["feeling", "feelings"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Từ gốc 'feel' quen thuộc; mở nhanh để nhường ngân sách suy luận cho 'communicate'.",
+      "simpleEnglish": "emotions inside you, such as happiness, fear, or sadness",
+      "imageryCueVi": "💛 Những cung bậc vui, buồn, lo âu mà cá heo chia sẻ cùng đàn.",
+      "senseVi": "cảm xúc, tâm trạng",
+      "wordFamilyNote": "feel (v) → feeling / feelings (n: cảm xúc)"
+    },
+    {
+      "lemma": "system",
+      "surfaceForm": "system",
+      "inflections": ["system", "systems"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Đi liền trong cụm manh mối hỗ trợ từ đích 'communicate'.",
+      "simpleEnglish": "a set of connected parts or ways that work together",
+      "imageryCueVi": "⚙️ Sự kết hợp ăn khớp giữa âm thanh và ngôn ngữ cơ thể của cá heo.",
+      "senseVi": "hệ thống"
+    },
+    {
+      "lemma": "communicate",
+      "surfaceForm": "communicate",
+      "inflections": ["communicate", "communicates", "communicated", "communicating", "communication"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "They \"talk\" to each other about a lot of things",
+      "discoveryQuestionVi": "Đọc câu tô sáng và cụm 'sounds and body language to communicate': cá heo thực hiện hành động gì với nhau?",
+      "acceptedFreeGuessKeywords": ["giao tiếp", "trò chuyện", "nói chuyện", "truyền tin", "trao đổi", "liên lạc", "share information"],
+      "quickGuessOptions": [
+        { "label": "Săn mồi dưới đáy biển", "isCorrect": false, "bridgeFeedbackVi": "Cả đoạn [B] đang nói về âm thanh, cử chỉ và 'conversation' chứ chưa bàn chuyện săn mồi." },
+        { "label": "Trao đổi, truyền tin với nhau", "isCorrect": true },
+        { "label": "Bơi thi xem ai nhanh hơn", "isCorrect": false, "bridgeFeedbackVi": "Hoạt động vui chơi nằm ở đoạn [C], còn đoạn [B] xoay quanh việc chia sẻ thông tin." }
+      ],
+      "seriousnessFallbackHintVi": "Nhìn tiêu đề đoạn [B] và chữ 'talk to each other': dùng âm thanh và cử chỉ để giữ im lặng hay kết nối chia sẻ?",
+      "simpleEnglish": "to share information, thoughts, or emotions with others",
+      "imageryCueVi": "📡 Hai chú cá heo phát sóng âm và nghiêng mình truyền thông điệp dưới nước.",
+      "senseVi": "giao tiếp, truyền đạt thông tin",
+      "wordFamilyNote": "communicate (v) → communication (n: sự giao tiếp — tiêu đề đoạn B)",
+      "reclickPolarityQuestionVi": "Động từ 'communicate' ở đoạn [B] chỉ hành động nào?",
+      "reclickPolarityOptions": [
+        { "label": "Truyền tin, kết nối", "isCorrect": true },
+        { "label": "Tách rời, ẩn mình", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Gốc chung 'comm-' (cùng nhau, như community) → communicate = nối lời cùng nhau!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Cụm từ trọng tâm của đoạn [B] (Communication); học sinh Việt Nam rất hay quên giới từ 'with' khi nói giao tiếp với ai.",
+        "parallelExampleSeed": "Loài ong mật nhảy múa để truyền tin cho cả đàn về vị trí vườn hoa ('Bees communicate with each other by dancing').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bcommunicate(?:s|d|ing)?\\s+(?:each\\s+other|my|our|his|her|their)\\b",
+            "diagnosticVi": "Thiếu giới từ 'with'! Khi nói giao tiếp VỚI AI, tiếng Anh bắt buộc dùng 'communicate WITH someone'!",
+            "correctionExampleEn": "Dolphins communicate with each other using whistles."
+          },
+          {
+            "pattern": "\\bcommunicate(?:s|d|ing)?\\s+(?:friends?|people|teachers?|parents|classmates?|humans?|dolphins?)\\b",
+            "diagnosticVi": "Thiếu giới từ 'with'! Hãy thêm 'with' trước danh từ chỉ đối tượng giao tiếp ('communicate with friends')!",
+            "correctionExampleEn": "I communicate with my classmates every day."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "pod",
+      "surfaceForm": "pods",
+      "inflections": ["pod", "pods"],
+      "paragraph": "C",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": false,
+      "clueQuoteExact": "Dolphins live in groups called pods",
+      "discoveryQuestionVi": "Nhìn cấu trúc định nghĩa trực tiếp 'groups called pods': vậy 'pods' dùng để chỉ cái gì của loài cá heo?",
+      "acceptedFreeGuessKeywords": ["đàn", "bầy", "nhóm", "tập thể", "bầy đàn", "groups"],
+      "quickGuessOptions": [
+        { "label": "Hang đá dưới đáy biển", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'groups called pods' định nghĩa trực tiếp 'pods' chính là các 'groups' cá heo sống chung." },
+        { "label": "Trò chơi tung hứng rong biển", "isCorrect": false, "bridgeFeedbackVi": "Cá heo từ các 'pods' khác nhau nhập hội để chơi, nên 'pods' không phải tên trò chơi." },
+        { "label": "Các tập thể sống cùng nhau", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Nhìn chữ tiếng Anh rất quen 'groups' ngay trước 'called pods': cá heo đang sống lẻ loi một mình hay tụ họp lại?",
+      "simpleEnglish": "groups of whales or dolphins that live and swim together",
+      "imageryCueVi": "🐬🐬🐬 Gia đình cá heo quây quần bơi thành từng nhóm trên biển.",
+      "senseVi": "đàn, bầy nhỏ (cá heo, cá voi)",
+      "reclickPolarityQuestionVi": "Trong cụm 'groups called pods', một 'pod' là gì?",
+      "reclickPolarityOptions": [
+        { "label": "Một bầy cá heo", "isCorrect": true },
+        { "label": "Một rạn đá ngầm", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ 'AirPods' đi theo cặp trong hộp — 'a pod of dolphins' là một đàn cá heo đi cùng nhau!"
+    },
+    {
+      "lemma": "seaweed",
+      "surfaceForm": "seaweed",
+      "inflections": ["seaweed"],
+      "paragraph": "C",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Danh từ ghép cụ thể (sea + weed) chỉ vật cá heo ngậm chơi; mở nhanh 3s.",
+      "simpleEnglish": "a plant that grows in the sea",
+      "imageryCueVi": "🌿 Dải thực vật biển mềm đung đưa dưới nước mà cá heo tung hứng.",
+      "senseVi": "rong biển, tảo biển"
+    },
+    {
+      "lemma": "method",
+      "surfaceForm": "method",
+      "inflections": ["method", "methods"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "They both make plans for getting things they want",
+      "discoveryQuestionVi": "Đọc câu tô sáng ('make plans...') rồi nhìn cụm 'an intelligent method to get food': từ 'method' chỉ điều gì?",
+      "acceptedFreeGuessKeywords": ["phương pháp", "cách thức", "cách làm", "kế hoạch", "chiến thuật", "way"],
+      "quickGuessOptions": [
+        { "label": "Quy trình làm có tính toán", "isCorrect": true },
+        { "label": "Tấm lưới đánh cá cỡ lớn", "isCorrect": false, "bridgeFeedbackVi": "Tấm lưới là 'nets' ở câu sau, còn 'method' gắn với việc 'make plans' để kiếm ăn." },
+        { "label": "Loài cá sống ở vùng nước nông", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'method to get food' chỉ con đường thực hiện để lấy được thức ăn." }
+      ],
+      "seriousnessFallbackHintVi": "Khi lập kế hoạch ('make plans') để đạt mục tiêu, thứ ta vạch ra là phần thưởng hay lối thực hiện từng bước?",
+      "simpleEnglish": "a planned way of doing something",
+      "imageryCueVi": "🧭 Quy trình phối hợp từng bước bài bản giữa cá heo và ngư dân.",
+      "senseVi": "phương pháp, cách thức",
+      "wordFamilyNote": "method (n) → methodical (adj: bài bản, có trình tự)",
+      "reclickPolarityQuestionVi": "Trong cụm 'method to get food', từ 'method' chỉ cái gì?",
+      "reclickPolarityOptions": [
+        { "label": "Phương pháp làm", "isCorrect": true },
+        { "label": "Nguồn thức ăn", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Gắn với cụm quen 'Study method' (phương pháp học tập)!"
+    },
+    {
+      "lemma": "assist",
+      "surfaceForm": "assist",
+      "inflections": ["assist", "assists", "assisted", "assisting", "assistance", "assistant"],
+      "paragraph": "D",
+      "cefr": "B2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "With the dolphins' help, the men can catch a lot of fish",
+      "discoveryQuestionVi": "Đối chiếu câu tô sáng ('With the dolphins' help...') với câu hỏi kế tiếp 'Why do dolphins assist the men?': động từ 'assist' đồng nghĩa với hành động nào?",
+      "acceptedFreeGuessKeywords": ["giúp", "giúp đỡ", "hỗ trợ", "phụ giúp", "tiếp sức", "đỡ đần", "support", "help", "aid"],
+      "quickGuessOptions": [
+        { "label": "Cướp sạch cá trong lưới", "isCorrect": false, "bridgeFeedbackVi": "Nhờ cá heo mà ngư dân bắt được nhiều cá ('catch a lot of fish'), không phải bị cướp." },
+        { "label": "Phối hợp tiếp tay cho ngư dân", "isCorrect": true },
+        { "label": "Bơi theo trêu chọc thuyền", "isCorrect": false, "bridgeFeedbackVi": "Cá heo chủ động ra hiệu đúng lúc quăng lưới nên đây là sự hợp tác thực chất." }
+      ],
+      "seriousnessFallbackHintVi": "Nhìn từ tiếng Anh cơ bản 'help' nằm ngay câu trước: cá heo đang cản trở ngư dân hay đứng về phe ngư dân?",
+      "simpleEnglish": "to help someone do a job more easily",
+      "imageryCueVi": "🤝 Cá heo báo hiệu dưới nước, ngư dân tung lưới trên thuyền vô cùng ăn ý.",
+      "senseVi": "giúp đỡ, hỗ trợ (trang trọng hơn 'help')",
+      "wordFamilyNote": "assist (v) → assistance (n: sự hỗ trợ) → assistant (n: trợ lý)",
+      "reclickPolarityQuestionVi": "Động từ 'assist' ở đoạn [D] mang sắc thái nào?",
+      "reclickPolarityOptions": [
+        { "label": "Hỗ trợ tích cực", "isCorrect": true },
+        { "label": "Cản trở đối phương", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ pha kiến tạo 'Assist' trong bóng đá hoặc 'Assistant' (trợ lý) — người chuyền bóng GIÚP đồng đội ghi bàn!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Nhấn mạnh mối quan hệ hợp tác hai chiều ở đoạn [D], đồng thời chuẩn bị gốc từ cho bài Word Parts (-ance → assistance) trang 12.",
+        "parallelExampleSeed": "Tình huống học sinh hoặc chú chó dẫn đường hỗ trợ người khác làm một công việc cụ thể hằng ngày (dùng 'assist sb with sth' hoặc 'assist sb in V-ing').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:is|am|are|was|were|very)\\s+assist\\b",
+            "diagnosticVi": "'assist' là ĐỘNG TỪ (không phải tính từ), nên không đi sau 'am/is/are/very' nguyên mẫu; hãy dùng trực tiếp 'I assist...' hoặc tính từ 'helpful'!",
+            "correctionExampleEn": "I often assist my parents with housework."
+          },
+          {
+            "pattern": "\\bi\\s+assistance\\b",
+            "diagnosticVi": "'assistance' là DANH TỪ (sự hỗ trợ), còn sau chủ ngữ 'I' cần ĐỘNG TỪ 'assist' (hoặc dùng 'give assistance to')!",
+            "correctionExampleEn": "I assist my mom in the kitchen."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "advantage",
+      "surfaceForm": "advantage",
+      "inflections": ["advantage", "advantages"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "They get to eat some of the fish that escape from the net",
+      "discoveryQuestionVi": "Đọc vế giải thích sau dấu hai chấm ('eat some of the fish that escape...'): 'an advantage for the dolphins' chỉ điều gì cá heo nhận được?",
+      "acceptedFreeGuessKeywords": ["lợi thế", "điểm có lợi", "lợi ích", "thuận lợi", "ưu thế", "good thing"],
+      "quickGuessOptions": [
+        { "label": "Mối nguy hiểm mắc vào lưới", "isCorrect": false, "bridgeFeedbackVi": "Đớp được cá bung ra ngoài lưới là kết quả tốt đẹp chứ không phải tai nạn." },
+        { "label": "Mệnh lệnh bắt buộc từ thuyền", "isCorrect": false, "bridgeFeedbackVi": "Cá heo hoang dã hoàn toàn tự nguyện phối hợp vì kiếm được thức ăn." },
+        { "label": "Ưu thế mang lại ích lợi", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Hợp tác xong lại được ăn sẵn những con cá bung khỏi lưới — kết quả đó gây thiệt hại hay có ích cho cá heo?",
+      "simpleEnglish": "something good that helps you do better than others",
+      "imageryCueVi": "🏆 Đàn cá bung khỏi lưới trở thành bữa ăn dễ bắt ngay trước miệng cá heo.",
+      "senseVi": "lợi thế, điều có lợi",
+      "wordFamilyNote": "advantage (n) ↔ disadvantage (n: bất lợi); have an advantage over (có lợi thế hơn)",
+      "reclickPolarityQuestionVi": "Danh từ 'advantage' mang nghĩa tích cực hay bất lợi?",
+      "reclickPolarityOptions": [
+        { "label": "Thiệt thòi, rủi ro", "isCorrect": false },
+        { "label": "Lợi thế tốt đẹp", "isCorrect": true }
+      ],
+      "mnemonicReclickVi": "Nhớ cặp đối lập 'Advantage / Disadvantage' — điểm cộng giúp mình vượt lên!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Từ mục tiêu gắn trực tiếp với bài tập A5 trang 12 ('something that helps you succeed').",
+        "parallelExampleSeed": "Biết bơi nhanh mang lại lợi thế lớn cho rái cá khi bắt cá dưới sông ('gives otters a big advantage').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\badvantages?\\s+(?:than|with)\\b",
+            "diagnosticVi": "Khi nói có lợi thế HƠN ai/điều gì, tiếng Anh dùng giới từ 'OVER' ('have an advantage over'), không dùng 'than' hay 'with'!",
+            "correctionExampleEn": "Young chimps had an advantage over older students."
+          }
+        ]
+      }
+    }
+  ],
+  "questionDiagnostics": [
+    {
+      "questionId": "1A-RC-Q1",
+      "pageNumber": 10,
+      "promptEn": "What does the reading NOT mention?",
+      "options": {
+        "A": "how dolphins communicate with each other",
+        "B": "how dolphins move quickly through the water",
+        "C": "how dolphins play games and have fun"
+      },
+      "skillType": "GIST",
+      "evidenceParagraph": "B",
+      "evidenceQuoteExact": "They also use a system of sounds and body language to communicate.",
+      "paraphraseMapping": {
+        "inQuestion": "how dolphins communicate / play games",
+        "inPassage": " headings Communication [B], Play [C], Teamwork [D]"
+      },
+      "socraticStep1Vi": "Chú ý từ khóa IN HOA 'NOT mention'! Em lướt nhanh 3 tiêu đề phụ của đoạn [B], [C], [D] để loại trừ hai chủ đề có thật trong bài nhé.",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Áp dụng trực tiếp kỹ năng Skimming for Gist trang 11: đối chiếu 3 phương án với 3 tiêu đề phụ Communication [B], Play [C], Teamwork [D].",
+        "step2DeterministicRescueVi": "Nhìn 3 tiêu đề phụ: [B] Communication khớp phương án nói chuyện; [C] Play khớp phương án chơi đùa. Chỉ còn ý 'bơi nhanh dưới nước' hoàn toàn vắng bóng trong cả 4 đoạn!",
+        "aiRemediationSpec": {
+          "targetTrapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "parallelTopicSeed": "Đoạn 3 câu về loài voi (giao tiếp bằng tiếng trầm, sống theo gia đình) hỏi chi tiết nào NOT mentioned (tốc độ chạy).",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["dolphin", "whistle", "fishermen", "seaweed"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý A CÓ ĐƯỢC NÊU trọn vẹn ở đoạn [B] (Communication), trong khi câu hỏi tìm chi tiết KHÔNG được nhắc tới ('NOT mention')."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! Cả bài xoay quanh Communication, Play và Teamwork; không đoạn nào giải thích cơ chế bơi nhanh của cá heo."
+        },
+        "C": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý C CÓ MẶT rõ ràng ở đoạn [C] (Play: 'play games and have fun'). Nhớ đọc kỹ chữ 'NOT' trên đề nhé!"
+        }
+      }
+    },
+    {
+      "questionId": "1A-RC-Q2",
+      "pageNumber": 10,
+      "promptEn": "The author mentions cats and dogs in paragraph A to show that ___.",
+      "options": {
+        "A": "cats and dogs are very intelligent",
+        "B": "there are different levels of intelligence",
+        "C": "scientists have studied the brains of cats and dogs"
+      },
+      "skillType": "INFERENCE",
+      "evidenceParagraph": "A",
+      "evidenceQuoteExact": "But are they as smart as humans, or are they more like cats and dogs?",
+      "paraphraseMapping": {
+        "inQuestion": "different levels of intelligence",
+        "inPassage": "as smart as humans, or are they more like cats and dogs"
+      },
+      "socraticStep1Vi": "Đọc câu hỏi so sánh ở dòng 3 đoạn [A]: tác giả đặt 'humans' ở một đầu và 'cats and dogs' ở đầu kia nhằm gợi ra thang đo gì?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kết hợp đọc câu hỏi tu từ trong đoạn mở bài với kỹ năng nhận diện thang so sánh ('as smart as... or more like...').",
+        "step2DeterministicRescueVi": "Nhìn hai mốc trong câu: Mốc cao = 'as smart as humans', Mốc thấp hơn = 'more like cats and dogs'. Đặt hai mốc cao – thấp cạnh nhau chứng tỏ trí thông minh có nhiều cấp độ khác nhau!",
+        "aiRemediationSpec": {
+          "targetTrapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "parallelTopicSeed": "Câu mở bài về loài quạ đặt câu hỏi 'Are crows as clever as apes, or more like chickens?' để học sinh rút ra ý về các mức độ thông minh.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["dolphin", "cats", "dogs", "whistle"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "coachingVi": "Bẫy lặp từ! Câu văn có chữ 'cats and dogs', nhưng tác giả đặt chúng thấp hơn mức 'humans' để làm mốc so sánh bậc trí tuệ."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Rất chuẩn xác! Phép đặt đối lập 'as smart as humans' với 'more like cats and dogs' cho thấy trí thông minh có nhiều mức độ cao thấp."
+        },
+        "C": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bẫy suy diễn ngoài bài: đoạn [A] không hề đề cập việc các nhà khoa học nghiên cứu não bộ chó mèo."
+        }
+      }
+    },
+    {
+      "questionId": "1A-RC-Q3",
+      "pageNumber": 10,
+      "promptEn": "Where does a dolphin get its \"name\"?",
+      "options": {
+        "A": "It gets it from its mother.",
+        "B": "It gets it from scientists.",
+        "C": "It chooses it for itself."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "B",
+      "evidenceQuoteExact": "Each dolphin chooses a whistle for itself, usually by its first birthday.",
+      "paraphraseMapping": {
+        "inQuestion": "Where does a dolphin get its \"name\"?",
+        "inPassage": "chooses a whistle for itself"
+      },
+      "socraticStep1Vi": "Quét mắt vào 3 dòng đầu đoạn [B] ngay sau chữ '\"name\"': chủ thể nào tạo ra tiếng huýt sáo định danh khi cá heo tròn 1 tuổi?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Đọc quét chi tiết quanh dấu ngoặc kép '\"name\"' ở đầu đoạn [B] và kiểm tra đại từ phản thân cuối vế.",
+        "step2DeterministicRescueVi": "Đọc sát câu thứ 3 đoạn [B]: 'Each dolphin chooses a whistle for itself'. Cụm 'for itself' khẳng định tự bản thân chú cá heo chọn lấy, không phải mẹ hay nhà khoa học đặt cho!",
+        "aiRemediationSpec": {
+          "targetTrapType": "NOT_MENTIONED",
+          "parallelTopicSeed": "Đoạn ngắn 2 câu về chim vẹt con tự tạo tiếng gọi riêng ('picks a call for itself') để luyện bắt đúng chủ thể hành động.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["dolphin", "whistle", "birthday"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Đừng lấy thói quen đặt tên của con người áp sang cá heo nhé! Đoạn [B] không hề nói cá heo mẹ đặt tên cho con."
+        },
+        "B": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Các nhà khoa học chỉ xuất hiện ở cuối đoạn [B] với vai trò cố gắng tìm hiểu ngôn ngữ cá heo, không phải người đặt tên."
+        },
+        "C": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chuẩn xác! Câu thứ ba đoạn [B] khẳng định rõ: 'Each dolphin chooses a whistle for itself'."
+        }
+      }
+    },
+    {
+      "questionId": "1A-RC-Q4",
+      "pageNumber": 10,
+      "promptEn": "Which sentence about dolphin language is true?",
+      "options": {
+        "A": "Dolphins \"talk\" to each other about many things.",
+        "B": "Dolphin conversation is easy for humans to understand.",
+        "C": "Dolphins can't understand dolphins from other pods."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "B",
+      "evidenceQuoteExact": "They \"talk\" to each other about a lot of things",
+      "paraphraseMapping": {
+        "inQuestion": "about many things",
+        "inPassage": "about a lot of things"
+      },
+      "socraticStep1Vi": "Đối chiếu nửa sau đoạn [B] (Communication): bài đọc khẳng định điều gì về nội dung cá heo nói và khả năng nghe hiểu của con người?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Nhận diện từ đồng nghĩa 'a lot of things ≈ many things' và gạch chân từ phủ định 'not easy' ở cuối đoạn [B].",
+        "step2DeterministicRescueVi": "So từng ý với đoạn [B]: cuối đoạn viết rõ 'NOT easy for humans' (loại phương án nói dễ hiểu); còn dòng 4 viết 'talk to each other about a lot of things' — trùng khít với 'about many things'!",
+        "aiRemediationSpec": {
+          "targetTrapType": "OPPOSITE_MEANING",
+          "parallelTopicSeed": "Đoạn 3 câu về tiếng hát cá voi ('share many messages', 'not easy for people to understand') kiểm tra khả năng phát hiện bẫy bỏ chữ NOT.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["dolphin", "pods", "whistle"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! Cụm 'about many things' diễn đạt lại nguyên ý 'about a lot of things—such as their age, their feelings, and possible danger'."
+        },
+        "B": {
+          "trapType": "OPPOSITE_MEANING",
+          "coachingVi": "Bẫy ngược nghĩa chữ 'not': cuối đoạn [B] viết rõ 'Understanding dolphin conversation is NOT easy for humans'."
+        },
+        "C": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Bẫy trộn đoạn: chi tiết 'other pods' nằm ở đoạn [C] kể chuyện nhập hội vui chơi, không hề nói chúng bất đồng ngôn ngữ."
+        }
+      }
+    },
+    {
+      "questionId": "1A-RC-Q5",
+      "pageNumber": 10,
+      "promptEn": "Why do dolphins sometimes help fishermen?",
+      "options": {
+        "A": "Dolphins are kind animals.",
+        "B": "The dolphins can get food that way.",
+        "C": "The fishermen ask the dolphins for help."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "D",
+      "evidenceQuoteExact": "They get to eat some of the fish that escape from the net.",
+      "paraphraseMapping": {
+        "inQuestion": "help fishermen / get food that way",
+        "inPassage": "assist the men / eat some of the fish that escape"
+      },
+      "socraticStep1Vi": "Tìm câu hỏi 'Why do dolphins assist the men?' gần cuối đoạn [D] — câu giải thích ngay phía sau chỉ rõ mục đích thực tế nào của cá heo?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kỹ năng tìm nguyên nhân – mục đích sau câu hỏi 'Why...?' và đối chiếu cặp đồng nghĩa 'assist = help'.",
+        "step2DeterministicRescueVi": "Ngay sau câu hỏi 'Why do dolphins assist the men?', dấu hai chấm giải thích lợi ích sát sườn: 'They get to eat some of the fish that escape from the net' — tức là hợp tác để kiếm được thức ăn!",
+        "aiRemediationSpec": {
+          "targetTrapType": "OPPOSITE_MEANING",
+          "parallelTopicSeed": "Đoạn 3 câu về chim dẫn mật (honeyguide bird) chủ động gọi người lấy tổ ong để ăn sáp ong còn lại.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["dolphin", "fishermen", "Brazil", "net"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bài đọc phân tích đây là kế hoạch kiếm ăn mang lại lợi thế ('advantage'), không giải thích bằng lòng tốt cảm tính."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Đúng hoàn toàn! 'help' khớp với 'assist', và 'get food that way' khớp với việc ăn những con cá thoát khỏi lưới."
+        },
+        "C": {
+          "trapType": "OPPOSITE_MEANING",
+          "coachingVi": "Ngược chiều chủ động rồi: chính đàn cá heo phát tín hiệu ('signal') báo cho ngư dân thả lưới trước."
+        }
+      }
+    }
+  ],
+  "vocabPracticeGuides": [
+    {
+      "itemId": "1A-VP-A5",
+      "pageNumber": 12,
+      "taskTypeLabel": "Matching Definitions (Nối từ in đỏ trong đoạn văn với định nghĩa)",
+      "sentenceWithBlankEn": "Definition 5 — \"something that helps you succeed\": match with the correct red word in the chimp memory paragraph (___).",
+      "wordBank": ["method", "assist", "smart", "special", "advantage"],
+      "targetLemma": "advantage",
+      "grammarSlotHintVi": "Định nghĩa bắt đầu bằng đại từ danh ngữ 'something that...' — từ cần nối trong 5 từ in đỏ phải đóng vai trò một DANH TỪ!",
+      "meaningBridgeVi": "Trong đoạn văn tinh tinh thắng sinh viên nhờ còn trẻ ('They were young'), danh từ nào chỉ điểm vượt trội giúp dễ thành công hơn?",
+      "explanationAfterCheckVi": "'advantage' (n) khớp với định nghĩa 'something that helps you succeed' (còn 'method' là 'a way of doing something').",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Vocabulary Practice A (Trang 12) — Đối chiếu từ loại trong đoạn văn thực nghiệm trí nhớ tinh tinh.",
+        "l1OrTrapHintVi": "Học sinh hay phân vân giữa hai danh từ 'method' và 'advantage': nhắc em 'method' là cách làm trung tính, còn 'helps you succeed' là điểm cộng vượt trội.",
+        "parallelExampleSeed": "Knowing two languages gives students a big advantage at work."
+      }
+    },
+    {
+      "itemId": "1A-VP-C3",
+      "pageNumber": 12,
+      "taskTypeLabel": "Word Parts (-ance / -ence Noun Suffixes)",
+      "sentenceWithBlankEn": "Whales will often give ___ to other whales that are in danger. (Add -ance or -ence to: assist / different / intelligent)",
+      "wordBank": ["assistance", "difference", "intelligence"],
+      "targetLemma": "assistance",
+      "grammarSlotHintVi": "Đứng sau ngoại động từ 'give ___ to someone', cả ba lựa chọn đã đổi sang DANH TỪ đuôi -ance/-ence; hãy xét cấu trúc đi kèm 'give ... to'!",
+      "meaningBridgeVi": "Khi đồng loại gặp nguy hiểm ('in danger'), cá voi bơi tới trao cho nhau sự khác biệt, trí tuệ hay sự cứu giúp?",
+      "explanationAfterCheckVi": "Từ gốc 'assist' nhận hậu tố '-ance' tạo thành cụm cố định 'give assistance to someone' (giúp đỡ ai).",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Word Parts C (Trang 12) — Hậu tố danh từ '-ance / -ence'.",
+        "l1OrTrapHintVi": "Nhắc quy tắc chính tả: 'assist → assistance' (-ance), còn 'different → difference' và 'intelligent → intelligence' (-ence).",
+        "parallelExampleSeed": "Rescue teams gave quick assistance to the lost hikers."
+      }
+    }
+  ],
+  "crossUnitLinks": [
+    {
+      "triggerTarget": "1A-RC-Q2",
+      "linkedPriorUnit": null,
+      "skillTag": "INFERENCE",
+      "proactiveTipVi": "Chiến thuật giải câu Suy luận (Inference): Đừng tìm câu chép nguyên văn chữ 'cats and dogs', hãy rút ra ý nghĩa từ phép đặt so sánh của tác giả!"
+    }
+  ],
+  "endOfLessonGoldenCandidates": [
+    {
+      "lemmaOrSkill": "assist",
+      "kind": "vocab",
+      "futureUnitsCount": 1,
+      "transferMiniPromptVi": "Tối nay ở nhà nếu em 'assist' người thân hoặc bạn bè một việc cụ thể, em sẽ viết 1 câu tiếng Anh thế nào?",
+      "sentenceFrameHintEn": "Gợi ý khung câu: I often assist [someone] with [task]...",
+      "sampleModelAnswerEn": "I often assist my mom with cooking dinner after school.",
+      "acceptedWordForms": ["assist", "assists", "assisted", "assisting", "assistance"],
+      "acceptedCollocationPatterns": [
+        "\\bassist(?:s|ed|ing)?\\s+(?:my|our|the|his|her|people|parents|mom|dad|mother|father)\\b",
+        "\\bassist(?:s|ed|ing)?\\s+(?:brother|sister|friends?|teachers?|classmates?|fishermen|others|each other)\\b",
+        "\\b(?:give|gave|gives|need|needs|offer|offers)\\s+assistance\\b",
+        "\\b(?:give|gave|gives|need|needs|offer|offers)\\s+\\w+\\s+assistance\\b",
+        "\\bare\\s+assisted\\s+by\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chọn câu dùng đúng cấu trúc tự nhiên của động từ 'assist':",
+        "options": [
+          { "id": "a1", "label": "Trained dogs can assist blind travelers at busy stations.", "isCorrect": true, "feedbackVi": "Chuẩn xác: 'assist + người + nơi chốn / with công việc'." },
+          { "id": "a2", "label": "Trained dogs are very assist to travelers.", "isCorrect": false, "feedbackVi": "'assist' là động từ/danh từ, không dùng làm tính từ sau 'very' như vậy." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "intelligent",
+      "kind": "vocab",
+      "futureUnitsCount": 2,
+      "transferMiniPromptVi": "Hãy đặt 1 câu tiếng Anh ngắn mô tả một loài vật hoặc người mà em thấy 'intelligent' và nêu lý do ngắn!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: [Animals/People] are intelligent because they...",
+      "sampleModelAnswerEn": "Dogs are intelligent animals because they understand human signals.",
+      "acceptedWordForms": ["intelligent", "intelligence"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:is|are|was|were|seem|seems|very|most|an)\\s+intelligent\\b",
+        "\\bintelligent\\s+(?:animals?|person|people|students?|creatures?|life|beings?|methods?|system)\\b",
+        "\\b(?:high|great|human|animal|artificial)\\s+intelligence\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chọn từ đúng họ từ để hoàn thành câu: 'Using tools is a sign of great ___.'",
+        "options": [
+          { "id": "i1", "label": "intelligence", "isCorrect": true, "feedbackVi": "Chính xác! Sau giới từ 'of' + tính từ 'great' cần danh từ 'intelligence'." },
+          { "id": "i2", "label": "intelligent", "isCorrect": false, "feedbackVi": "Chưa đúng từ loại: 'intelligent' là tính từ nên không đứng một mình làm tân ngữ cho giới từ 'of'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "special",
+      "kind": "vocab",
+      "futureUnitsCount": 8,
+      "transferMiniPromptVi": "Từ 'special' sẽ gặp lại ở 8 bài đọc tiếp theo! Hãy viết 1 câu tiếng Anh về một món quà hoặc dịp 'special' của gia đình em.",
+      "sentenceFrameHintEn": "Gợi ý khung câu: My family makes a special ___ on ___.",
+      "sampleModelAnswerEn": "My family makes a special meal on New Year's Eve.",
+      "acceptedWordForms": ["special", "specially"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:a|an|very|something|nothing|really|quite|its|my|our|their)\\s+special\\b",
+        "\\bspecial\\s+\\w+\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Trong câu nào từ 'special' mang sát nghĩa 'dành riêng để phân biệt từng cá thể' như bài 1A?",
+        "options": [
+          { "id": "s1", "label": "Each bird species has a special song to call its mate.", "isCorrect": true, "feedbackVi": "Khớp hoàn toàn với 'a special whistle' định danh riêng của cá heo!" },
+          { "id": "s2", "label": "The water in the ocean is very salt and special.", "isCorrect": false, "feedbackVi": "Câu này dùng sai từ loại 'salt' và ghép nghĩa thiếu tự nhiên." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "communicate",
+      "kind": "vocab",
+      "futureUnitsCount": 3,
+      "transferMiniPromptVi": "Em thường 'communicate' với bạn bè hoặc thầy cô bằng cách nào? Viết 1 câu tiếng Anh ngắn có từ 'communicate' nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: I communicate with ___ by / using ___.",
+      "sampleModelAnswerEn": "I usually communicate with my classmates using text messages.",
+      "acceptedWordForms": ["communicate", "communicates", "communicated", "communicating", "communication"],
+      "acceptedCollocationPatterns": [
+        "\\bcommunicate(?:s|d)?\\s+(?:with|by|using|through|in|easily|well)\\b",
+        "\\bto\\s+communicate\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Giới từ nào đi chuẩn xác nhất sau động từ 'communicate' khi nói giao tiếp với ai?",
+        "options": [
+          { "id": "c1", "label": "communicate WITH each other", "isCorrect": true, "feedbackVi": "Chuẩn cấu trúc: 'communicate with someone'!" },
+          { "id": "c2", "label": "communicate ABOUT each other", "isCorrect": false, "feedbackVi": "'about' chỉ chủ đề nói tới, còn người đối thoại phải dùng 'with'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "INFERENCE",
+      "kind": "skill",
+      "futureUnitsCount": 11,
+      "transferMiniPromptVi": "Phản xạ 20 giây củng cố kỹ năng Suy luận (Inference) vừa vướng bẫy hôm nay:",
+      "microDrill": {
+        "promptVi": "Đọc câu: 'Unlike sharks, which hunt alone, orcas plan attacks together in family groups.' — Suy luận nào hợp lý nhất?",
+        "excerptEn": "Unlike sharks, which hunt alone, orcas plan attacks together in family groups.",
+        "options": [
+          { "id": "inf1", "label": "Orcas use teamwork when hunting for food.", "isCorrect": true, "feedbackVi": "Suy luận chuẩn xác: 'plan attacks together in family groups' chính là làm việc nhóm!" },
+          { "id": "inf2", "label": "Sharks are smarter than orcas.", "isCorrect": false, "feedbackVi": "Bẫy suy diễn ngoài bài: câu văn chỉ đối lập săn đơn độc vs săn theo nhóm." }
+        ]
+      }
+    }
+  ]
+}

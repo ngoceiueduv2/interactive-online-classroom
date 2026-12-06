@@ -2,6 +2,8 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Kiểm toán Đa tác nhân 4 vòng & Chuẩn hóa `Auditor → Tutor → AI` | [Đồng thuận 5 chuyên gia, dữ liệu RE1 chuẩn hóa, cổng P1–P8 và kết quả nghiệm thu](064-multi-agent-pedagogy-review.md) |
+| Demo Hệ thống Sư phạm Thích ứng có Kịch bản (Reading Explorer 1) | [Kiến trúc 3 tầng, Critic Gate và kết quả kiểm thử trình duyệt](063-scripted-adaptive-pedagogy-demo.md) |
 | Ghi hình V2 và ưu tiên đường truyền | [Đo đường cơ sở và kết quả theo bốn bước](062-recording-resilience-v2.md) |
 | Review chuyên gia về Recorder và Reading Explorer Tutor | [Đối chiếu đề xuất, quyết định và kiểm thử](061-expert-recording-and-tutor-review.md) |
 | Ghi nối tiếp một tệp và tự chốt Drive | [Nghiệm thu đóng Chrome, mất mạng và đổi máy](060-continuous-drive-finalization.md) |

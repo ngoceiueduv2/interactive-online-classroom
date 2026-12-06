@@ -1,0 +1,207 @@
+.passageSheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.45rem;
+  box-shadow: var(--shadow-card);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  border-bottom: 2px solid var(--bg-forest-soft);
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.passageTitle {
+  margin: 0;
+  font-size: 1.42rem;
+  font-weight: 800;
+  color: var(--bg-forest);
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.hintLegend {
+  margin: 0 0 0.95rem;
+  padding: 0.48rem 0.78rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.paragraphBlock {
+  margin-bottom: 1.15rem;
+}
+
+.paragraphHeading {
+  margin: 0.55rem 0 0.22rem;
+  font-size: 1.03rem;
+  font-weight: 750;
+  color: var(--bg-forest);
+}
+
+.paragraphText {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.84;
+  color: var(--ink-body);
+}
+
+.paragraphTextContinuation {
+  margin: 0.3rem 0 0;
+  font-size: 1.06rem;
+  line-height: 1.84;
+  color: var(--ink-body);
+}
+
+.paraBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-right: 0.5rem;
+  border-radius: 6px;
+  background: var(--bg-forest);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  vertical-align: text-bottom;
+}
+
+.clueHighlight {
+  background: var(--bg-amber-clue);
+  padding: 0.08rem 0.2rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #fde047;
+}
+
+.evidenceHighlight {
+  background: #bbf7d0;
+  padding: 0.08rem 0.2rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #86efac;
+}
+
+.tokenWrap {
+  display: inline;
+}
+
+.vocabToken {
+  background: transparent;
+  border: none;
+  border-bottom: 2px dotted var(--bg-forest);
+  padding: 0 0.1rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--ink-primary);
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+
+.vocabToken:hover {
+  background: var(--bg-forest-soft);
+}
+
+.vocabTokenTarget {
+  color: #065f46;
+  border-bottom: 2px solid #059669;
+}
+
+.vocabTokenActive {
+  background: #08493d;
+  color: #ffffff;
+  border-bottom-color: #facc15;
+  box-shadow: 0 0 0 2px #facc15;
+  padding: 0.04rem 0.24rem;
+}
+
+.vocabTokenActive:hover {
+  background: #06372e;
+  color: #ffffff;
+}
+
+.footnoteSup {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--bg-forest);
+  margin-left: 0.06rem;
+  cursor: help;
+}
+
+.checkpointBox {
+  margin: 0.85rem 0 1.2rem;
+  padding: 0.88rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+}
+
+.checkpointHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.79rem;
+  font-weight: 750;
+  color: #166534;
+  margin-bottom: 0.35rem;
+}
+
+.checkpointPrompt {
+  margin: 0 0 0.58rem;
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+}
+
+.snapshotRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.snapshotBtn {
+  background: #ffffff;
+  border: 1px solid #86efac;
+  border-radius: var(--radius-sm);
+  padding: 0.42rem 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  text-align: left;
+}
+
+.snapshotBtn:hover {
+  background: #dcfce7;
+}
+
+.checkpointFeedback {
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #14532d;
+}
+
+.footnotes {
+  margin-top: 1.1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.footnoteItem {
+  margin: 0.2rem 0;
+}

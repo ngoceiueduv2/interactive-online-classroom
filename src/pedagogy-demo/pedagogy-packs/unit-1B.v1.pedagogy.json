@@ -1,0 +1,871 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "reading-explorer-1",
+  "unitCode": "1B",
+  "unitTitle": "Amazing Animals — Master of Disguise",
+  "cefrTarget": "A2+-B1",
+  "unitTutorDirectives": {
+    "bookSkillFocus": "Identifying Main Ideas in Paragraphs (Trang 17): Hướng học sinh nhìn câu đầu tiên của từng đoạn [B], [C], [D] ('One is by using color', 'also change its skin texture', 'Why are octopuses so good...') để tách bạch 3 cách ngụy trang với lý do sinh tồn.",
+    "passageStructureNote": "Đoạn [A] nêu câu hỏi trung tâm 'How do they do this?'; [B] giải thích cơ chế màu/hoa văn (chromatophores); [C] giải thích kết cấu da & hình dáng (muscles); [D] giải thích lý do sinh tồn (không xương → tránh predators).",
+    "aiSystemGuardNote": "Bám chặt sơ đồ giải phẫu trang 15 (3 tim, không xương, tế bào chromatophores phản xạ ánh sáng) và tách rõ vai trò chromatophores (màu) vs muscles (gai da & hình khối).",
+    "deterministicRulesSummaryVi": [
+      "Bắt tất định lỗi nhầm danh từ 'appearance' làm động từ chính (*Octopuses appearance like rocks) — nhắc động từ là 'appear'.",
+      "Bắt tất định lỗi nhầm 'survivor' (cá nhân sống sót) với 'survival' (sự sinh tồn chung của loài).",
+      "Ưu tiên gợi nhớ Cấp 3A cho 'alike' và 'special' nối từ câu chuyện cá heo Unit 1A sang bạch tuộc Unit 1B."
+    ]
+  },
+  "sourceMedia": {
+    "bookPages": [13, 14, 15, 16, 17, 18],
+    "openingPhotoPage": 13,
+    "audioFile": "Unit 1 Reading 1B.mp3",
+    "videoFile": "Unit 1 A Chameleon's Colors.mp4",
+    "videoTitle": "Unit 1 Video · A Chameleon's Colors",
+    "videoExcerpt": {
+      "quoteEn": "There are 202 species of chameleon in the world, that scientists know about. 42 percent of these different types of chameleons live in Madagascar. These creatures are famous for their ability to change color.",
+      "focusWords": ["creatures", "ability"],
+      "checkQuestionVi": "Đối chiếu lời dẫn Video National Geographic: giống bạch tuộc ở bài 1B, tắc kè hoa là những 'creatures' nổi tiếng nhờ 'ability' nào?",
+      "options": [
+        {
+          "id": "v1-b",
+          "label": "Khả năng bơi vượt biển sang đảo Madagascar",
+          "isCorrect": false,
+          "feedbackVi": "Madagascar là nơi 42% loài tắc kè hoa sinh sống trên cạn, không phải hành trình bơi vượt biển."
+        },
+        {
+          "id": "v1-a",
+          "label": "Khả năng biến đổi màu sắc trên cơ thể",
+          "isCorrect": true,
+          "feedbackVi": "Chính xác! Cả bạch tuộc (1B) lẫn tắc kè hoa (Video) đều sở hữu năng lực ('ability') đổi màu ấn tượng."
+        }
+      ]
+    }
+  },
+  "passage": {
+    "title": "Master of Disguise",
+    "subtitle": "Reading 1B · Pages 13–18 (+ Video Pages 19–20)",
+    "paragraphs": [
+      {
+        "id": "A",
+        "pageNumber": 14,
+        "text": "Octopuses are famous for their round bodies, big eyes, and eight arms. There are many different types of octopuses, but all are alike in one way: They are masters of disguise. Octopuses can change their appearance in less than a second to look like rocks, plants, or even other animals. How do they do this?"
+      },
+      {
+        "id": "B",
+        "pageNumber": 14,
+        "text": "An octopus can disguise itself in three ways. One is by using color. An octopus's skin has special cells called chromatophores. These cells are filled with yellow, brown, and red pigment. When an octopus moves its muscles a certain way, the cells become large and produce colorful spots and other patterns on its skin. Chromatophores can also reflect light. In blue light, for example, an octopus's skin will look blue. In white light, its skin will look white. With these cells, an octopus can produce many different skin colors and patterns."
+      },
+      {
+        "id": "C",
+        "pageNumber": 14,
+        "text": "An octopus can also change its skin texture. When the octopus moves its muscles, its skin can go from smooth to spiky. It might then look like a plant, or coral. Another way an octopus disguises itself is by changing its shape. Some, for example, roll their bodies into balls so they look like rocks. One type of octopus can change its form to look like other sea creatures—especially dangerous ones, such as sea snakes."
+      },
+      {
+        "id": "D",
+        "pageNumber": 14,
+        "text": "Why are octopuses so good at disguising themselves? They have to be. The ocean is not a safe place for them. Because they have no bones in their bodies, octopuses are like large pieces of meat. Many predators want to eat them—and they can eat them whole. To survive, octopuses have developed the amazing ability to change their appearance very quickly in order to hide from predators."
+      }
+    ],
+    "footnotes": [
+      {
+        "term": "master",
+        "glossEn": "A master is very good at doing something."
+      },
+      {
+        "term": "cell",
+        "glossEn": "A cell is the smallest living part of an animal or plant."
+      },
+      {
+        "term": "pigment",
+        "glossEn": "Pigment is a substance that gives something color."
+      },
+      {
+        "term": "texture",
+        "glossEn": "Texture is how something looks and feels (e.g., soft, smooth, spiky)."
+      }
+    ]
+  },
+  "passageMentalHooks": {
+    "openingImagePrompt": {
+      "pageNumber": 13,
+      "imageCaptionEn": "Octopuses disguise themselves so predators (e.g., dolphins or sharks) don't see them. Here, the octopus looks like the coral nearby.",
+      "observationCueVi": "Quan sát bức ảnh trang 13: chú bạch tuộc hòa lẫn gần như tiệp hẳn vào nhánh san hô sát cạnh để tránh cá mập hay cá heo phát hiện...",
+      "predictionQuestionVi": "Trước khi đọc, em thử đoán xem bài viết sẽ tập trung giải thích LÝ DO bạch tuộc có nhiều kẻ thù, hay CÁCH THỨC bạch tuộc hóa trang?",
+      "quickHypotheses": [
+        "Giải thích chi tiết các cách thức bạch tuộc biến đổi cơ thể để hóa trang",
+        "Kể danh sách các loài cá săn mồi nguy hiểm nhất đại dương",
+        "So sánh tốc độ bơi của bạch tuộc với cá heo ở bài 1A"
+      ],
+      "followUpValidationVi": "Cùng đọc câu cuối đoạn [A] ('How do they do this?') và các đoạn [B]–[D] để kiểm chứng giả thuyết của em nhé!"
+    },
+    "paragraphCheckpoints": [
+      {
+        "afterParagraph": "C",
+        "maxDurationSec": 8,
+        "imaginationPromptVi": "Dừng 5 giây tổng hợp hình ảnh qua đoạn [B] và [C]: Bạch tuộc đã dùng đủ 3 cách biến đổi nào trên cơ thể để ngụy trang?",
+        "expectedCoreIdea": "(1) Đổi màu & hoa văn bằng tế bào sắc tố, (2) Đổi bề mặt da nhẵn sang gai nhọn, (3) Đổi hình dáng thành đá hoặc rắn biển.",
+        "quickMentalSnapshots": [
+          {
+            "label": "Đổi màu mắt + Phun nọc độc + Chui sâu xuống cát",
+            "isCore": false,
+            "feedbackVi": "Đừng nhầm với rắn biển nhé: bạch tuộc chỉ bắt chước hình dáng rắn biển bằng cơ thể của nó."
+          },
+          {
+            "label": "Đổi màu sắc/hoa văn + Đổi bề mặt da nhẵn/gai + Đổi hình dáng",
+            "isCore": true,
+            "feedbackVi": "Nắm cấu trúc 3 nhánh rất chắc! Đây chính là chìa khóa cho toàn bộ phần Đọc hiểu trang 16."
+          }
+        ]
+      }
+    ]
+  },
+  "lexicalBlueprint": [
+    {
+      "lemma": "alike",
+      "surfaceForm": "alike",
+      "inflections": ["alike"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": false,
+      "clueQuoteExact": "many different types of octopuses, but all are alike in one way",
+      "discoveryQuestionVi": "Vế đầu nêu 'many different types', rồi chuyển ý bằng 'but all are alike in one way'. Từ 'alike' diễn tả mối quan hệ gì?",
+      "acceptedFreeGuessKeywords": ["giống nhau", "tương đồng", "tương tự", "như nhau", "giống với nhau", "similar"],
+      "quickGuessOptions": [
+        { "label": "Khác biệt hoàn toàn", "isCorrect": false, "bridgeFeedbackVi": "Từ nối 'but' đã đảo ngược ý 'different types' sang điểm chung của mọi loài bạch tuộc." },
+        { "label": "Tương tự / có chung đặc điểm", "isCorrect": true },
+        { "label": "Sống quây quần theo đàn", "isCorrect": false, "bridgeFeedbackVi": "Sau dấu hai chấm giải thích điểm chung là khả năng ngụy trang, không nói chuyện sống bầy đàn." }
+      ],
+      "seriousnessFallbackHintVi": "Đứng sau chữ 'but' đối lập trực tiếp với 'different' (khác nhau) thì các loài bạch tuộc phải thế nào?",
+      "simpleEnglish": "similar to each other in some way",
+      "imageryCueVi": "🪞 Nhớ lại cá heo và con người cũng 'are alike' ở bài 1A!",
+      "senseVi": "giống nhau, tương đồng",
+      "reclickPolarityQuestionVi": "Từ 'alike' ngược nghĩa với 'different' mang ý nào?",
+      "reclickPolarityOptions": [
+        { "label": "Tương đồng nhau", "isCorrect": true },
+        { "label": "Trái ngược nhau", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "a + like = giống nhau (gặp lại từ bài cá heo 1A)!",
+      "priorEncounters": [
+        {
+          "unitCode": "1A",
+          "episodicStoryCueVi": "Từ quen từ bài 1A 🐬: các nhà khoa học nhận xét cá heo và con người 'are alike in some ways' (đều có tên riêng, biết chơi và lập kế hoạch). Em nhớ 'alike' nghĩa là gì không?",
+          "gentleRescueHintVi": "Đối lập với 'different types' ở đầu câu: tuy khác loài nhưng đều có điểm TƯƠNG ĐỒNG / GIỐNG NHAU!"
+        }
+      ]
+    },
+    {
+      "lemma": "disguise",
+      "surfaceForm": "disguise",
+      "inflections": ["disguise", "disguises", "disguising"],
+      "paragraph": "A",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ chủ đề nằm ở tiêu đề bài đọc và phần Before You Read trang 13; mở nhanh giữ nhịp.",
+      "simpleEnglish": "to change how you look so others cannot recognize you",
+      "imageryCueVi": "🎭 Bạch tuộc hóa trang thành hòn đá hay nhánh san hô ngay trước mắt kẻ săn mồi.",
+      "senseVi": "ngụy trang, hóa trang (vừa là động từ vừa là danh từ)"
+    },
+    {
+      "lemma": "appearance",
+      "surfaceForm": "appearance",
+      "inflections": ["appearance", "appearances"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "change their appearance in less than a second to look like rocks, plants, or even other animals",
+      "discoveryQuestionVi": "Đọc cụm tô sáng ('to look like rocks, plants...'): thứ mà bạch tuộc thay đổi trong chớp mắt ('appearance') là gì?",
+      "acceptedFreeGuessKeywords": ["ngoại hình", "vẻ bề ngoài", "diện mạo", "bề ngoài", "hình thức bên ngoài"],
+      "quickGuessOptions": [
+        { "label": "Vẻ nhìn thấy bên ngoài", "isCorrect": true },
+        { "label": "Nơi trú ẩn dưới đáy biển", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'to look like rocks, plants' mô tả cái nhìn thấy bằng mắt chứ không phải chỗ ở." },
+        { "label": "Tốc độ bơi trốn kẻ thù", "isCorrect": false, "bridgeFeedbackVi": "'in less than a second' là thời gian biến đổi vẻ ngoài, không phải tốc độ bơi." }
+      ],
+      "seriousnessFallbackHintVi": "Cụm 'look like rocks, plants' nói về tính cách bên trong hay cái nhìn thấy bằng mắt bên ngoài?",
+      "simpleEnglish": "the way someone or something looks to others",
+      "imageryCueVi": "🎭 Màn biến đổi diện mạo chớp nhoáng của bạch tuộc để tiệp vào đá và san hô.",
+      "senseVi": "vẻ bề ngoài, diện mạo, ngoại hình",
+      "wordFamilyNote": "appear (v: xuất hiện / trông có vẻ) → appearance (n: diện mạo)",
+      "reclickPolarityQuestionVi": "Danh từ 'appearance' chỉ yếu tố nào của bạch tuộc?",
+      "reclickPolarityOptions": [
+        { "label": "Diện mạo bên ngoài", "isCorrect": true },
+        { "label": "Trí nhớ bên trong", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "appear (hiện ra trước mắt) + -ance → Appearance = diện mạo hiện ra trước mắt!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Phân biệt rõ động từ 'appear' với danh từ 'appearance' xuất hiện ở cả đoạn [A], [D] và bài đọc mực nang trang 18.",
+        "parallelExampleSeed": "Thỏ tuyết đổi màu lông từ nâu sang trắng vào mùa đông ('change their appearance in winter').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:octopuses?|animals?|stars?|people|they|it|chameleons?)\\s+appearance\\b",
+            "diagnosticVi": "'appearance' là DANH TỪ (vẻ bề ngoài), không làm động từ chính được! Hãy dùng 'change their appearance' hoặc động từ 'appear'.",
+            "correctionExampleEn": "Octopuses can change their appearance in one second."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "special",
+      "surfaceForm": "special",
+      "inflections": ["special"],
+      "paragraph": "B",
+      "cefr": "A2",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ mục tiêu của Unit 1A lặp lại; kích hoạt gợi nhớ tình huống Cấp 3A.",
+      "simpleEnglish": "different from normal things; having an unusual job or quality",
+      "imageryCueVi": "🔬 Những tế bào da chuyên biệt mang túi sắc tố mà da người không có.",
+      "senseVi": "đặc biệt, chuyên biệt",
+      "priorEncounters": [
+        {
+          "unitCode": "1A",
+          "episodicStoryCueVi": "Gặp lại từ quen của bài 1A 🐬: mỗi chú cá heo có 'a special whistle' làm tên riêng. Nay da bạch tuộc có 'special cells' — 'special' mang nghĩa gì?",
+          "gentleRescueHintVi": "Không phải tế bào bình thường mà là những tế bào ĐẶC BIỆT chứa túi màu đổi sắc!"
+        }
+      ]
+    },
+    {
+      "lemma": "chromatophores",
+      "surfaceForm": "chromatophores",
+      "inflections": ["chromatophores"],
+      "paragraph": "B",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Thuật ngữ sinh học chuyên ngành, mở nhanh 3s bảo vệ mạch đọc.",
+      "simpleEnglish": "tiny color-changing skin cells in animals like octopuses",
+      "imageryCueVi": "🎨 Hàng triệu túi sắc tố tí hon dưới da có thể giãn rộng hoặc thu nhỏ.",
+      "senseVi": "tế bào sắc tố"
+    },
+    {
+      "lemma": "muscle",
+      "surfaceForm": "muscles",
+      "inflections": ["muscle", "muscles"],
+      "paragraph": "B",
+      "cefr": "B2",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Từ in đỏ xuất hiện lần đầu ở đoạn [B] và minh họa trực quan ở sơ đồ trang 15; mở nhanh 3s giữ luồng cho 'produce' và 'patterns'.",
+      "simpleEnglish": "parts inside the body that tighten and relax to make it move",
+      "imageryCueVi": "💪 Các bó cơ co giãn giúp bạch tuộc điều khiển cả túi sắc tố lẫn gai da.",
+      "senseVi": "cơ bắp",
+      "wordFamilyNote": "muscle (n) → muscular (adj: cơ bắp, vạm vỡ)"
+    },
+    {
+      "lemma": "produce",
+      "surfaceForm": "produce",
+      "inflections": ["produce", "produces", "produced", "producing"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "the cells become large and produce colorful spots and other patterns on its skin",
+      "discoveryQuestionVi": "Khi tế bào chứa sắc tố giãn to ra ('become large'), chúng 'produce colorful spots' trên mặt da. Động từ 'produce' nghĩa là gì?",
+      "acceptedFreeGuessKeywords": ["tạo ra", "làm ra", "sinh ra", "làm hiện lên", "tạo nên", "make", "create"],
+      "quickGuessOptions": [
+        { "label": "Xóa sạch dấu vết màu", "isCorrect": false, "bridgeFeedbackVi": "Tế bào chứa sẵn màu vàng, nâu, đỏ giãn rộng ra thì phải làm hiện đốm màu lên da." },
+        { "label": "Che giấu vào trong bụng", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'on its skin' chỉ rõ các đốm màu hiện ngay trên bề mặt da." },
+        { "label": "Làm xuất hiện / tạo nên", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Tế bào màu đang nhỏ bỗng bung rộng ra trên da thì làm biến mất đốm màu hay làm nảy sinh đốm màu?",
+      "simpleEnglish": "to make or create something",
+      "imageryCueVi": "✨ Tế bào căng rộng như chiếc ô bung mở, lập tức làm hiện lên các đốm màu rõ nét.",
+      "senseVi": "tạo ra, sản sinh ra",
+      "wordFamilyNote": "produce (v) → product (n: sản phẩm) → production (n: sự sản xuất)",
+      "reclickPolarityQuestionVi": "Động từ 'produce' trong đoạn [B] mang nghĩa nào?",
+      "reclickPolarityOptions": [
+        { "label": "Tạo ra, sinh ra", "isCorrect": true },
+        { "label": "Làm tiêu biến đi", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ từ quen 'Product' (sản phẩm) hoặc 'Producer' (nhà sản xuất — người TẠO RA tác phẩm)!"
+    },
+    {
+      "lemma": "pattern",
+      "surfaceForm": "patterns",
+      "inflections": ["pattern", "patterns"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "colorful spots and other patterns on its skin",
+      "discoveryQuestionVi": "Đọc cụm song hành 'colorful spots and other patterns on its skin': bên cạnh các đốm tròn ('spots'), 'patterns' chỉ thứ gì trên da?",
+      "acceptedFreeGuessKeywords": ["hoa văn", "họa tiết", "kiểu vân", "mảng vằn", "sọc vằn"],
+      "quickGuessOptions": [
+        { "label": "Các kiểu vằn, sọc trên da", "isCorrect": true },
+        { "label": "Chiếc xúc tu dài có giác hút", "isCorrect": false, "bridgeFeedbackVi": "Cấu trúc 'spots and other patterns' xếp 'patterns' cùng nhóm với đốm màu trên da, không phải bộ phận cơ thể." },
+        { "label": "Lớp vảy cứng lấp lánh", "isCorrect": false, "bridgeFeedbackVi": "Bạch tuộc thân mềm không có vảy cứng; tế bào màu chỉ phối thành đốm và dải sọc." }
+      ],
+      "seriousnessFallbackHintVi": "Chấm tròn ('spots'), kẻ sọc ('stripes' ở trang 15) trên mặt da động vật thuộc nhóm âm thanh hay đường nét trang trí?",
+      "simpleEnglish": "repeated designs of lines, shapes, or colors",
+      "imageryCueVi": "🦓 Những dải sọc và đốm màu phối hợp nhịp nhàng trên lưng bạch tuộc.",
+      "senseVi": "hoa văn, họa tiết",
+      "reclickPolarityQuestionVi": "Từ 'patterns' đi cạnh 'colorful spots' chỉ yếu tố nào?",
+      "reclickPolarityOptions": [
+        { "label": "Hoa văn, họa tiết", "isCorrect": true },
+        { "label": "Xương sống cứng", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ 'Lock screen pattern' (hình vẽ nối điểm mở khóa màn hình)!"
+    },
+    {
+      "lemma": "coral",
+      "surfaceForm": "coral",
+      "inflections": ["coral", "corals"],
+      "paragraph": "C",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Danh từ sinh vật biển cụ thể đã xuất hiện ở chú thích ảnh trang 13; mở nhanh 3s.",
+      "simpleEnglish": "a hard, colorful thing under the sea made by tiny sea animals",
+      "imageryCueVi": "🪸 Nhánh san hô sần sùi nhiều gai dưới đáy biển mà bạch tuộc bắt chước.",
+      "senseVi": "san hô"
+    },
+    {
+      "lemma": "shape",
+      "surfaceForm": "shape",
+      "inflections": ["shape", "shapes"],
+      "paragraph": "C",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "roll their bodies into balls so they look like rocks",
+      "discoveryQuestionVi": "Câu sau lấy ví dụ: cuộn tròn cơ thể thành khối cầu ('into balls') để giống tảng đá. Vậy đổi 'shape' là đổi đặc điểm nào?",
+      "acceptedFreeGuessKeywords": ["hình dạng", "hình dáng", "hình khối", "khuôn dạng", "form"],
+      "quickGuessOptions": [
+        { "label": "Màu nước biển xung quanh", "isCorrect": false, "bridgeFeedbackVi": "Cuộn tròn cơ thể thành khối ('into balls') là biến đổi đường nét cơ thể chứ không phải màu nước." },
+        { "label": "Khối hình / đường nét cơ thể", "isCorrect": true },
+        { "label": "Mùi cơ thể để đánh lạc hướng", "isCorrect": false, "bridgeFeedbackVi": "Câu kế tiếp còn dùng từ tương đương 'change its form' (đổi hình thái) để giả làm rắn biển." }
+      ],
+      "seriousnessFallbackHintVi": "Tròn như quả bóng hay thuôn dài như rắn biển là sự khác nhau về nhiệt độ hay về khuôn hình bên ngoài?",
+      "simpleEnglish": "the outer form of something, such as a circle, ball, or square",
+      "imageryCueVi": "🪨 Từ tám chiếc vòi xòe rộng, bạch tuộc thu gọn thành khối tròn hệt hòn đá.",
+      "senseVi": "hình dạng, hình dáng",
+      "reclickPolarityQuestionVi": "Khi bạch tuộc cuộn tròn thành quả bóng, nó vừa đổi 'shape' tức là đổi gì?",
+      "reclickPolarityOptions": [
+        { "label": "Hình dáng cơ thể", "isCorrect": true },
+        { "label": "Nhiệt độ dòng nước", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ cụm quen 'in round shape' (có hình tròn) hoặc tên bài hát 'Shape of You'!"
+    },
+    {
+      "lemma": "creature",
+      "surfaceForm": "creatures",
+      "inflections": ["creature", "creatures"],
+      "paragraph": "C",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "other sea creatures—especially dangerous ones, such as sea snakes",
+      "discoveryQuestionVi": "Nhìn ví dụ sau dấu gạch ngang ('such as sea snakes'): cụm 'sea creatures' dùng để gọi chung đối tượng nào dưới biển?",
+      "acceptedFreeGuessKeywords": ["sinh vật", "loài vật", "động vật", "con vật", "living animals"],
+      "quickGuessOptions": [
+        { "label": "Những ngọn núi lửa ngầm", "isCorrect": false, "bridgeFeedbackVi": "Ví dụ 'sea snakes' (rắn biển) là thực thể sống chứ không phải địa hình vô tri." },
+        { "label": "Các loại rong tảo biển", "isCorrect": false, "bridgeFeedbackVi": "Thực vật ('plant') đã nêu ở đầu đoạn [C]; ở đây rắn biển đại diện cho giới động vật." },
+        { "label": "Các loài động vật sống", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Rắn biển ('sea snakes') là hòn đá vô tri hay một thực thể sống biết bơi săn mồi?",
+      "simpleEnglish": "any living animal",
+      "imageryCueVi": "🐍 Bạch tuộc giấu bớt 6 vòi, uốn lượn 2 vòi vằn đen trắng hệt một con rắn biển.",
+      "senseVi": "sinh vật, loài vật",
+      "wordFamilyNote": "create (v: tạo ra) → creature (n: sinh vật sống)",
+      "reclickPolarityQuestionVi": "Từ 'creatures' dùng để chỉ nhóm nào?",
+      "reclickPolarityOptions": [
+        { "label": "Sinh vật sống", "isCorrect": true },
+        { "label": "Đá ngầm vô tri", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Gốc 'create' → Creature = muôn loài sinh vật sống!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Từ xuất hiện xuyên suốt bài đọc [C] và lời dẫn Video tắc kè hoa Madagascar.",
+        "parallelExampleSeed": "Giới thiệu một loài sinh vật biển kỳ thú như rùa biển hoặc sứa phát sáng ('a sea creature').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bis\\s+(?:amazing|dangerous|strange|smart|large|small)\\s+creature\\b",
+            "diagnosticVi": "'creature' là danh từ đếm được số ít nên cần mạo từ 'a/an' đứng trước cụm tính từ (VD: 'is an amazing creature')!",
+            "correctionExampleEn": "The chameleon is an amazing forest creature."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "survive",
+      "surfaceForm": "survive",
+      "inflections": ["survive", "survives", "survived", "surviving", "survival", "survivor"],
+      "paragraph": "D",
+      "cefr": "B2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "Many predators want to eat them—and they can eat them whole. To survive, octopuses have developed",
+      "discoveryQuestionVi": "Đọc câu trước ('Many predators want to eat them...'): đứng trước mối đe dọa bị nuốt chửng, 'To survive' nêu mục tiêu gì của bạch tuộc?",
+      "acceptedFreeGuessKeywords": ["sống sót", "sinh tồn", "tồn tại", "giữ mạng sống", "thoát chết", "stay alive"],
+      "quickGuessOptions": [
+        { "label": "Bảo toàn mạng, không bị ăn thịt", "isCorrect": true },
+        { "label": "Đi săn ngược lại cá mập", "isCorrect": false, "bridgeFeedbackVi": "Cuối câu nói rõ mục đích là tránh kẻ săn mồi ('from predators'), không phải tấn công lại." },
+        { "label": "Di cư lên sống trên cạn", "isCorrect": false, "bridgeFeedbackVi": "Bạch tuộc vẫn sống dưới biển nhưng phát triển tài biến hình nhanh để tự vệ." }
+      ],
+      "seriousnessFallbackHintVi": "Khi xung quanh đầy kẻ thù muốn ăn thịt mình, điều cấp bách nhất của con mồi là đi dạo chơi hay giữ được sự sống?",
+      "simpleEnglish": "to stay alive in a dangerous situation",
+      "imageryCueVi": "🛡️ Giữa đại dương đầy nguy hiểm, tài hóa trang giúp bạch tuộc giữ an toàn tính mạng.",
+      "senseVi": "sống sót, sinh tồn",
+      "wordFamilyNote": "survive (v) → survival (n: sự sinh tồn) → survivor (n: cá thể sống sót)",
+      "reclickPolarityQuestionVi": "Trong câu 'To survive, octopuses...', động từ 'survive' chỉ điều gì?",
+      "reclickPolarityOptions": [
+        { "label": "Giữ được mạng sống", "isCorrect": true },
+        { "label": "Bị kẻ thù bắt mất", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ dòng trò chơi 'Survival' — vượt qua hiểm nguy để SỐNG SÓT!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Chuẩn bị trực tiếp cho bài tập C trang 18 phân biệt 3 từ cùng gốc: survive (v), survival (n trừu tượng), survivor (n chỉ người/cá thể).",
+        "parallelExampleSeed": "Tình huống sinh vật vùng sa mạc hoặc Bắc Cực giữ mạng sống trong thời tiết khắc nghiệt (dùng 'survive in harsh/cold conditions').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bsurvive\\s+from\\b",
+            "diagnosticVi": "Lưu ý giới từ: 'survive' là ngoại động từ hoặc đi với 'in/without' (VD: 'survive a storm' / 'survive in the desert'), không dùng 'survive from'!",
+            "correctionExampleEn": "Octopuses change color to survive in the dangerous ocean."
+          },
+          {
+            "pattern": "\\bfor\\s+(?:human|animal|their|our)\\s+survivor\\b",
+            "diagnosticVi": "'survivor' là một cá nhân sống sót; khi nói về sự sinh tồn chung phải dùng danh từ trừu tượng 'survival'!",
+            "correctionExampleEn": "Clean water is important for human survival."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "develop",
+      "surfaceForm": "developed",
+      "inflections": ["develop", "develops", "developed", "developing", "development"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Đi liền sau 'survive' trong cùng câu kết bài; mở nhanh 3s giữ nhịp đọc.",
+      "simpleEnglish": "to grow or build a skill or quality over time",
+      "imageryCueVi": "🌱 Qua thời gian dài tiến hóa, loài bạch tuộc hình thành năng lực biến hình.",
+      "senseVi": "phát triển, hình thành dần",
+      "wordFamilyNote": "develop (v) → development (n: sự phát triển)"
+    },
+    {
+      "lemma": "ability",
+      "surfaceForm": "ability",
+      "inflections": ["ability", "abilities"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Cùng câu cuối đoạn [D] với 'survive'; mở nhanh kèm liên kết tính từ 'able'.",
+      "simpleEnglish": "the skill or power to do something",
+      "imageryCueVi": "⚡ Năng lực đổi màu và hình dáng trong tích tắc của bạch tuộc.",
+      "senseVi": "khả năng, năng lực",
+      "wordFamilyNote": "able (adj: có thể) → ability (n: khả năng)",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Nối 'be able to V' ở bài 1A sang danh từ 'ability to V' ở bài 1B và Video.",
+        "parallelExampleSeed": "Tắc kè hoa nổi tiếng nhờ khả năng đảo mắt nhìn hai hướng ('the ability to look in two directions').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bability\\s+(?:change|swim|fly|hide|survive|speak|learn|run)\\b",
+            "diagnosticVi": "Thiếu 'to' sau danh từ 'ability'! Cấu trúc chuẩn là 'the ability TO + động từ nguyên mẫu'!",
+            "correctionExampleEn": "Chameleons have the ability to change skin color."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "hide",
+      "surfaceForm": "hide",
+      "inflections": ["hide", "hides", "hiding", "hid", "hidden"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "change their appearance very quickly in order to hide from predators",
+      "discoveryQuestionVi": "Đọc cụm kết câu ('in order to hide from predators'): bạch tuộc đổi ngoại hình nhanh để làm gì trước kẻ săn mồi?",
+      "acceptedFreeGuessKeywords": ["ẩn nấp", "trốn", "lẩn trốn", "ẩn mình", "nấp", "khuất mắt"],
+      "quickGuessOptions": [
+        { "label": "Khiêu khích kẻ săn mồi", "isCorrect": false, "bridgeFeedbackVi": "Cơ thể bạch tuộc không có xương bảo vệ nên gặp kẻ ăn thịt phải tránh đi chứ không khiêu khích." },
+        { "label": "Khuất khỏi tầm mắt kẻ thù", "isCorrect": true },
+        { "label": "Bơi rượt đuổi theo cá lớn", "isCorrect": false, "bridgeFeedbackVi": "Giới từ 'from predators' cho thấy hướng phòng vệ để không bị nhìn thấy." }
+      ],
+      "seriousnessFallbackHintVi": "Nhớ chú thích ảnh đầu bài 'so predators don't see them': bạch tuộc muốn lộ diện hay làm kẻ thù không nhìn thấy mình?",
+      "simpleEnglish": "to stay where others cannot see you",
+      "imageryCueVi": "🙈 Hòa vào rạn san hô để cá lớn bơi ngang qua mà không phát hiện ra.",
+      "senseVi": "ẩn nấp, trốn",
+      "reclickPolarityQuestionVi": "Động từ 'hide' trong 'hide from predators' chỉ hành động nào?",
+      "reclickPolarityOptions": [
+        { "label": "Lộ diện ra ngoài", "isCorrect": false },
+        { "label": "Ẩn mình tránh kẻ thù", "isCorrect": true }
+      ],
+      "mnemonicReclickVi": "Nhớ trò chơi quen thuộc 'Hide and Seek' — Hide = Ẩn nấp / Trốn!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Lưu ý ba dạng bất quy tắc 'hide – hid – hidden' và sự khác biệt giữa 'hide sth' (giấu vật gì) với 'hide from sb' (trốn khỏi ai).",
+        "parallelExampleSeed": "Các loài cá nhỏ nấp trong rạn san hô để trốn cá mập ('hide from sharks in coral reefs').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bhide(?:s|ing)?\\s+(?:predators?|sharks?|enemies)\\b",
+            "diagnosticVi": "Thiếu giới từ 'from'! 'hide predators' thành ra đem giấu kẻ săn mồi đi; muốn nói trốn KHỎI kẻ thù phải viết 'hide FROM predators'!",
+            "correctionExampleEn": "Small fish hide from sharks inside coral reefs."
+          }
+        ]
+      }
+    }
+  ],
+  "questionDiagnostics": [
+    {
+      "questionId": "1B-RC-Q1",
+      "pageNumber": 16,
+      "promptEn": "What would be the best alternative title for this passage?",
+      "options": {
+        "A": "The Mind of an Octopus",
+        "B": "How an Octopus Hides",
+        "C": "Octopus Numbers on the Rise"
+      },
+      "skillType": "GIST",
+      "evidenceParagraph": "A",
+      "evidenceQuoteExact": "Octopuses can change their appearance in less than a second to look like rocks, plants, or even other animals. How do they do this?",
+      "paraphraseMapping": {
+        "inQuestion": "How an Octopus Hides",
+        "inPassage": "masters of disguise ... How do they do this?"
+      },
+      "socraticStep1Vi": "Để chọn tiêu đề thay thế cho toàn bài (Gist), em nhìn câu hỏi mở ở cuối đoạn [A] xem cả ba đoạn [B], [C], [D] đang giải đáp điều gì nhé.",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Áp dụng kỹ năng Identifying Main Ideas trang 17: gom ý chính của cả 4 đoạn thay vì lấy một chi tiết nhỏ ở sơ đồ phụ.",
+        "step2DeterministicRescueVi": "Câu kết đoạn [A] hỏi 'How do they do this?' (Chúng ngụy trang bằng cách nào?), rồi [B] nêu đổi màu, [C] nêu đổi da & hình dáng, [D] nêu mục đích trốn kẻ săn mồi ('hide from predators'). Tiêu đề phải ôm trọn chữ 'How' và 'Hides'!",
+        "aiRemediationSpec": {
+          "targetTrapType": "TOO_BROAD_OR_NARROW",
+          "parallelTopicSeed": "Đoạn 3 câu giải thích 2 cách bọ que (stick insects) ngụy trang trên cành cây và chọn tiêu đề bao quát toàn bài.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["octopus", "chromatophores", "coral"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "TOO_BROAD_OR_NARROW",
+          "coachingVi": "Bẫy quá hẹp: bộ não bạch tuộc chỉ xuất hiện nhỏ trong chú thích sơ đồ trang 15, không phải nội dung chính của bài đọc."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! 'How an Octopus Hides' bao quát trọn vẹn câu hỏi 'How do they do this?' và cả 3 cơ chế ngụy trang của bài."
+        },
+        "C": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bài đọc hoàn toàn không thống kê số lượng cá thể bạch tuộc tăng hay giảm."
+        }
+      }
+    },
+    {
+      "questionId": "1B-RC-Q2",
+      "pageNumber": 16,
+      "promptEn": "Which of these sentences is NOT true?",
+      "options": {
+        "A": "Chromatophores are light-reflecting cells.",
+        "B": "Chromatophores can change in size.",
+        "C": "Chromatophores produce an animal's skin texture."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "C",
+      "evidenceQuoteExact": "When the octopus moves its muscles, its skin can go from smooth to spiky.",
+      "paraphraseMapping": {
+        "inQuestion": "change in size (true in B) vs skin texture (muscles in C)",
+        "inPassage": "the cells become large [B] / moves its muscles, its skin can go from smooth to spiky [C]"
+      },
+      "socraticStep1Vi": "Đề tìm câu KHÔNG ĐÚNG ('NOT true')! Em rà lại đoạn [B] xem 'chromatophores' làm được những gì, rồi đọc câu đầu đoạn [C] xem bộ phận nào tạo ra sự thay đổi tiếp theo nhé.",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Tách ý chính từng đoạn (Trang 17): đoạn [B] thuộc về màu sắc (chromatophores), đoạn [C] thuộc về bề mặt da (muscles).",
+        "step2DeterministicRescueVi": "Đoạn [B] xác nhận chromatophores vừa phản xạ ánh sáng ('reflect light') vừa phình to ('become large'). Riêng việc đổi bề mặt da ('skin texture') ở đoạn [C] là do cơ bắp ('moves its muscles'), không phải do tế bào sắc tố!",
+        "aiRemediationSpec": {
+          "targetTrapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "parallelTopicSeed": "Đoạn 3 câu về cú mèo (lông mềm giúp bay êm, mắt to giúp nhìn đêm) và hỏi câu nào NOT true về đôi cánh.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["octopus", "chromatophores", "spiky"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý A ĐÚNG trong đoạn [B] ('Chromatophores can also reflect light'), trong khi đề yêu cầu tìm câu 'NOT true'!"
+        },
+        "B": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý B cũng ĐÚNG trong đoạn [B] ('the cells become large' = đổi kích thước). Cẩn thận bẫy câu hỏi phủ định 'NOT true' nhé!"
+        },
+        "C": {
+          "trapType": "CORRECT",
+          "explanationVi": "Bắt rất chuẩn! Chromatophores chỉ tạo màu và hoa văn ở đoạn [B], còn đổi bề mặt da ('skin texture') ở đoạn [C] là do co cơ ('muscles')."
+        }
+      }
+    },
+    {
+      "questionId": "1B-RC-Q3",
+      "pageNumber": 16,
+      "promptEn": "In red light, an octopus probably appears ___.",
+      "options": {
+        "A": "red",
+        "B": "blue",
+        "C": "white"
+      },
+      "skillType": "INFERENCE",
+      "evidenceParagraph": "B",
+      "evidenceQuoteExact": "In blue light, for example, an octopus's skin will look blue. In white light, its skin will look white.",
+      "paraphraseMapping": {
+        "inQuestion": "In red light, an octopus probably appears",
+        "inPassage": "Chromatophores can also reflect light. In blue light ... look blue."
+      },
+      "socraticStep1Vi": "Bài không viết sẵn chữ 'red light', nhưng em đọc kỹ 2 câu ví dụ 'In blue light...' và 'In white light...' cuối đoạn [B] để tự rút ra quy luật phản xạ ánh sáng nhé!",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kỹ năng Suy luận theo Quy luật (Rule-Based Inference): rút công thức từ 2 ví dụ mẫu trong bài rồi áp sang biến số mới.",
+        "step2DeterministicRescueVi": "Nhìn quy luật phản xạ ở đoạn [B]: Chiếu ánh sáng xanh ('blue light') → da hiện màu xanh ('look blue'); chiếu ánh sáng trắng ('white light') → da hiện màu trắng ('look white'). Vậy chiếu ánh sáng màu gì thì da phản xạ đúng màu đó!",
+        "aiRemediationSpec": {
+          "targetTrapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "parallelTopicSeed": "Đoạn 2 câu về loài ếch cây đổi màu theo lá: đậu trên lá xanh trông màu xanh, trên vỏ cây nâu trông màu nâu — hỏi đậu trên bông hoa vàng sẽ trông màu gì.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["octopus", "chromatophores", "blue", "white"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "CORRECT",
+          "explanationVi": "Suy luận hoàn hảo! Vì tế bào chromatophores phản xạ đúng màu ánh sáng chiếu vào nên dưới ánh sáng đỏ, da sẽ hiện màu đỏ."
+        },
+        "B": {
+          "trapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "coachingVi": "Bẫy chữ quen trong bài: 'blue' chỉ đúng dưới điều kiện 'In blue light', còn câu hỏi đã đổi điều kiện sang 'In red light'."
+        },
+        "C": {
+          "trapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "coachingVi": "Bẫy lặp từ: da chỉ hiện màu trắng khi ở trong 'white light', không phải dưới ánh sáng đỏ."
+        }
+      }
+    },
+    {
+      "questionId": "1B-RC-Q4",
+      "pageNumber": 16,
+      "promptEn": "In paragraph C, the author suggests that some corals ___.",
+      "options": {
+        "A": "can change their color",
+        "B": "can roll themselves into balls",
+        "C": "have spiky outer surfaces"
+      },
+      "skillType": "INFERENCE",
+      "evidenceParagraph": "C",
+      "evidenceQuoteExact": "When the octopus moves its muscles, its skin can go from smooth to spiky. It might then look like a plant, or coral.",
+      "paraphraseMapping": {
+        "inQuestion": "corals have spiky outer surfaces",
+        "inPassage": "skin can go from smooth to spiky. It might then look like a plant, or coral"
+      },
+      "socraticStep1Vi": "Đọc nối hai câu thứ 2 và thứ 3 của đoạn [C]: bạch tuộc biến làn da sang trạng thái nào thì trông giống 'a plant, or coral'?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Suy luận bắc cầu qua phép so sánh 'look like' ở đoạn [C] và tránh ghép nhầm chi tiết hòn đá ('rocks') ở câu sau.",
+        "step2DeterministicRescueVi": "Đọc liền mạch 2 câu đoạn [C]: 'its skin can go from smooth to spiky. It might then look like a plant, or coral.' Da nổi gai nhọn ('spiky') thì giống san hô — chứng tỏ mặt ngoài của san hô cũng có gai nhọn!",
+        "aiRemediationSpec": {
+          "targetTrapType": "WRONG_PARAGRAPH_MIX",
+          "parallelTopicSeed": "Đoạn 3 câu về cá lá khô (leaf fish): khi dẹt người và có viền răng cưa nó giống chiếc lá khô; khi nằm im tròn trịa nó giống viên sỏi — hỏi suy ra đặc điểm chiếc lá khô.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["octopus", "coral", "spiky", "balls"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Đổi màu sắc là khả năng của bạch tuộc ở đoạn [B], bài không hề nói san hô tự đổi màu được."
+        },
+        "B": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Bẫy ghép nhầm vật thể trong cùng đoạn [C]: bạch tuộc cuộn thành bóng tròn là để giống tảng đá ('look like rocks'), không phải san hô!"
+        },
+        "C": {
+          "trapType": "CORRECT",
+          "explanationVi": "Suy luận ngược rất sắc bén! Vì da chuyển sang gai nhọn ('spiky') giúp bạch tuộc trông giống san hô, suy ra bề mặt một số loài san hô có nhiều gai nhọn."
+        }
+      }
+    },
+    {
+      "questionId": "1B-RC-Q5",
+      "pageNumber": 16,
+      "promptEn": "What does 'they' refer to in paragraph D, line 4 ('Many predators want to eat them—and they can eat them whole')?",
+      "options": {
+        "A": "octopuses",
+        "B": "bones",
+        "C": "predators"
+      },
+      "skillType": "REFERENCE_PRONOUN",
+      "evidenceParagraph": "D",
+      "evidenceQuoteExact": "Many predators want to eat them—and they can eat them whole.",
+      "paraphraseMapping": {
+        "inQuestion": "they (can eat them whole)",
+        "inPassage": "Many predators (want to eat them)"
+      },
+      "socraticStep1Vi": "Thử lắp từng danh từ ở mệnh đề trước dấu gạch ngang vào làm chủ ngữ của động từ 'can eat them whole': đối tượng nào đi ăn và đối tượng nào bị ăn?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kỹ năng Quy chiếu Đại từ (Pronoun Reference): kiểm tra cả sự tương hợp số nhiều lẫn logic vai nghĩa Chủ ngữ – Tân ngữ.",
+        "step2DeterministicRescueVi": "Ở vế đầu 'Many predators want to eat them', chữ 'them' đã chỉ bạch tuộc rồi; sang vế sau 'they can eat them whole', chữ 'they' đứng làm kẻ nuốt chửng 'them' — vậy 'they' chính là nhóm kẻ săn mồi đứng đầu câu!",
+        "aiRemediationSpec": {
+          "targetTrapType": "ANTECEDENT_ROLE_CONFUSION",
+          "parallelTopicSeed": "Câu 2 mệnh đề về chim ưng và thỏ rừng ('Hawks chase rabbits across open fields, and they can spot them from high in the sky') hỏi 'they' chỉ đối tượng nào.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["octopus", "predators", "bones"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "ANTECEDENT_ROLE_CONFUSION",
+          "coachingVi": "Bẫy nhầm vai Chủ ngữ – Tân ngữ! 'Octopuses' tương ứng với tân ngữ 'them' (con mồi bị ăn), còn chủ ngữ 'they' thực hiện hành động 'eat them whole'."
+        },
+        "B": {
+          "trapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "coachingVi": "Từ 'bones' xuất hiện ở câu trước nhưng xương không thể thực hiện hành động ăn thịt ('eat')."
+        },
+        "C": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! Lắp 'predators' vào vị trí 'they': những kẻ săn mồi muốn ăn bạch tuộc và CHÚNG (predators) có thể nuốt chửng cả con."
+        }
+      }
+    }
+  ],
+  "vocabPracticeGuides": [
+    {
+      "itemId": "1B-VP-A1",
+      "pageNumber": 18,
+      "taskTypeLabel": "Paragraph Completion (Điền từ từ hộp vào đoạn văn mực rạn san hô)",
+      "sentenceWithBlankEn": "Reef squid—like their relatives, octopuses—have an amazing ___: They can quickly change their physical appearance.",
+      "wordBank": ["ability", "appearance", "hide", "patterns", "produce"],
+      "targetLemma": "ability",
+      "grammarSlotHintVi": "Đứng sau mạo từ 'an' + tính từ 'amazing' và trước dấu hai chấm — ô trống bắt buộc cần một DANH TỪ đếm được số ít!",
+      "meaningBridgeVi": "Vế sau dấu hai chấm giải thích việc mực rạn san hô biến đổi ngoại hình cực nhanh (mà chữ 'appearance' đã nằm sẵn ở vế sau rồi) — vậy ô trống gọi tên năng lực gì?",
+      "explanationAfterCheckVi": "'an amazing ability' = một khả năng đáng kinh ngạc (danh từ số ít đi sau 'an amazing').",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Vocabulary Practice A (Trang 18) — Hoàn thành đoạn văn về mực rạn san hô (Reef squid).",
+        "l1OrTrapHintVi": "Loại trừ 'patterns' (số nhiều không đi với 'an'), loại 'hide/produce' (động từ), và loại 'appearance' vì đã xuất hiện ngay vế sau dấu hai chấm.",
+        "parallelExampleSeed": "Owls have an amazing ability: They can turn their heads almost all the way around."
+      }
+    },
+    {
+      "itemId": "1B-VP-C1",
+      "pageNumber": 18,
+      "taskTypeLabel": "Word Forms (Gia đình từ survive / survivor / survival)",
+      "sentenceWithBlankEn": "The ___ of whales is connected to the health of the ocean.",
+      "wordBank": ["survive", "survivor", "survival"],
+      "targetLemma": "survival",
+      "grammarSlotHintVi": "Đứng giữa 'The ___ of whales is...' làm chủ ngữ cho động từ 'is' — cần một DANH TỪ (loại động từ nguyên mẫu)!",
+      "meaningBridgeVi": "Câu nói về vận mệnh chung của cả loài cá voi gắn với sức khỏe đại dương, không nói về một cá nhân đơn lẻ thoát nạn tai nạn máy bay — hãy chọn danh từ chỉ trạng thái trừu tượng!",
+      "explanationAfterCheckVi": "'The survival of whales' = sự sinh tồn của loài cá voi ('survivor' là danh từ đếm được chỉ cá nhân sống sót, dùng cho câu tai nạn máy bay số 3).",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Word Forms C (Trang 18) — Phân biệt hai danh từ cùng gốc 'survival' (sự sinh tồn) và 'survivor' (người sống sót).",
+        "l1OrTrapHintVi": "Học sinh hay điền nhầm 'survivor' vào mọi vị trí danh từ: nhắc em 'The ___ of whales' chỉ sự tồn vong chung của loài nên dùng danh từ không đếm được 'survival'.",
+        "parallelExampleSeed": "The survival of polar bears depends on sea ice."
+      }
+    }
+  ],
+  "crossUnitLinks": [
+    {
+      "triggerTarget": "1B-RC-Q3",
+      "linkedPriorUnit": "1A",
+      "skillTag": "INFERENCE",
+      "proactiveTipVi": "Nhắc nhẹ chiến thuật Suy luận từ bài 1A: Đừng khoanh đáp án chỉ vì thấy chữ quen ('blue', 'white') có sẵn trong đoạn — hãy áp quy luật phản xạ sang điều kiện mới ('red light')!"
+    },
+    {
+      "triggerTarget": "1B-RC-Q5",
+      "linkedPriorUnit": null,
+      "skillTag": "REFERENCE_PRONOUN",
+      "proactiveTipVi": "Mẹo giải câu Đại từ ('they', 'them'): Tách rõ vai Chủ ngữ (kẻ thực hiện hành động) và Tân ngữ (đối tượng chịu tác động) ở hai vế câu!"
+    }
+  ],
+  "endOfLessonGoldenCandidates": [
+    {
+      "lemmaOrSkill": "survive",
+      "kind": "vocab",
+      "futureUnitsCount": 6,
+      "transferMiniPromptVi": "Từ 'survive' sẽ gặp lại tới 6 bài đọc nữa! Theo em, con người hoặc động vật cần điều gì để 'survive' nơi khắc nghiệt? Hãy viết 1 câu tiếng Anh ngắn nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: [People/Animals] need ___ to survive in ___.",
+      "sampleModelAnswerEn": "Camels can survive in hot deserts without water for days.",
+      "acceptedWordForms": ["survive", "survives", "survived", "surviving", "survival", "survivor"],
+      "acceptedCollocationPatterns": [
+        "\\bto\\s+survive\\b",
+        "\\b(?:can|cannot|can't|could|must|help|helps)\\s+survive\\b",
+        "\\b(?:can|cannot|can't|could|must|help|helps)\\s+\\w+\\s+survive\\b",
+        "\\bsurvive(?:s|d)?\\s+(?:in|on|without|under|during|the|a)\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chọn từ đúng dạng để điền vào câu: 'Clean water is necessary for human ___.'",
+        "options": [
+          { "id": "sv1", "label": "survival", "isCorrect": true, "feedbackVi": "Chính xác: sau tính từ 'human' cần danh từ trừu tượng 'survival' (sự sinh tồn của con người)." },
+          { "id": "sv2", "label": "survive", "isCorrect": false, "feedbackVi": "'survive' là động từ nguyên mẫu; sau 'for + tính từ human' bắt buộc dùng danh từ." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "creature",
+      "kind": "vocab",
+      "futureUnitsCount": 6,
+      "transferMiniPromptVi": "Từ 'creature' lặp lại ở 6 Unit sau! Em hãy viết 1 câu tiếng Anh ngắn giới thiệu một loài 'sea creature' hoặc 'forest creature' mà em biết.",
+      "sentenceFrameHintEn": "Gợi ý khung câu: The ___ is an amazing sea creature because ___.",
+      "sampleModelAnswerEn": "The blue whale is the largest creature in the ocean.",
+      "acceptedWordForms": ["creature", "creatures"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:sea|ocean|living|strange|dangerous|amazing|small|large|largest|smart)\\s+creatures?\\b",
+        "\\bcreatures?\\s+(?:in|on|under|like|such|that|which)\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Theo định nghĩa chuẩn của bài 1B, từ 'creature' dùng cho đối tượng nào?",
+        "options": [
+          { "id": "cr1", "label": "Bất kỳ loài động vật sống nào", "isCorrect": true, "feedbackVi": "Chuẩn xác: 'creature' chỉ động vật sống như bạch tuộc, rắn biển hay tắc kè, không chỉ cây cối hay đá sỏi." },
+          { "id": "cr2", "label": "Các loại cây cỏ và rạn đá dưới đáy biển", "isCorrect": false, "feedbackVi": "Thực vật là 'plants', còn đá ngầm là vật vô tri, không gọi là 'creatures'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "appearance",
+      "kind": "vocab",
+      "futureUnitsCount": 2,
+      "transferMiniPromptVi": "Hãy đặt 1 câu tiếng Anh ngắn có từ 'appearance' để tả diện mạo một loài vật hoặc sự thay đổi theo mùa nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: Arctic foxes change their appearance in ___.",
+      "sampleModelAnswerEn": "Arctic foxes change their appearance when winter comes.",
+      "acceptedWordForms": ["appearance", "appearances"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:my|his|her|its|their|our|physical|outer)\\s+appearance\\b",
+        "\\b(?:change|changes|changed)\\s+\\w+\\s+appearance\\b",
+        "\\bappearance\\s+of\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chọn câu dùng đúng danh từ 'appearance':",
+        "options": [
+          { "id": "ap1", "label": "Snowshoe hares change their appearance from brown to white in winter.", "isCorrect": true, "feedbackVi": "Đúng ngữ pháp và ngữ cảnh: 'change their appearance'." },
+          { "id": "ap2", "label": "Stars appearance in the dark sky every night.", "isCorrect": false, "feedbackVi": "Vị trí động từ chính phải dùng 'appear', không dùng danh từ 'appearance'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "REFERENCE_PRONOUN",
+      "kind": "skill",
+      "futureUnitsCount": 8,
+      "transferMiniPromptVi": "Phản xạ 20 giây khóa kỹ năng Quy chiếu Đại từ (Pronoun Reference):",
+      "microDrill": {
+        "promptVi": "Đọc câu: 'Sharks hunt octopuses near coral reefs, but they often swim past without seeing them.' — Chữ 'they' chỉ đối tượng nào?",
+        "excerptEn": "Sharks hunt octopuses near coral reefs, but they often swim past without seeing them.",
+        "options": [
+          { "id": "pr1", "label": "sharks", "isCorrect": true, "feedbackVi": "Chính xác! 'they' là chủ ngữ bơi ngang qua ('sharks'), còn 'them' là 'octopuses' đang ẩn mình." },
+          { "id": "pr2", "label": "octopuses", "isCorrect": false, "feedbackVi": "Nhầm vai chủ ngữ – tân ngữ rồi: 'octopuses' là con mồi ứng với chữ 'them' ở cuối câu!" }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "INFERENCE",
+      "kind": "skill",
+      "futureUnitsCount": 10,
+      "transferMiniPromptVi": "Phản xạ 20 giây củng cố kỹ năng Suy luận theo Quy luật (Inference):",
+      "microDrill": {
+        "promptVi": "Đọc câu: 'Arctic foxes have brown fur in summer, but grow thick white fur when snow covers the ground.' — Nếu tuyết tan sớm vào mùa xuân, bộ lông trắng sẽ gây ra điều gì?",
+        "excerptEn": "Arctic foxes have brown fur in summer, but grow thick white fur when snow covers the ground.",
+        "options": [
+          { "id": "in1", "label": "Cáo trắng sẽ dễ bị lộ trên nền đất nâu không còn tuyết.", "isCorrect": true, "feedbackVi": "Suy luận rất chặt chẽ từ nguyên lý tiệp màu với môi trường xung quanh!" },
+          { "id": "in2", "label": "Cáo Bắc Cực sẽ lập tức mọc vảy giống loài bò sát.", "isCorrect": false, "feedbackVi": "Bẫy suy diễn vô căn cứ ngoài dữ kiện bài đọc." }
+        ]
+      }
+    }
+  ]
+}

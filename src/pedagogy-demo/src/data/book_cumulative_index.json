@@ -1,0 +1,2465 @@
+{
+  "schemaVersion": "1.1.0",
+  "bookId": "reading-explorer-1",
+  "bookTitle": "Reading Explorer 1 (Third Edition)",
+  "isbn": "9780357116258",
+  "totalPages": 176,
+  "totalReadings": 24,
+  "totalTargetWords": 240,
+  "units": [
+    {
+      "unitCode": "1A",
+      "unitNumber": 1,
+      "unitTheme": "Amazing Animals",
+      "openerPage": 7,
+      "readingTitle": "The Incredible Dolphin",
+      "readingSkill": "Skimming for Gist",
+      "bookPages": [8, 9, 10, 11, 12],
+      "passagePages": [9],
+      "audioFile": "Unit 1 Reading 1A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "advantage",
+          "cefr": "B1",
+          "futureUnits": ["3A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "alike",
+          "cefr": "B1",
+          "futureUnits": ["1B", "5B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "assist",
+          "cefr": "B2",
+          "futureUnits": ["6B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "communicate",
+          "cefr": "B1",
+          "futureUnits": ["1B", "2B", "4A"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "feelings",
+          "cefr": "B1",
+          "futureUnits": ["3A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "intelligent",
+          "cefr": "B1",
+          "futureUnits": ["4A", "7A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "method",
+          "cefr": "B1",
+          "futureUnits": ["4A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "smart",
+          "cefr": "B1",
+          "futureUnits": ["3B", "4B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "special",
+          "cefr": "A2",
+          "futureUnits": ["1B", "2B", "3A", "5A", "8B", "9B", "10A", "10B"],
+          "futureCount": 8
+        },
+        {
+          "lemma": "system",
+          "cefr": "B1",
+          "futureUnits": ["1B", "4A", "4B", "10A"],
+          "futureCount": 4
+        }
+      ],
+      "episodicRecallTriggers": []
+    },
+    {
+      "unitCode": "1B",
+      "unitNumber": 1,
+      "unitTheme": "Amazing Animals",
+      "openerPage": 7,
+      "readingTitle": "Master of Disguise",
+      "readingSkill": "Identifying Main Ideas in Paragraphs",
+      "bookPages": [13, 14, 15, 16, 17, 18],
+      "passagePages": [14, 15],
+      "audioFile": "Unit 1 Reading 1B.mp3",
+      "videoTitle": "A Chameleon's Colors",
+      "videoFile": "Unit 1 A Chameleon's Colors.mp4",
+      "videoPages": [19, 20],
+      "targetVocabulary": [
+        {
+          "lemma": "ability",
+          "cefr": "B1",
+          "futureUnits": ["3B", "4B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "appearance",
+          "cefr": "B1",
+          "futureUnits": ["4B", "7B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "creature",
+          "cefr": "B1",
+          "futureUnits": ["4A", "6A", "6B", "7B", "9B", "11A"],
+          "futureCount": 6
+        },
+        {
+          "lemma": "develop",
+          "cefr": "B1",
+          "futureUnits": ["4A", "10A", "10B", "11B"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "hide",
+          "cefr": "B1",
+          "futureUnits": ["6B", "8B", "10B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "muscle",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "pattern",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "produce",
+          "cefr": "B1",
+          "futureUnits": ["11A", "11B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "shape",
+          "cefr": "B1",
+          "futureUnits": ["7B", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "survive",
+          "cefr": "B2",
+          "futureUnits": ["4B", "7A", "7B", "9B", "11A", "12B"],
+          "futureCount": 6
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "alike",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "communicate",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "special",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "system",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "2A",
+      "unitNumber": 2,
+      "unitTheme": "Travel and Adventure",
+      "openerPage": 21,
+      "readingTitle": "The Trip of a Lifetime",
+      "readingSkill": "Understanding Maps",
+      "bookPages": [22, 23, 24, 25, 26, 27],
+      "passagePages": [23, 24],
+      "audioFile": "Unit 2 Reading 2A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "advice",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "ancient",
+          "cefr": "B1",
+          "futureUnits": ["2B", "4B", "7B", "10B"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "challenge",
+          "cefr": "B1",
+          "futureUnits": ["2B", "5B", "10A", "10B"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "goal",
+          "cefr": "A2",
+          "futureUnits": ["2B", "4B", "9B", "12A"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "journey",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "modern",
+          "cefr": "A2",
+          "futureUnits": ["7A", "7B", "8A", "10B", "11B", "12A"],
+          "futureCount": 6
+        },
+        {
+          "lemma": "record",
+          "cefr": "B2",
+          "futureUnits": ["6B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "relaxed",
+          "cefr": "B1",
+          "futureUnits": ["8B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "route",
+          "cefr": "B1",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "worry",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": []
+    },
+    {
+      "unitCode": "2B",
+      "unitNumber": 2,
+      "unitTheme": "Travel and Adventure",
+      "openerPage": 21,
+      "readingTitle": "Adventure Islands",
+      "readingSkill": "Scanning for Key Details",
+      "bookPages": [28, 29, 30, 31, 32],
+      "passagePages": [29],
+      "audioFile": "Unit 2 Reading 2B.mp3",
+      "videoTitle": "Exploring Laponia",
+      "videoFile": "Unit 2 Exploring Laponia.mp4",
+      "videoPages": [33, 34],
+      "targetVocabulary": [
+        {
+          "lemma": "active",
+          "cefr": "B1",
+          "futureUnits": ["4B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "almost",
+          "cefr": "A2",
+          "futureUnits": ["4B", "6A", "7B", "9A", "10A", "11A", "11B"],
+          "futureCount": 7
+        },
+        {
+          "lemma": "bravery",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "century",
+          "cefr": "A2",
+          "futureUnits": ["5B", "8B", "10B", "11A"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "escape",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "familiar",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "hit",
+          "cefr": "A2",
+          "futureUnits": ["8B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "nation",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "original",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "tie",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "communicate",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "special",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "ancient",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "challenge",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "goal",
+          "firstTaughtIn": "2A"
+        }
+      ]
+    },
+    {
+      "unitCode": "3A",
+      "unitNumber": 3,
+      "unitTheme": "The Power of Music",
+      "openerPage": 35,
+      "readingTitle": "Move to the Music",
+      "readingSkill": "Identifying Supporting Details",
+      "bookPages": [36, 37, 38, 39, 40, 41],
+      "passagePages": [37, 38],
+      "audioFile": "Unit 3 Reading 3A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "beat",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "control",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "distract",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "energy",
+          "cefr": "B1",
+          "futureUnits": ["6A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "mood",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "pay attention",
+          "cefr": "B1",
+          "futureUnits": ["3B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "range",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "seem",
+          "cefr": "B1",
+          "futureUnits": ["3B", "4B", "6A", "7B", "12B"],
+          "futureCount": 5
+        },
+        {
+          "lemma": "social",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "steady",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "advantage",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "feelings",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "special",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "3B",
+      "unitNumber": 3,
+      "unitTheme": "The Power of Music",
+      "openerPage": 35,
+      "readingTitle": "A Musical Boost",
+      "readingSkill": "Identifying Supporting Reasons (1)",
+      "bookPages": [42, 43, 44, 45, 46],
+      "passagePages": [43],
+      "audioFile": "Unit 3 Reading 3B.mp3",
+      "videoTitle": "The Mozart Effect",
+      "videoFile": "Unit 3 The Mozart Effect.mp4",
+      "videoPages": [47, 48],
+      "targetVocabulary": [
+        {
+          "lemma": "certain",
+          "cefr": "B1",
+          "futureUnits": ["4B", "5A", "6A", "6B", "7B", "10B", "12B"],
+          "futureCount": 7
+        },
+        {
+          "lemma": "concentrate",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "connection",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "damaged",
+          "cefr": "B1",
+          "futureUnits": ["9B", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "ignore",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "improve",
+          "cefr": "A2",
+          "futureUnits": ["5A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "normally",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "overall",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "sharp",
+          "cefr": "B1",
+          "futureUnits": ["11A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "skill",
+          "cefr": "B1",
+          "futureUnits": ["5A", "8A"],
+          "futureCount": 2
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "ability",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "smart",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "pay attention",
+          "firstTaughtIn": "3A"
+        },
+        {
+          "lemma": "seem",
+          "firstTaughtIn": "3A"
+        }
+      ]
+    },
+    {
+      "unitCode": "4A",
+      "unitNumber": 4,
+      "unitTheme": "Into Space",
+      "openerPage": 49,
+      "readingTitle": "Life Beyond Earth?",
+      "readingSkill": "Summarizing: Using a Concept Map",
+      "bookPages": [50, 51, 52, 53, 54, 55],
+      "passagePages": [51, 52],
+      "audioFile": "Unit 4 Reading 4A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "allow",
+          "cefr": "B1",
+          "futureUnits": ["4B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "circle",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "contact",
+          "cefr": "A2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "distance",
+          "cefr": "B1",
+          "futureUnits": ["4B", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "exist",
+          "cefr": "B1",
+          "futureUnits": ["4B", "6B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "identify",
+          "cefr": "B2",
+          "futureUnits": ["6A", "6B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "powerful",
+          "cefr": "B1",
+          "futureUnits": ["5A", "7A", "9B", "10B"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "search",
+          "cefr": "B1",
+          "futureUnits": ["7B", "8B", "9A", "9B", "12B"],
+          "futureCount": 5
+        },
+        {
+          "lemma": "tool",
+          "cefr": "B1",
+          "futureUnits": ["9B", "10B", "12A"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "whole",
+          "cefr": "A2",
+          "futureUnits": ["5B"],
+          "futureCount": 1
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "creature",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "develop",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "communicate",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "intelligent",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "method",
+          "firstTaughtIn": "1A"
+        },
+        {
+          "lemma": "system",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "4B",
+      "unitNumber": 4,
+      "unitTheme": "Into Space",
+      "openerPage": 49,
+      "readingTitle": "Living in Space",
+      "readingSkill": "Identifying Supporting Reasons (2)",
+      "bookPages": [56, 57, 58, 59, 60],
+      "passagePages": [57],
+      "audioFile": "Unit 4 Reading 4B.mp3",
+      "videoTitle": "The Red Planet",
+      "videoFile": "Unit 4 The Red Planet.mp4",
+      "videoPages": [61, 62],
+      "targetVocabulary": [
+        {
+          "lemma": "advance",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "benefit",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "concern",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "culture",
+          "cefr": "B1",
+          "futureUnits": ["5B", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "environment",
+          "cefr": "B1",
+          "futureUnits": ["6A", "6B", "7B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "independent",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "medicine",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "mission",
+          "cefr": "B2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "neighbor",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "surface",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "active",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "almost",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "seem",
+          "firstTaughtIn": "3A"
+        },
+        {
+          "lemma": "ancient",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "goal",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "certain",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "ability",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "appearance",
+          "firstTaughtIn": "1B"
+        }
+      ]
+    },
+    {
+      "unitCode": "5A",
+      "unitNumber": 5,
+      "unitTheme": "City Life",
+      "openerPage": 63,
+      "readingTitle": "Global Cities",
+      "readingSkill": "Understanding Charts and Graphs",
+      "bookPages": [64, 65, 66, 67, 68, 69],
+      "passagePages": [65, 66],
+      "audioFile": "Unit 5 Reading 5A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "access",
+          "cefr": "B1",
+          "futureUnits": ["5B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "attract",
+          "cefr": "B1",
+          "futureUnits": ["5B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "especially",
+          "cefr": "A2",
+          "futureUnits": ["5B", "6B", "8B", "11A", "11B"],
+          "futureCount": 5
+        },
+        {
+          "lemma": "international",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "option",
+          "cefr": "B1",
+          "futureUnits": ["5B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "organization",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "politics",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "potential",
+          "cefr": "B2",
+          "futureUnits": ["5B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "predict",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "source",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "certain",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "improve",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "skill",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "powerful",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "special",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "5B",
+      "unitNumber": 5,
+      "unitTheme": "City Life",
+      "openerPage": 63,
+      "readingTitle": "A Taste of Two Cities",
+      "readingSkill": "Summarizing: Using a T-chart (1)",
+      "bookPages": [70, 71, 72, 73, 74],
+      "passagePages": [71],
+      "audioFile": "Unit 5 Reading 5B.mp3",
+      "videoTitle": "New York Skyscraper",
+      "videoFile": "Unit 5 New York Skyscraper.mp4",
+      "videoPages": [75, 76],
+      "targetVocabulary": [
+        {
+          "lemma": "coast",
+          "cefr": "B1",
+          "futureUnits": ["10B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "community",
+          "cefr": "B2",
+          "futureUnits": ["6B", "10B", "11B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "district",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "event",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "generation",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "goods",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "popular",
+          "cefr": "A2",
+          "futureUnits": ["7B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "population",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "store",
+          "cefr": "B1",
+          "futureUnits": ["11B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "traditional",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "whole",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "culture",
+          "firstTaughtIn": "4B"
+        },
+        {
+          "lemma": "century",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "access",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "attract",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "especially",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "option",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "potential",
+          "firstTaughtIn": "5A"
+        }
+      ]
+    },
+    {
+      "unitCode": "6A",
+      "unitNumber": 6,
+      "unitTheme": "Backyard Discoveries",
+      "openerPage": 77,
+      "readingTitle": "In One Cubic Foot",
+      "readingSkill": "Understanding Sequence (1)—Processes",
+      "bookPages": [78, 79, 80, 81, 82, 83],
+      "passagePages": [79, 80],
+      "audioFile": "Unit 6 Reading 6A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "break down",
+          "cefr": "B1",
+          "futureUnits": ["11A", "11B", "12B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "cycle",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "discover",
+          "cefr": "B1",
+          "futureUnits": ["6B", "7B", "8B", "9A", "10A", "10B", "11A", "12A"],
+          "futureCount": 9
+        },
+        {
+          "lemma": "maintain",
+          "cefr": "B2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "material",
+          "cefr": "B1",
+          "futureUnits": ["9B", "11B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "process",
+          "cefr": "B2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "region",
+          "cefr": "B1",
+          "futureUnits": ["10A", "11A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "scientist",
+          "cefr": "B1",
+          "futureUnits": ["6B", "7A", "7B", "9A", "10B", "11A", "11B"],
+          "futureCount": 7
+        },
+        {
+          "lemma": "species",
+          "cefr": "B2",
+          "futureUnits": ["6B", "7B", "9B", "11A"],
+          "futureCount": 4
+        },
+        {
+          "lemma": "team",
+          "cefr": "A2",
+          "futureUnits": ["6B", "7B", "9B", "10B", "11A", "12A"],
+          "futureCount": 6
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "identify",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "environment",
+          "firstTaughtIn": "4B"
+        },
+        {
+          "lemma": "certain",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "energy",
+          "firstTaughtIn": "3A"
+        },
+        {
+          "lemma": "seem",
+          "firstTaughtIn": "3A"
+        },
+        {
+          "lemma": "almost",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "creature",
+          "firstTaughtIn": "1B"
+        }
+      ]
+    },
+    {
+      "unitCode": "6B",
+      "unitNumber": 6,
+      "unitTheme": "Backyard Discoveries",
+      "openerPage": 77,
+      "readingTitle": "What's in Your Neighborhood?",
+      "readingSkill": "Understanding Sequence (2)—Instructions or Directions",
+      "bookPages": [84, 85, 86, 87, 88],
+      "passagePages": [85],
+      "audioFile": "Unit 6 Reading 6B.mp3",
+      "videoTitle": "BioBlitz",
+      "videoFile": "Unit 6 Bioblitz.mp4",
+      "videoPages": [89, 90],
+      "targetVocabulary": [
+        {
+          "lemma": "contribute",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "experience",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "image",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "online",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "post",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "rare",
+          "cefr": "B1",
+          "futureUnits": ["9A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "research",
+          "cefr": "B1",
+          "futureUnits": ["10B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "review",
+          "cefr": "B1",
+          "futureUnits": ["8A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "take part",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "upload",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "environment",
+          "firstTaughtIn": "4B"
+        },
+        {
+          "lemma": "especially",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "exist",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "identify",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "community",
+          "firstTaughtIn": "5B"
+        },
+        {
+          "lemma": "certain",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "scientist",
+          "firstTaughtIn": "6A"
+        }
+      ]
+    },
+    {
+      "unitCode": "7A",
+      "unitNumber": 7,
+      "unitTheme": "When Dinosaurs Ruled",
+      "openerPage": 91,
+      "readingTitle": "The Truth about Dinosaurs",
+      "readingSkill": "Identifying Supporting Examples",
+      "bookPages": [92, 93, 94, 95, 96, 97],
+      "passagePages": [93, 94],
+      "audioFile": "Unit 7 Reading 7A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "climate",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "completely",
+          "cefr": "B1",
+          "futureUnits": ["11A", "11B", "12B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "fairly",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "giant",
+          "cefr": "B1",
+          "futureUnits": ["7B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "heavy",
+          "cefr": "A2",
+          "futureUnits": ["10B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "hunter",
+          "cefr": "B1",
+          "futureUnits": ["9A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "in reality",
+          "cefr": "B2",
+          "futureUnits": ["7B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "opposite",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "probably",
+          "cefr": "A2",
+          "futureUnits": ["7B", "8B", "10B", "12A", "12B"],
+          "futureCount": 5
+        },
+        {
+          "lemma": "relative",
+          "cefr": "B1",
+          "futureUnits": ["7B"],
+          "futureCount": 1
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "scientist",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "powerful",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "modern",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "survive",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "intelligent",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "7B",
+      "unitNumber": 7,
+      "unitTheme": "When Dinosaurs Ruled",
+      "openerPage": 91,
+      "readingTitle": "Mystery of the Terrible Hand",
+      "readingSkill": "Finding Meaning (1)—Using Definitions",
+      "bookPages": [98, 99, 100, 101, 102],
+      "passagePages": [99],
+      "audioFile": "Unit 7 Reading 7B.mp3",
+      "videoTitle": "Dinosaurs: A Brief History",
+      "videoFile": "Unit 7 Dinosaurs A Brief History.mp4",
+      "videoPages": [103, 104],
+      "targetVocabulary": [
+        {
+          "lemma": "dig up",
+          "cefr": "B1",
+          "futureUnits": ["10B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "estimate",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "examine",
+          "cefr": "B2",
+          "futureUnits": ["9B", "12A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "length",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "mystery",
+          "cefr": "B1",
+          "futureUnits": ["12A", "12B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "opinion",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "perhaps",
+          "cefr": "A2",
+          "futureUnits": ["10B", "12A", "12B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "similar",
+          "cefr": "B1",
+          "futureUnits": ["8A", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "solve",
+          "cefr": "B1",
+          "futureUnits": ["12A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "terrible",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "popular",
+          "firstTaughtIn": "5B"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "scientist",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "species",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "team",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "environment",
+          "firstTaughtIn": "4B"
+        },
+        {
+          "lemma": "giant",
+          "firstTaughtIn": "7A"
+        },
+        {
+          "lemma": "in reality",
+          "firstTaughtIn": "7A"
+        }
+      ]
+    },
+    {
+      "unitCode": "8A",
+      "unitNumber": 8,
+      "unitTheme": "Stories and Storytellers",
+      "openerPage": 105,
+      "readingTitle": "The Brothers Grimm",
+      "readingSkill": "Annotating Text (1)",
+      "bookPages": [106, 107, 108, 109],
+      "passagePages": [107],
+      "audioFile": "Unit 8 Reading 8A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "add",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "although",
+          "cefr": "B1",
+          "futureUnits": ["8B", "9B", "10B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "belief",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "collect",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "magical",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "primarily",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "publish",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "scary",
+          "cefr": "B1",
+          "futureUnits": ["9A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "suitable",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "text",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "review",
+          "firstTaughtIn": "6B"
+        },
+        {
+          "lemma": "similar",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "skill",
+          "firstTaughtIn": "3B"
+        },
+        {
+          "lemma": "modern",
+          "firstTaughtIn": "2A"
+        }
+      ]
+    },
+    {
+      "unitCode": "8B",
+      "unitNumber": 8,
+      "unitTheme": "Stories and Storytellers",
+      "openerPage": 105,
+      "readingTitle": "The Seven Ravens",
+      "readingSkill": "Understanding Pronoun Reference",
+      "bookPages": [110, 111, 112, 113, 114],
+      "passagePages": [111],
+      "audioFile": "Unit 8 Reading 8B.mp3",
+      "videoTitle": "Fairy-tale Castle",
+      "videoFile": "Unit 8 Fairy-tale Castle.mp4",
+      "videoPages": [115, 116],
+      "targetVocabulary": [
+        {
+          "lemma": "affect",
+          "cefr": "B2",
+          "futureUnits": ["11A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "afraid",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "angry",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "determined",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "forget",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "immediately",
+          "cefr": "A2",
+          "futureUnits": ["10A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "moment",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "recognize",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "shocked",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "suddenly",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "probably",
+          "firstTaughtIn": "7A"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "although",
+          "firstTaughtIn": "8A"
+        },
+        {
+          "lemma": "especially",
+          "firstTaughtIn": "5A"
+        },
+        {
+          "lemma": "search",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "century",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "hit",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "relaxed",
+          "firstTaughtIn": "2A"
+        }
+      ]
+    },
+    {
+      "unitCode": "9A",
+      "unitNumber": 9,
+      "unitTheme": "Unusual Jobs",
+      "openerPage": 117,
+      "readingTitle": "Meet the Meteorite Hunter",
+      "readingSkill": "Identifying Exact vs. Approximate Numbers",
+      "bookPages": [118, 119, 120, 121, 122, 123],
+      "passagePages": [119, 120],
+      "audioFile": "Unit 9 Reading 9A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "collector",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "illegal",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "in demand",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "law",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "locate",
+          "cefr": "B1",
+          "futureUnits": ["9B", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "preserve",
+          "cefr": "B2",
+          "futureUnits": ["10A", "10B"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "treasure",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "valuable",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "weigh",
+          "cefr": "B1",
+          "futureUnits": ["9B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "worth",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "hunter",
+          "firstTaughtIn": "7A"
+        },
+        {
+          "lemma": "rare",
+          "firstTaughtIn": "6B"
+        },
+        {
+          "lemma": "scary",
+          "firstTaughtIn": "8A"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "scientist",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "search",
+          "firstTaughtIn": "4A"
+        },
+        {
+          "lemma": "almost",
+          "firstTaughtIn": "2B"
+        }
+      ]
+    },
+    {
+      "unitCode": "9B",
+      "unitNumber": 9,
+      "unitTheme": "Unusual Jobs",
+      "openerPage": 117,
+      "readingTitle": "Smokejumpers",
+      "readingSkill": "Annotating Text (2)",
+      "bookPages": [124, 125, 126, 127, 128],
+      "passagePages": [125],
+      "audioFile": "Unit 9 Reading 9B.mp3",
+      "videoTitle": "Snake Catchers",
+      "videoFile": "Unit 9 Snake Catchers.mp4",
+      "videoPages": [129, 130],
+      "targetVocabulary": [
+        {
+          "lemma": "capable",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "destroy",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "employ",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "equipment",
+          "cefr": "B1",
+          "futureUnits": ["11A", "12A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "height",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "limited",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "majority",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "middle",
+          "cefr": "A2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "occupation",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "race",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "examine",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "although",
+          "firstTaughtIn": "8A"
+        },
+        {
+          "lemma": "locate",
+          "firstTaughtIn": "9A"
+        },
+        {
+          "lemma": "weigh",
+          "firstTaughtIn": "9A"
+        },
+        {
+          "lemma": "material",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "species",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "team",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "powerful",
+          "firstTaughtIn": "4A"
+        }
+      ]
+    },
+    {
+      "unitCode": "10A",
+      "unitNumber": 10,
+      "unitTheme": "Uncovering the Past",
+      "openerPage": 131,
+      "readingTitle": "The Army's True Colors",
+      "readingSkill": "Finding Meaning (2)—Identifying Homonyms",
+      "bookPages": [132, 133, 134, 135, 136, 137],
+      "passagePages": [133, 134],
+      "audioFile": "Unit 10 Reading 10A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "apply",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "army",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "construction",
+          "cefr": "B2",
+          "futureUnits": ["10B", "11A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "currency",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "last",
+          "cefr": "B1",
+          "futureUnits": ["11A", "12A", "12B"],
+          "futureCount": 3
+        },
+        {
+          "lemma": "liquid",
+          "cefr": "B1",
+          "futureUnits": ["11B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "network",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "protect",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "reveal",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "technique",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "immediately",
+          "firstTaughtIn": "8B"
+        },
+        {
+          "lemma": "preserve",
+          "firstTaughtIn": "9A"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "region",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "almost",
+          "firstTaughtIn": "2B"
+        },
+        {
+          "lemma": "challenge",
+          "firstTaughtIn": "2A"
+        },
+        {
+          "lemma": "develop",
+          "firstTaughtIn": "1B"
+        },
+        {
+          "lemma": "special",
+          "firstTaughtIn": "1A"
+        }
+      ]
+    },
+    {
+      "unitCode": "10B",
+      "unitNumber": 10,
+      "unitTheme": "Uncovering the Past",
+      "openerPage": 131,
+      "readingTitle": "Wonders of Egypt",
+      "readingSkill": "Creating an Outline Summary",
+      "bookPages": [138, 139, 140, 141, 142],
+      "passagePages": [139],
+      "audioFile": "Unit 10 Reading 10B.mp3",
+      "videoTitle": "City in the Clouds",
+      "videoFile": "Unit 10 City in the Clouds.mp4",
+      "videoPages": [143, 144],
+      "targetVocabulary": [
+        {
+          "lemma": "according to",
+          "cefr": "B1",
+          "futureUnits": ["11A", "12A"],
+          "futureCount": 2
+        },
+        {
+          "lemma": "block",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "compete",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "confirm",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "icon",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "involve",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "ordinary",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "proud",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "role",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "task",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "locate",
+          "firstTaughtIn": "9A"
+        },
+        {
+          "lemma": "preserve",
+          "firstTaughtIn": "9A"
+        },
+        {
+          "lemma": "although",
+          "firstTaughtIn": "8A"
+        },
+        {
+          "lemma": "dig up",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "perhaps",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "similar",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "construction",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "heavy",
+          "firstTaughtIn": "7A"
+        }
+      ]
+    },
+    {
+      "unitCode": "11A",
+      "unitNumber": 11,
+      "unitTheme": "Plastic Planet",
+      "openerPage": 145,
+      "readingTitle": "The Problem with Plastic",
+      "readingSkill": "Understanding a Writer's Use of Quotes",
+      "bookPages": [146, 147, 148, 149, 150, 151],
+      "passagePages": [147, 148],
+      "audioFile": "Unit 11 Reading 11A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "common",
+          "cefr": "B1",
+          "futureUnits": ["12A"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "confusing",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "constant",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "extract",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "huge",
+          "cefr": "B1",
+          "futureUnits": ["11B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "long term",
+          "cefr": "B2",
+          "futureUnits": ["11B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "recycle",
+          "cefr": "B1",
+          "futureUnits": ["11B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "rescue",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "typically",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "weak",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "equipment",
+          "firstTaughtIn": "9B"
+        },
+        {
+          "lemma": "affect",
+          "firstTaughtIn": "8B"
+        },
+        {
+          "lemma": "construction",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "last",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "according to",
+          "firstTaughtIn": "10B"
+        },
+        {
+          "lemma": "completely",
+          "firstTaughtIn": "7A"
+        },
+        {
+          "lemma": "break down",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "discover",
+          "firstTaughtIn": "6A"
+        }
+      ]
+    },
+    {
+      "unitCode": "11B",
+      "unitNumber": 11,
+      "unitTheme": "Plastic Planet",
+      "openerPage": 145,
+      "readingTitle": "Five Tips for Using Less Plastic",
+      "readingSkill": "Finding Meaning (3)—Using Context",
+      "bookPages": [152, 153, 154, 155, 156],
+      "passagePages": [153],
+      "audioFile": "Unit 11 Reading 11B.mp3",
+      "videoTitle": "Our Plastic World",
+      "videoFile": "Unit 11 Our Plastic World.mp4",
+      "videoPages": [157, 158],
+      "targetVocabulary": [
+        {
+          "lemma": "avoid",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "ban",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "container",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "customer",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "globally",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "pollute",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "quit",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "reduce",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "refund",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "tax",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "liquid",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "huge",
+          "firstTaughtIn": "11A"
+        },
+        {
+          "lemma": "long term",
+          "firstTaughtIn": "11A"
+        },
+        {
+          "lemma": "recycle",
+          "firstTaughtIn": "11A"
+        },
+        {
+          "lemma": "completely",
+          "firstTaughtIn": "7A"
+        },
+        {
+          "lemma": "break down",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "material",
+          "firstTaughtIn": "6A"
+        },
+        {
+          "lemma": "scientist",
+          "firstTaughtIn": "6A"
+        }
+      ]
+    },
+    {
+      "unitCode": "12A",
+      "unitNumber": 12,
+      "unitTheme": "Vanished!",
+      "openerPage": 159,
+      "readingTitle": "Mystery on the Mountain",
+      "readingSkill": "Summarizing: Using a T-chart (2)",
+      "bookPages": [160, 161, 162, 163, 164, 165],
+      "passagePages": [161, 162],
+      "audioFile": "Unit 12 Reading 12A.mp3",
+      "videoTitle": null,
+      "videoFile": null,
+      "videoPages": [],
+      "targetVocabulary": [
+        {
+          "lemma": "achieve",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "camp",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "evidence",
+          "cefr": "B2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "path",
+          "cefr": "A2",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "prove",
+          "cefr": "B1",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        },
+        {
+          "lemma": "section",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "suffer",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "unfortunately",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "unlikely",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "whatever",
+          "cefr": "B1",
+          "futureUnits": ["12B"],
+          "futureCount": 1
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "last",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "according to",
+          "firstTaughtIn": "10B"
+        },
+        {
+          "lemma": "equipment",
+          "firstTaughtIn": "9B"
+        },
+        {
+          "lemma": "common",
+          "firstTaughtIn": "11A"
+        },
+        {
+          "lemma": "examine",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "mystery",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "perhaps",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "solve",
+          "firstTaughtIn": "7B"
+        }
+      ]
+    },
+    {
+      "unitCode": "12B",
+      "unitNumber": 12,
+      "unitTheme": "Vanished!",
+      "openerPage": 159,
+      "readingTitle": "The Missing Pilot",
+      "readingSkill": "Recognizing Degrees of Certainty",
+      "bookPages": [166, 167, 168, 169, 170],
+      "passagePages": [167],
+      "audioFile": "Unit 12 Reading 12B.mp3",
+      "videoTitle": "Earhart Mystery",
+      "videoFile": "Unit 12 Earhart Mystery.mp4",
+      "videoPages": [171, 172],
+      "targetVocabulary": [
+        {
+          "lemma": "approach",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "bright",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "crash",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "disappearance",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "effort",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "flight",
+          "cefr": "A2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "head",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "investigate",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "response",
+          "cefr": "B2",
+          "futureUnits": [],
+          "futureCount": 0
+        },
+        {
+          "lemma": "shine",
+          "cefr": "B1",
+          "futureUnits": [],
+          "futureCount": 0
+        }
+      ],
+      "episodicRecallTriggers": [
+        {
+          "lemma": "last",
+          "firstTaughtIn": "10A"
+        },
+        {
+          "lemma": "middle",
+          "firstTaughtIn": "9B"
+        },
+        {
+          "lemma": "evidence",
+          "firstTaughtIn": "12A"
+        },
+        {
+          "lemma": "path",
+          "firstTaughtIn": "12A"
+        },
+        {
+          "lemma": "prove",
+          "firstTaughtIn": "12A"
+        },
+        {
+          "lemma": "whatever",
+          "firstTaughtIn": "12A"
+        },
+        {
+          "lemma": "mystery",
+          "firstTaughtIn": "7B"
+        },
+        {
+          "lemma": "perhaps",
+          "firstTaughtIn": "7B"
+        }
+      ]
+    }
+  ]
+}

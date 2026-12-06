@@ -1,0 +1,305 @@
+.card {
+  margin: 0.7rem 0 0.85rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 2px solid var(--bg-forest);
+  box-shadow: var(--shadow-card);
+  position: relative;
+}
+
+.cardGear1 {
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+
+.cardGear2 {
+  border-color: var(--border-amber);
+  background: var(--bg-amber-soft);
+}
+
+.cardGear3a {
+  border-color: var(--border-indigo);
+  background: var(--bg-indigo-soft);
+}
+
+.cardGear3b {
+  border-color: var(--border-rose);
+  background: var(--bg-rose-soft);
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.gearBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  background: var(--bg-forest);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.wordHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.surfaceWord {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.cefrTag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-muted);
+}
+
+.warmTag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 750;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+}
+
+.closeBtn {
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--ink-primary);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.downshiftNotice {
+  margin: 0 0 0.55rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: #ccfbf1;
+  color: #115e59;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.promptText {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+}
+
+.optionsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.48rem;
+  margin-bottom: 0.55rem;
+}
+
+.optionBtn {
+  background: #ffffff;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.42rem 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.optionBtn:hover {
+  border-color: var(--bg-forest);
+  background: var(--bg-forest-soft);
+}
+
+.optionBtnCorrect {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.optionBtnWrong {
+  border-color: #e11d48;
+  background: #ffe4e6;
+  color: #881337;
+}
+
+.freeGuessForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.freeGuessInput {
+  flex: 1 1 14rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  font-size: 0.88rem;
+}
+
+.submitBtn {
+  background: var(--bg-forest);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.44rem 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.ghostBtn {
+  background: transparent;
+  color: var(--ink-muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.36rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ghostBtn:hover {
+  border-color: var(--bg-forest);
+  color: var(--bg-forest);
+}
+
+.nudgeAlert {
+  margin: 0.5rem 0;
+  padding: 0.52rem 0.72rem;
+  border-radius: var(--radius-sm);
+  background: #fef3c7;
+  border-left: 4px solid #d97706;
+  color: #78350f;
+  font-size: 0.89rem;
+  font-weight: 600;
+}
+
+.meaningBox {
+  margin-top: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid var(--line-soft);
+}
+
+.feedbackBanner {
+  margin: 0 0 0.45rem;
+  font-size: 0.91rem;
+  font-weight: 650;
+  color: var(--bg-forest);
+}
+
+.simpleEn {
+  margin: 0.22rem 0;
+  font-size: 0.91rem;
+  color: var(--ink-body);
+}
+
+.imagery {
+  margin: 0.22rem 0;
+  font-size: 0.89rem;
+  color: var(--ink-muted);
+}
+
+.senseVi {
+  margin: 0.32rem 0 0;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--ink-primary);
+}
+
+.wordFamily {
+  margin: 0.32rem 0 0;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+}
+
+.mnemonicBox {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: #ffe4e6;
+  border-left: 4px solid var(--border-rose);
+  color: #881337;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.polarityFeedback {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+.pinTag {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #9f1239;
+}
+
+.parallelTriggerRow {
+  margin-top: 0.55rem;
+}
+
+.parallelBox {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.parallelBridge {
+  margin: 0.35rem 0 0.3rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.parallelQuote {
+  margin: 0 0 0.4rem;
+  padding: 0.4rem 0.65rem;
+  background: #ffffff;
+  border-left: 3px solid var(--bg-forest);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+.parallelAction {
+  margin: 0 0 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.parallelTakeaway {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--bg-forest);
+}

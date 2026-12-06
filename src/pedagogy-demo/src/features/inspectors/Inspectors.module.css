@@ -1,0 +1,291 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.4rem;
+  box-shadow: var(--shadow-card);
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--bg-forest);
+}
+
+.metaBadge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-forest-soft);
+  color: var(--bg-forest);
+}
+
+.triageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.triageBox {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-soft);
+}
+
+.triageList {
+  margin: 0.45rem 0 0;
+  padding-left: 1.15rem;
+  font-size: 0.86rem;
+}
+
+.triageItem {
+  margin-bottom: 0.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.pinBar {
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pinBtn {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.24rem 0.68rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.pinBtnActive {
+  background: var(--bg-forest);
+  border-color: var(--bg-forest);
+  color: #ffffff;
+}
+
+.pendingPill {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+}
+
+.masteryPill {
+  display: inline-block;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 750;
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.masteryHigh {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.sqlBlock {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.searchInput {
+  flex: 1 1 16rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+}
+
+.unitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.9rem;
+}
+
+.unitBox {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-soft);
+}
+
+.unitTitle {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.unitSub {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.wordChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.wordChip {
+  font-size: 0.78rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--line-soft);
+  color: var(--ink-body);
+}
+
+.recallNote {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  color: #3730a3;
+  font-weight: 600;
+}
+
+.pipelineSteps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.stepCard {
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border-left: 4px solid var(--bg-forest);
+}
+
+.stepTitle {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--bg-forest);
+}
+
+.stepDesc {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+}
+
+.faultBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.faultBtn {
+  background: #ffffff;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.42rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+}
+
+.faultBtnActive {
+  border-color: var(--border-rose);
+  background: var(--bg-rose-soft);
+  color: #9f1239;
+}
+
+.passBanner {
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #14532d;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.failList {
+  margin: 0;
+  padding: 0.8rem 1.1rem 0.8rem 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-rose-soft);
+  border: 1px solid #fda4af;
+  color: #881337;
+  font-size: 0.9rem;
+}
+
+.emptyText {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}

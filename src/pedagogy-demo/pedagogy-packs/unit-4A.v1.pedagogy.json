@@ -1,0 +1,884 @@
+{
+  "schemaVersion": "1.0.0",
+  "bookId": "reading-explorer-1",
+  "unitCode": "4A",
+  "unitTitle": "Into Space — Life Beyond Earth?",
+  "cefrTarget": "A2+-B1",
+  "unitTutorDirectives": {
+    "bookSkillFocus": "Summarizing: Using a Concept Map (Trang 54): Tách bài đọc thành 2 nhánh quanh chủ đề trung tâm — Nhánh trái: Lý do sự sống tồn tại (Time & Size ở đoạn B); Nhánh phải: Cách tìm kiếm và liên lạc (Telescopes [C] & Radio/Light [D]).",
+    "passageStructureNote": "Đoạn [A] nêu giả thuyết của Shostak & Barnett; [B] đưa 2 lý do toán học; [C] nêu bước tiến kính thiên văn nhận diện hành tinh nhỏ; [D] lý giải vì sao chưa đáp tàu tới Trái Đất (distance) nhưng sớm thu được tin nhắn (tools).",
+    "aiSystemGuardNote": "Phân biệt chặt chẽ đoạn [C] (tìm hành tinh bằng kính thiên văn mạnh) với đoạn [D] (khoảng cách xa không bay tới được nhưng gửi sóng vô tuyến); giữ từ vựng mức A2-B1.",
+    "deterministicRulesSummaryVi": [
+      "Bắt tất định lỗi giao thoa tiếng Việt '*contact with someone' (động từ 'contact' đi trực tiếp tân ngữ, chỉ danh từ 'make contact with' mới có 'with').",
+      "Bắt tất định lỗi '*very whole' (phân biệt tính từ phân bậc 'very powerful' với tính từ tuyệt đối 'the whole universe').",
+      "Kích hoạt Cấp 3A nối ký ức từ Unit 1A/1B ('intelligent', 'develop', 'methods', 'communicate') sang chủ đề thiên văn Unit 4A."
+    ]
+  },
+  "sourceMedia": {
+    "bookPages": [50, 51, 52, 53, 54, 55],
+    "openingPhotoPage": 50,
+    "audioFile": "Unit 4 Reading 4A.mp3",
+    "videoFile": null,
+    "videoTitle": null,
+    "videoExcerpt": null
+  },
+  "passage": {
+    "title": "Life Beyond Earth?",
+    "subtitle": "Reading 4A · Pages 50–55 (Long-Horizon Spaced Transfer from Unit 1)",
+    "paragraphs": [
+      {
+        "id": "A",
+        "pageNumber": 51,
+        "text": "Is there intelligent life on other planets besides Earth? For years, scientists weren't sure. Today, this is changing. Seth Shostak and Alexandra Barnett are astronomers. They believe intelligent life exists elsewhere in the universe. They also think we will soon contact these beings."
+      },
+      {
+        "id": "B",
+        "pageNumber": 51,
+        "text": "Why do these astronomers think intelligent life exists on other planets? The first reason is time. Scientists believe the universe is about 12 billion years old. According to Shostak and Barnett, this is too long a period for only one planet in the whole universe to develop intelligent life. The second reason is size—the universe is huge. Tools such as the Hubble Telescope have shown that \"there are at least 100 billion ... galaxies,\" says Shostak. And our galaxy—the Milky Way—has at least 100 billion stars. Some planets that circle these stars might be similar to Earth."
+      },
+      {
+        "id": "C",
+        "heading": "Looking for Intelligent Life",
+        "pageNumber": 52,
+        "text": "Until recently, it was difficult to search for signs of intelligent life in the universe. But now, powerful telescopes allow scientists to identify many more small planets—the size of Mars or Earth—in other solar systems. If these planets are similar to Earth and are close enough to a star, they might have intelligent life."
+      },
+      {
+        "id": "D",
+        "heading": "Making Contact",
+        "pageNumber": 52,
+        "text": "Have beings from outer space already visited Earth? Probably not, says Shostak. The distance between planets is too great. Despite this, intelligent beings might eventually contact us using other methods, such as radio signals or flashes of light. In fact, they could be trying to communicate with us now, but we may not have the right tools to receive their messages. This is changing, however, says Shostak. He predicts that we will make contact with other life forms in our universe within the next 20 years."
+      }
+    ],
+    "footnotes": [
+      {
+        "term": "universe",
+        "glossEn": "The universe is all of space—all the stars, planets, and other objects."
+      },
+      {
+        "term": "being",
+        "glossEn": "A person or a living creature (e.g., an animal) is a being."
+      },
+      {
+        "term": "solar system",
+        "glossEn": "The solar system is made up of the sun and all the planets that orbit around it."
+      },
+      {
+        "term": "radio signal",
+        "glossEn": "A radio signal is a way of sending information using radio waves."
+      },
+      {
+        "term": "flash of light",
+        "glossEn": "A flash of light is a sudden, short burst of bright light."
+      }
+    ]
+  },
+  "passageMentalHooks": {
+    "openingImagePrompt": {
+      "pageNumber": 50,
+      "imageCaptionEn": "The Kepler Space Telescope discovered over 2,600 planets during its lifetime.",
+      "observationCueVi": "Quan sát kính viễn vọng không gian Kepler trang 50: chỉ riêng kính này đã phát hiện hơn 2.600 hành tinh ngoài Hệ Mặt Trời...",
+      "predictionQuestionVi": "Trước khi đọc lướt (Skimming), em đoán xem hai nhà thiên văn Shostak và Barnett nghiêng về quan điểm nào nhất?",
+      "quickHypotheses": [
+        "Con người có khả năng sẽ sớm bắt được liên lạc với sự sống ngoài Trái Đất",
+        "Trái Đất chắc chắn là hành tinh duy nhất có sự sống trong vũ trụ",
+        "Sinh vật từ hành tinh khác đã đáp tàu vũ trụ xuống Trái Đất nhiều lần"
+      ],
+      "followUpValidationVi": "Cùng đọc 4 đoạn [A]–[D] để kiểm tra xem lập luận của hai nhà thiên văn khớp với dự đoán nào nhé!"
+    },
+    "paragraphCheckpoints": [
+      {
+        "afterParagraph": "B",
+        "maxDurationSec": 8,
+        "imaginationPromptVi": "Dừng 5 giây gom ý chính đoạn [B] vào sơ đồ tư duy: Shostak và Barnett dựa trên hai căn cứ lớn nào để tin rằng có sự sống nơi khác?",
+        "expectedCoreIdea": "(1) Thời gian: vũ trụ đã 12 tỷ năm tuổi; (2) Quy mô: ít nhất 100 tỷ thiên hà với hàng trăm tỷ ngôi sao.",
+        "quickMentalSnapshots": [
+          {
+            "label": "Căn cứ 1: Đã thu được sóng radio + Căn cứ 2: Có nước trên Sao Hỏa",
+            "isCore": false,
+            "feedbackVi": "Đừng suy diễn thêm ngoài đoạn [B] nhé: đoạn này chỉ lập luận dựa trên Time và Size."
+          },
+          {
+            "label": "Căn cứ 1: Tuổi vũ trụ 12 tỷ năm + Căn cứ 2: Quy mô 100 tỷ thiên hà",
+            "isCore": true,
+            "feedbackVi": "Tóm lược rất chuẩn xác — đây chính là nhánh trái của Concept Map trang 54!"
+          }
+        ]
+      }
+    ]
+  },
+  "lexicalBlueprint": [
+    {
+      "lemma": "intelligent",
+      "surfaceForm": "intelligent",
+      "inflections": ["intelligent", "intelligence"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ mục tiêu đã học ở Unit 1A; kích hoạt gợi nhớ ký ức tình huống Cấp 3A.",
+      "simpleEnglish": "able to learn, think, and understand difficult things easily",
+      "imageryCueVi": "🛸 Từ trí thông minh của loài cá heo (1A) mở rộng tới các nền văn minh ngoài không gian (4A).",
+      "senseVi": "thông minh, có trí tuệ bậc cao",
+      "priorEncounters": [
+        {
+          "unitCode": "1A",
+          "episodicStoryCueVi": "Ký ức xuyên sách từ Unit 1A 🐬: 'intelligent' từng dùng để mô tả loài cá heo biết tự đặt tên và phối hợp cùng ngư dân Brazil. Nay cụm 'intelligent life on other planets' mang nghĩa gì?",
+          "gentleRescueHintVi": "Sự sống CÓ TRÍ TUỆ / THÔNG MINH trên các hành tinh khác!"
+        }
+      ]
+    },
+    {
+      "lemma": "exist",
+      "surfaceForm": "exists",
+      "inflections": ["exist", "exists", "existed", "existing", "existence"],
+      "paragraph": "A",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "Is there intelligent life on other planets besides Earth?",
+      "discoveryQuestionVi": "Câu đầu đặt nghi vấn 'Is there...?', rồi hai nhà thiên văn tin rằng sự sống đó 'exists elsewhere'. Động từ 'exists' khẳng định điều gì?",
+      "acceptedFreeGuessKeywords": ["tồn tại", "có thật", "hiện hữu", "có mặt", "đang sống", "real"],
+      "quickGuessOptions": [
+        { "label": "Đã biến mất hoàn toàn", "isCorrect": false, "bridgeFeedbackVi": "Câu sau dự đoán ta sẽ sớm bắt liên lạc được với họ, nên họ phải đang hiện diện." },
+        { "label": "Hiện diện / có thật ngoài đời", "isCorrect": true },
+        { "label": "Đang bay ngang qua Trái Đất", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'exists elsewhere in the universe' trả lời trực tiếp cho câu hỏi 'Is there...?' (Có hay không)." }
+      ],
+      "seriousnessFallbackHintVi": "Câu hỏi 'Is there life...?' đang thắc mắc sự sống ngoài vũ trụ là chuyện tưởng tượng hay thực sự đang hiện diện?",
+      "simpleEnglish": "to be real or present in the world or space",
+      "imageryCueVi": "🌌 Giữa hàng trăm tỷ ngôi sao, một hành tinh xa xôi nào đó thực sự đang có sự sống.",
+      "senseVi": "tồn tại, có thật",
+      "wordFamilyNote": "exist (v) → existence (n: sự tồn tại — xuất hiện ngay ở câu hỏi Q2)",
+      "reclickPolarityQuestionVi": "Động từ 'exists' khẳng định sự vật ở trạng thái nào?",
+      "reclickPolarityOptions": [
+        { "label": "Đang tồn tại thật", "isCorrect": true },
+        { "label": "Chỉ là hư cấu", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Phân biệt với 'Exit' (lối thoát): có thêm chữ 's' ở giữa → EX-I-ST = đang TỒN TẠI!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Nội động từ cốt lõi của đoạn [A] và [B]; học sinh Việt Nam rất hay chia nhầm bị động '*is existed'.",
+        "parallelExampleSeed": "Các nhà khoa học đang tìm xem nước dạng lỏng có tồn tại dưới bề mặt Sao Hỏa hay không ('liquid water exists on Mars').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:is|are|was|were|be)\\s+existed\\b",
+            "diagnosticVi": "'exist' là NỘI ĐỘNG TỪ nên tuyệt đối KHÔNG chia bị động 'is existed'; hãy viết chủ động 'exists / existed'!",
+            "correctionExampleEn": "Scientists believe water exists under the ice."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "contact",
+      "surfaceForm": "contact",
+      "inflections": ["contact", "contacts", "contacted", "contacting"],
+      "paragraph": "A",
+      "cefr": "A2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "They believe intelligent life exists elsewhere in the universe. They also think we will soon contact these beings.",
+      "discoveryQuestionVi": "Tin rằng có các sinh vật thông minh ngoài vũ trụ, hai nhà khoa học dự đoán nhân loại sẽ sớm 'contact these beings'. Hành động đó là gì?",
+      "acceptedFreeGuessKeywords": ["liên lạc", "liên hệ", "bắt liên lạc", "kết nối", "tiếp xúc"],
+      "quickGuessOptions": [
+        { "label": "Chiến đấu chống lại họ", "isCorrect": false, "bridgeFeedbackVi": "Đoạn [D] nói về việc gửi và nhận tin nhắn ('messages') bằng sóng vô tuyến chứ không phải xung đột." },
+        { "label": "Đứng nhìn từ xa trong im lặng", "isCorrect": false, "bridgeFeedbackVi": "Tiêu đề đoạn [D] là 'Making Contact' — hai bên trao đổi tín hiệu cho nhau." },
+        { "label": "Kết nối, trao đổi tín hiệu", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Danh bạ điện thoại tiếng Anh có mục 'Contacts' — em mở mục đó khi muốn cất máy đi hay muốn gọi/nhắn cho ai đó?",
+      "simpleEnglish": "to send a message, call, or signal to someone",
+      "imageryCueVi": "📡 Đài thiên văn trên Trái Đất thu nhận tín hiệu chào hỏi đầu tiên từ không gian.",
+      "senseVi": "liên lạc, tiếp xúc (động từ & danh từ: make contact)",
+      "reclickPolarityQuestionVi": "Từ 'contact' trong 'contact these beings' chỉ hành động gì?",
+      "reclickPolarityOptions": [
+        { "label": "Bắt liên lạc", "isCorrect": true },
+        { "label": "Tránh mặt nhau", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ mục 'Contact Us' trên trang web hoặc 'Contacts' (Danh bạ điện thoại)!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Bài đọc dùng cả 2 dạng: ngoại động từ 'contact these beings / contact us' (đoạn A, D) và cụm danh từ 'make contact with' (cuối đoạn D) — rất dễ gây nhầm giới từ cho học sinh Việt Nam.",
+        "parallelExampleSeed": "Tình huống phi hành gia liên lạc với trạm điều khiển trên Trái Đất hoặc học sinh liên lạc với giáo viên qua email.",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bcontact(?:s|ed|ing)?\\s+with\\b",
+            "diagnosticVi": "Bẫy dịch từng chữ tiếng Việt ('liên lạc với'): Khi 'contact' làm ĐỘNG TỪ, tuyệt đối KHÔNG dùng 'with' (viết thẳng 'contact my teacher', hoặc đổi sang cụm danh từ 'make contact with')!",
+            "correctionExampleEn": "I usually contact my teacher by email."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "whole",
+      "surfaceForm": "whole",
+      "inflections": ["whole"],
+      "paragraph": "B",
+      "cefr": "A2",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Từ mục tiêu A2 quen thuộc trong cụm 'in the whole universe'; mở nhanh 3s giữ nhịp đọc cho 'circle'.",
+      "simpleEnglish": "all of something; full or complete",
+      "imageryCueVi": "🌍 Xét trên toàn bộ vũ trụ rộng lớn chứ không riêng một góc nhỏ nào.",
+      "senseVi": "toàn bộ, tất cả (tính từ tuyệt đối đứng sau 'the/my')",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Trọng tâm bài tập A1 trang 55 phân biệt 'very powerful' với 'the whole universe'.",
+        "parallelExampleSeed": "Cả lớp chăm chú xem toàn bộ bộ phim khoa học về Hệ Mặt Trời ('watched the whole video').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:very|quite|extremely)\\s+whole\\b",
+            "diagnosticVi": "'whole' là tính từ tuyệt đối (trọn vẹn 100%) nên KHÔNG đi sau 'very'; hãy đặt sau mạo từ/sở hữu như 'the whole world'!",
+            "correctionExampleEn": "Astronomers study stars across the whole universe."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "develop",
+      "surfaceForm": "develop",
+      "inflections": ["develop", "develops", "developed", "developing"],
+      "paragraph": "B",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ mục tiêu đã học ở Unit 1B; kích hoạt gợi nhớ ký ức tình huống Cấp 3A.",
+      "simpleEnglish": "to slowly grow, form, or start to be over time",
+      "imageryCueVi": "🌱 Qua hàng tỷ năm, sự sống dần hình thành và tiến hóa trên hành tinh.",
+      "senseVi": "hình thành, phát triển dần",
+      "priorEncounters": [
+        {
+          "unitCode": "1B",
+          "episodicStoryCueVi": "Từ quen ở bài bạch tuộc 1B 🐙: để sinh tồn, bạch tuộc 'have developed the amazing ability' đổi màu da. Sang vũ trụ 12 tỷ năm tuổi, một hành tinh 'develop intelligent life' nghĩa là gì?",
+          "gentleRescueHintVi": "Trải qua thời gian dài để HÌNH THÀNH / PHÁT TRIỂN nên sự sống có trí tuệ!"
+        }
+      ]
+    },
+    {
+      "lemma": "galaxy",
+      "surfaceForm": "galaxies",
+      "inflections": ["galaxy", "galaxies"],
+      "paragraph": "B",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Thuật ngữ thiên văn cụ thể (Milky Way) đã giải thích ở trang 50; mở nhanh 3s.",
+      "simpleEnglish": "very large groups of billions of stars, gas, and dust in space",
+      "imageryCueVi": "🌀 Dải Ngân Hà (Milky Way) chỉ là một trong ít nhất 100 tỷ thiên hà.",
+      "senseVi": "thiên hà"
+    },
+    {
+      "lemma": "circle",
+      "surfaceForm": "circle",
+      "inflections": ["circle", "circles", "circled", "circling"],
+      "paragraph": "B",
+      "cefr": "A2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "Some planets that circle these stars might be similar to Earth.",
+      "discoveryQuestionVi": "Ở đây 'circle' đóng vai ĐỘNG TỪ trong 'planets that circle these stars'. Từ gốc danh từ 'hình tròn', em suy ra các hành tinh di chuyển thế nào đối với ngôi sao?",
+      "acceptedFreeGuessKeywords": ["quay quanh", "bay quanh", "xoay quanh", "đi vòng quanh", "chuyển động quanh", "orbit", "go around"],
+      "quickGuessOptions": [
+        { "label": "Chuyển động theo quỹ đạo tròn", "isCorrect": true },
+        { "label": "Va chạm thẳng vào ngôi sao", "isCorrect": false, "bridgeFeedbackVi": "Nếu lao vào ngôi sao thì hành tinh đã bị thiêu hủy, không thể 'similar to Earth'." },
+        { "label": "Đứng yên cố định một chỗ", "isCorrect": false, "bridgeFeedbackVi": "Giống Trái Đất với Mặt Trời, các hành tinh luôn chuyển động không ngừng." }
+      ],
+      "seriousnessFallbackHintVi": "Nghĩ tới Trái Đất và Mặt Trời trong 365 ngày: Trái Đất đứng im hay đi thành đường vòng khép kín?",
+      "simpleEnglish": "to move all the way around something, like Earth moves around the Sun",
+      "imageryCueVi": "🪐 Hành tinh bay theo quỹ đạo khép kín ôm lấy ngôi sao chủ.",
+      "senseVi": "quay quanh, bay vòng quanh (động từ)",
+      "reclickPolarityQuestionVi": "Động từ 'circle' trong 'circle these stars' chỉ chuyển động nào?",
+      "reclickPolarityOptions": [
+        { "label": "Bay vòng quanh", "isCorrect": true },
+        { "label": "Rơi thẳng xuống", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Danh từ 'Circle' (hình tròn) → Động từ 'to circle a star' = bay thành vòng tròn QUAY QUANH ngôi sao!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Bám đúng nghĩa ĐỘNG TỪ thiên văn ('quay theo quỹ đạo quanh ngôi sao'), không để AI lấy ví dụ danh từ vẽ hình tròn trên giấy.",
+        "parallelExampleSeed": "Mặt Trăng quay quanh Trái Đất mất khoảng 27 ngày ('The Moon circles Earth every 27 days').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:is|are)\\s+circle\\s+(?:the|these|stars?|planets?|earth)\\b",
+            "diagnosticVi": "Khi 'circle' làm động từ chia thì hiện tại đơn, đừng thêm 'is/are' phía trước (viết thẳng 'Planets circle stars' hoặc 'are circling')!",
+            "correctionExampleEn": "Eight planets circle the Sun in our solar system."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "search",
+      "surfaceForm": "search",
+      "inflections": ["search", "searches", "searched", "searching"],
+      "paragraph": "C",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Từ mục tiêu quen thuộc qua thao tác máy tính; mở nhanh 3s để dành ngân sách Cấp 2 cho 'powerful' và 'identify'.",
+      "simpleEnglish": "to look carefully for something or someone",
+      "imageryCueVi": "🔎 Các nhà thiên văn rà quét bầu trời đêm để dò tìm dấu hiệu sự sống.",
+      "senseVi": "tìm kiếm (thường đi với giới từ 'for': search for)",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Phân biệt 'search + địa điểm' (lục soát nơi đó) với 'search FOR + mục tiêu cần tìm' ('search for signs of life').",
+        "parallelExampleSeed": "Các tàu tự hành tìm kiếm dấu vết sự sống cổ xưa trên Sao Hỏa ('search for signs of ancient life').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bsearch(?:es|ed|ing)?\\s+(?:signs?|life|information|videos?|answers?|planets?)\\b",
+            "diagnosticVi": "Thiếu giới từ 'for'! Khi nói đi tìm kiếm thông tin hay dấu hiệu, tiếng Anh dùng 'search FOR + mục tiêu'!",
+            "correctionExampleEn": "Scientists search for signs of life on distant planets."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "powerful",
+      "surfaceForm": "powerful",
+      "inflections": ["powerful"],
+      "paragraph": "C",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "powerful telescopes allow scientists to identify many more small planets",
+      "discoveryQuestionVi": "Trước kia rất khó quan sát, nhưng nay 'powerful telescopes' giúp nhìn rõ cả những hành tinh nhỏ ở hệ sao khác. Tính từ 'powerful' mô tả điều gì?",
+      "acceptedFreeGuessKeywords": ["mạnh", "mạnh mẽ", "cực mạnh", "công suất lớn", "hiện đại", "strong"],
+      "quickGuessOptions": [
+        { "label": "Nhỏ gọn cầm vừa lòng bàn tay", "isCorrect": false, "bridgeFeedbackVi": "Kính thiên văn không gian như Hubble hay Kepler phải có độ thu sáng rất lớn mới nhìn xa hàng tỷ km." },
+        { "label": "Thu sáng mạnh, phóng đại rất xa", "isCorrect": true },
+        { "label": "Giá rẻ, dễ lắp tại nhà", "isCorrect": false, "bridgeFeedbackVi": "Gốc 'power' + '-ful' nói về sức mạnh hoạt động chứ không nói về chi phí." }
+      ],
+      "seriousnessFallbackHintVi": "Tách cấu tạo từ nhé: 'power' (năng lượng / sức mạnh) + '-ful' (đầy) ghép lại mô tả thiết bị yếu ớt hay vượt trội?",
+      "simpleEnglish": "very strong; able to do a lot or see very far",
+      "imageryCueVi": "🔭 Kính thiên văn không gian thu được ánh sáng mờ nhạt từ những hành tinh xa xôi.",
+      "senseVi": "mạnh mẽ, có công suất lớn",
+      "wordFamilyNote": "power (n) + -ful → powerful (adj, chỉ viết 1 chữ 'l') ↔ powerless (adj)",
+      "reclickPolarityQuestionVi": "Tính từ 'powerful' mô tả thiết bị có đặc tính nào?",
+      "reclickPolarityOptions": [
+        { "label": "Hiệu năng rất mạnh", "isCorrect": true },
+        { "label": "Yếu ớt, hạn chế", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Power (sức mạnh) + -ful (tràn đầy, 1 chữ L) = Powerful!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Kết nối trực tiếp với quy tắc hậu tố '-ful' (1 chữ 'l') ở bài tập Word Parts trang 55.",
+        "parallelExampleSeed": "Tên lửa đẩy cần động cơ cực mạnh để đưa vệ tinh lên quỹ đạo ('powerful rocket engines').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\bpowerfull\\b",
+            "diagnosticVi": "Lỗi chính tả hậu tố '-ful': chữ 'full' khi ghép đuôi tính từ luôn rút gọn còn MỘT chữ 'l' → viết đúng là 'powerful'!",
+            "correctionExampleEn": "Space telescopes are very powerful tools."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "allow",
+      "surfaceForm": "allow",
+      "inflections": ["allow", "allows", "allowed", "allowing"],
+      "paragraph": "C",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": true,
+      "reasonForInstantFlow": "Nằm giữa 'powerful' và 'identify' trong cùng một câu đoạn [C]; mở nhanh cấu trúc 'allow + O + to V'.",
+      "simpleEnglish": "to make it possible for someone to do something",
+      "imageryCueVi": "🔓 Công nghệ mới mở ra khả năng quan sát mà trước đây chưa làm được.",
+      "senseVi": "cho phép, giúp (ai đó làm được việc gì)",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Cấu trúc ngữ pháp rất hay gặp lỗi bỏ 'to' do ảnh hưởng tiếng Việt ('cho phép ai làm gì').",
+        "parallelExampleSeed": "Kính thiên văn mới giúp học sinh quan sát các hố va chạm trên Mặt Trăng ('allow students to see').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\ballow(?:s|ed)?\\s+(?:us|me|them|people|scientists?|students?)\\s+(?:see|find|identify|study|learn|use)\\b",
+            "diagnosticVi": "Thiếu chữ 'to'! Cấu trúc chuẩn của động từ 'allow' là 'allow + người + TO + V nguyên mẫu' (VD: 'allow scientists to identify')!",
+            "correctionExampleEn": "Powerful telescopes allow scientists to see distant stars."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "identify",
+      "surfaceForm": "identify",
+      "inflections": ["identify", "identifies", "identified", "identifying", "identity"],
+      "paragraph": "C",
+      "cefr": "B2",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "Until recently, it was difficult to search for signs of intelligent life in the universe. But now, powerful telescopes allow scientists to identify many more small planets",
+      "discoveryQuestionVi": "Từ việc dò tìm ('search for'), nay kính thiên văn mới giúp các nhà khoa học 'identify many more small planets'. Động từ 'identify' nghĩa là gì?",
+      "acceptedFreeGuessKeywords": ["nhận diện", "xác định", "nhận ra", "phát hiện ra", "tìm ra", "recognize"],
+      "quickGuessOptions": [
+        { "label": "Đáp tàu xuống xây trạm", "isCorrect": false, "bridgeFeedbackVi": "Đoạn [D] nêu rõ khoảng cách giữa các hành tinh quá xa để bay tới; kính thiên văn chỉ quan sát từ xa." },
+        { "label": "Phá hủy các thiên thạch", "isCorrect": false, "bridgeFeedbackVi": "Kính thiên văn là thiết bị thu nhận ánh sáng chứ không phải vũ khí." },
+        { "label": "Phát hiện và chỉ rõ ra được", "isCorrect": true }
+      ],
+      "seriousnessFallbackHintVi": "Thẻ học sinh có chữ viết tắt 'ID card' — dùng để che giấu hay để chứng minh rõ một người là ai?",
+      "simpleEnglish": "to find something and recognize what it is",
+      "imageryCueVi": "🎯 Giữa biển sao dày đặc, kính thiên văn chấm đúng vị trí một hành tinh cỡ Trái Đất.",
+      "senseVi": "nhận diện, xác định được",
+      "wordFamilyNote": "identify (v) → identity (n: danh tính, viết tắt là ID)",
+      "reclickPolarityQuestionVi": "Động từ 'identify' gắn với chữ viết tắt 'ID' mang nghĩa nào?",
+      "reclickPolarityOptions": [
+        { "label": "Bỏ sót mục tiêu", "isCorrect": false },
+        { "label": "Nhận diện chính xác", "isCorrect": true }
+      ],
+      "mnemonicReclickVi": "Nhớ thẻ 'ID' (Identity / Identify) — soi vào để NHẬN DIỆN rõ là ai, là hành tinh nào!",
+      "tutorNotes": {
+        "pedagogyNoteVi": "Gắn động từ 'identify' với danh từ quen thuộc 'ID = identity'.",
+        "parallelExampleSeed": "Ứng dụng bản đồ sao giúp học sinh nhận diện các chòm sao trên bầu trời đêm ('identify constellations in the night sky').",
+        "l1InterferenceRules": [
+          {
+            "pattern": "\\b(?:can|could|to|will|help)\\s+identity\\b",
+            "diagnosticVi": "'identity' là DANH TỪ (danh tính); đứng sau 'can/to/will' phải dùng ĐỘNG TỪ 'identify'!",
+            "correctionExampleEn": "Telescopes help astronomers identify Earth-sized planets."
+          }
+        ]
+      }
+    },
+    {
+      "lemma": "distance",
+      "surfaceForm": "distance",
+      "inflections": ["distance", "distances", "distant"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "Have beings from outer space already visited Earth? Probably not, says Shostak. The distance between planets is too great.",
+      "discoveryQuestionVi": "Vì sao sinh vật ngoài không gian chưa bay tới thăm Trái Đất? Vì 'The distance between planets is too great'. Vậy 'distance' đo đại lượng gì?",
+      "acceptedFreeGuessKeywords": ["khoảng cách", "quãng đường", "độ xa", "cự ly"],
+      "quickGuessOptions": [
+        { "label": "Độ xa gần giữa hai nơi", "isCorrect": true },
+        { "label": "Nhiệt độ lạnh ngoài không gian", "isCorrect": false, "bridgeFeedbackVi": "Cụm 'between planets' (giữa hành tinh này với hành tinh kia) chỉ không gian ngăn cách, không đo nhiệt độ." },
+        { "label": "Sự bất đồng về ngôn ngữ", "isCorrect": false, "bridgeFeedbackVi": "Câu trước đang nói chuyện bay tới thăm ('visited Earth'), rào cản ở đây là không gian di chuyển." }
+      ],
+      "seriousnessFallbackHintVi": "Từ nhà đến trường dài 5 km — con số 5 km giữa hai địa điểm đo khối lượng hay đo độ xa?",
+      "simpleEnglish": "the amount of space between two places",
+      "imageryCueVi": "📏 Quãng không gian hàng triệu tỷ km ngăn cách giữa các hệ sao.",
+      "senseVi": "khoảng cách, quãng đường",
+      "wordFamilyNote": "distant (adj: xa xôi) → distance (n: khoảng cách)",
+      "reclickPolarityQuestionVi": "Danh từ 'distance' được đo bằng đơn vị nào?",
+      "reclickPolarityOptions": [
+        { "label": "Ki-lô-mét / năm ánh sáng", "isCorrect": true },
+        { "label": "Ki-lô-gam / tấn", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ cụm 'long-distance flight / call' (chuyến bay hoặc cuộc gọi đường dài)!"
+    },
+    {
+      "lemma": "method",
+      "surfaceForm": "methods",
+      "inflections": ["method", "methods"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ mục tiêu của Unit 1A lặp lại; kích hoạt gợi nhớ ký ức tình huống Cấp 3A.",
+      "simpleEnglish": "planned ways of doing something",
+      "imageryCueVi": "📻 Dùng sóng vô tuyến hoặc chớp sáng thay cho việc bay tàu vũ trụ.",
+      "senseVi": "phương pháp, cách thức",
+      "priorEncounters": [
+        {
+          "unitCode": "1A",
+          "episodicStoryCueVi": "Nhớ đàn cá heo ở Brazil (Unit 1A) không 🐬? Chúng dùng 'an intelligent method to get food'. Nay nền văn minh ngoài hành tinh liên lạc bằng 'other methods, such as radio signals' — 'methods' nghĩa là gì?",
+          "gentleRescueHintVi": "Những PHƯƠNG PHÁP / CÁCH THỨC thực hiện (như sóng vô tuyến hay tia chớp sáng)!"
+        }
+      ]
+    },
+    {
+      "lemma": "communicate",
+      "surfaceForm": "communicate",
+      "inflections": ["communicate", "communicates", "communicating"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "isTargetVocab": false,
+      "reasonForInstantFlow": "Từ mục tiêu của Unit 1A lặp lại; kích hoạt gợi nhớ ký ức tình huống Cấp 3A.",
+      "simpleEnglish": "to send and receive messages or information",
+      "imageryCueVi": "🛰️ Những chùm sóng vô tuyến truyền thông điệp xuyên không gian.",
+      "senseVi": "giao tiếp, truyền tin liên lạc",
+      "priorEncounters": [
+        {
+          "unitCode": "1A",
+          "episodicStoryCueVi": "Kỷ niệm từ Unit 1A 🐬: cá heo dùng âm thanh và cử chỉ để 'communicate' với nhau. Nay câu văn viết 'they could be trying to communicate with us now' nghĩa là gì?",
+          "gentleRescueHintVi": "Họ có thể đang cố GIAO TIẾP / TRUYỀN TIN cho chúng ta ngay lúc này!"
+        }
+      ]
+    },
+    {
+      "lemma": "tool",
+      "surfaceForm": "tools",
+      "inflections": ["tool", "tools"],
+      "paragraph": "D",
+      "cefr": "B1",
+      "gearTier": "GEAR_2_GUIDED_DISCOVERY",
+      "isTargetVocab": true,
+      "clueQuoteExact": "we may not have the right tools to receive their messages",
+      "discoveryQuestionVi": "Đoạn [B] gọi kính viễn vọng Hubble là một 'tool', nay đoạn [D] nói ta chưa có 'the right tools to receive their messages'. Vậy 'tools' là gì?",
+      "acceptedFreeGuessKeywords": ["công cụ", "thiết bị", "dụng cụ", "máy móc", "phương tiện"],
+      "quickGuessOptions": [
+        { "label": "Mật mã ngôn ngữ cổ đại", "isCorrect": false, "bridgeFeedbackVi": "Ở đoạn [B] bài đọc lấy ví dụ 'Tools such as the Hubble Telescope' — đó là máy móc khoa học." },
+        { "label": "Dụng cụ / máy móc hỗ trợ", "isCorrect": true },
+        { "label": "Nguồn nhiên liệu của ngôi sao", "isCorrect": false, "bridgeFeedbackVi": "Mục đích 'to receive their messages' đòi hỏi dàn thu nhận tín hiệu trên Trái Đất." }
+      ],
+      "seriousnessFallbackHintVi": "Kính viễn vọng Hubble hay điện thoại, máy tính xách tay (bài tập B trang 55) thuộc nhóm sinh vật sống hay đồ nghề hỗ trợ công việc?",
+      "simpleEnglish": "something you hold or use to help you do a job",
+      "imageryCueVi": "🛠️ Từ chiếc kính thiên văn Hubble đến hệ thống thu sóng tín hiệu vũ trụ.",
+      "senseVi": "công cụ, thiết bị",
+      "reclickPolarityQuestionVi": "Từ 'tools' (như kính Hubble, máy tính) chỉ loại vật thể nào?",
+      "reclickPolarityOptions": [
+        { "label": "Công cụ, thiết bị", "isCorrect": true },
+        { "label": "Các hành tinh đá", "isCorrect": false }
+      ],
+      "mnemonicReclickVi": "Nhớ thanh 'Toolbar' (thanh công cụ) trên phần mềm máy tính!"
+    }
+  ],
+  "questionDiagnostics": [
+    {
+      "questionId": "4A-RC-Q1",
+      "pageNumber": 53,
+      "promptEn": "What is the main purpose of this reading?",
+      "options": {
+        "A": "to discuss how life probably started on Earth",
+        "B": "to explain why we might find intelligent life outside of Earth",
+        "C": "to describe what life on other planets might look like"
+      },
+      "skillType": "PURPOSE",
+      "evidenceParagraph": "A",
+      "evidenceQuoteExact": "They believe intelligent life exists elsewhere in the universe. They also think we will soon contact these beings.",
+      "paraphraseMapping": {
+        "inQuestion": "explain why we might find intelligent life outside of Earth",
+        "inPassage": "Why do these astronomers think intelligent life exists on other planets? ... Looking for Intelligent Life"
+      },
+      "socraticStep1Vi": "Với câu hỏi Mục đích tác giả (Purpose), em kết hợp câu chủ đề đoạn [A] với các tiêu đề phụ đoạn [B], [C], [D] xem toàn bài giải thích lý do của nhận định nào nhé.",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Nhìn trung tâm Concept Map trang 54: cả 2 nhánh lớn đều xoay quanh khả năng tìm thấy và liên lạc với sự sống ngoài Trái Đất.",
+        "step2DeterministicRescueVi": "Đoạn [A] nêu niềm tin có sự sống ngoài Trái Đất; [B] giải thích 2 lý do (Time & Size); [C] nêu kính thiên văn tìm kiếm ('Looking for Intelligent Life'). Toàn bài giải thích VÌ SAO chúng ta có thể tìm thấy họ ngoài Trái Đất!",
+        "aiRemediationSpec": {
+          "targetTrapType": "NOT_MENTIONED",
+          "parallelTopicSeed": "Đoạn 3 câu giải thích 2 lý do các nhà khoa học tin đại dương ngầm trên vệ tinh Europa có thể nuôi dưỡng vi sinh vật, hỏi mục đích chính của đoạn.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["Shostak", "Barnett", "Hubble", "Milky"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bài viết hướng ra ngoài Trái Đất ('besides Earth'), không bàn về nguồn gốc sự sống sơ khai trên Trái Đất."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! Toàn bài nêu 2 lý do tin có sự sống thông minh ngoài Trái Đất [B], công nghệ tìm kiếm [C] và khả năng bắt liên lạc [D]."
+        },
+        "C": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bài đọc không hề mô tả hình dáng hay ngoại hình của sinh vật ngoài hành tinh trông như thế nào."
+        }
+      }
+    },
+    {
+      "questionId": "4A-RC-Q2",
+      "pageNumber": 53,
+      "promptEn": "Which possible reason for the existence of intelligent life is NOT mentioned?",
+      "options": {
+        "A": "Some planets that circle stars might be similar to Earth.",
+        "B": "The universe is too old to have just one planet with intelligent life.",
+        "C": "Some other planets in the Milky Way have water."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "B",
+      "evidenceQuoteExact": "Some planets that circle these stars might be similar to Earth.",
+      "paraphraseMapping": {
+        "inQuestion": "too old to have just one planet",
+        "inPassage": "too long a period for only one planet"
+      },
+      "socraticStep1Vi": "Chú ý chữ IN HOA 'NOT mentioned'! Em đối chiếu lần lượt A, B, C với 'The first reason (time)' và 'The second reason (size)' ở đoạn [B] xem hai ý nào có mặt và ý nào vắng bóng nhé.",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Dùng nhánh trái của Concept Map trang 54 (Reasons: Time = 12 billion years; Size = 100 billion galaxies) để gạch bỏ 2 lý do có thật.",
+        "step2DeterministicRescueVi": "Đối chiếu đoạn [B]: '12 billion years old... too long a period' khớp ý vũ trụ quá già; câu cuối 'planets that circle these stars might be similar to Earth' cũng có nguyên văn. Chỉ có yếu tố 'nước' (water) là không hề xuất hiện!",
+        "aiRemediationSpec": {
+          "targetTrapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "parallelTopicSeed": "Đoạn 3 câu nêu 2 lý do Sao Hỏa được chọn nghiên cứu (gần Trái Đất, có chỏm băng ở hai cực) và hỏi lý do nào NOT mentioned (có rừng cây).",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["Shostak", "Hubble", "Milky", "billion"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý A CÓ NÊU ở câu cuối đoạn [B], trong khi câu hỏi tìm lý do KHÔNG được đề cập ('NOT mentioned')!"
+        },
+        "B": {
+          "trapType": "NEGATIVE_STEM_TRUE_DETAIL",
+          "coachingVi": "Ý B chính là cách diễn đạt lại của 'The first reason is time... 12 billion years old' ở đoạn [B], nên không phải câu cần chọn."
+        },
+        "C": {
+          "trapType": "CORRECT",
+          "explanationVi": "Rất tỉnh táo! Dù kiến thức bên ngoài hay nhắc tới yếu tố nước, bài đọc này hoàn toàn không nhắc tới nó."
+        }
+      }
+    },
+    {
+      "questionId": "4A-RC-Q3",
+      "pageNumber": 53,
+      "promptEn": "According to the reading passage, why was it difficult to search for signs of intelligent life in the past?",
+      "options": {
+        "A": "Telescopes weren't powerful enough.",
+        "B": "The distance between planets was too great.",
+        "C": "There were too few trained astronomers."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "C",
+      "evidenceQuoteExact": "Until recently, it was difficult to search for signs of intelligent life in the universe. But now, powerful telescopes allow scientists to identify many more small planets",
+      "paraphraseMapping": {
+        "inQuestion": "difficult to search ... in the past",
+        "inPassage": "Until recently, it was difficult ... But now, powerful telescopes"
+      },
+      "socraticStep1Vi": "Khoanh vùng hai câu đầu đoạn [C] ('Until recently... But now...'): sự thay đổi công nghệ nào giúp ngày nay làm được điều mà trước kia gặp khó khăn?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Áp dụng sơ đồ Concept Map trang 54: tách nhánh 'tìm kiếm bằng kính thiên văn' [C] khỏi nhánh 'di chuyển giữa các hành tinh' [D].",
+        "step2DeterministicRescueVi": "Nhìn cặp đối lập đầu đoạn [C]: 'Until recently, it was difficult... But now, powerful telescopes allow...'. Nay làm được nhờ kính mạnh, vậy trước kia khó khăn là vì kính thiên văn chưa đủ mạnh!",
+        "aiRemediationSpec": {
+          "targetTrapType": "WRONG_PARAGRAPH_MIX",
+          "parallelTopicSeed": "Đoạn 2 ý tách biệt: [C] Trước kia khó chụp ảnh đáy biển tối vì đèn yếu, nay đèn cực mạnh giúp chụp rõ; [D] Thợ lặn chưa tự bơi xuống rãnh sâu được vì áp suất quá lớn — hỏi vì sao trước kia khó chụp ảnh.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["Shostak", "telescopes", "planets", "Mars"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "CORRECT",
+          "explanationVi": "Xuất sắc vượt qua bẫy! Phép đối lập 'Until recently, it was difficult... But now, powerful telescopes allow...' chứng tỏ trước kia kính thiên văn chưa đủ mạnh."
+        },
+        "B": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Bẫy trộn đoạn kinh điển! Câu 'The distance between planets is too great' nằm ở đoạn [D] giải thích vì sao họ chưa BAY TỚI Trái Đất, không phải lý do khó tìm kiếm ở đoạn [C]."
+        },
+        "C": {
+          "trapType": "NOT_MENTIONED",
+          "coachingVi": "Bài viết không hề đề cập số lượng các nhà thiên văn học được đào tạo."
+        }
+      }
+    },
+    {
+      "questionId": "4A-RC-Q4",
+      "pageNumber": 53,
+      "promptEn": "What does 'life forms' in the last sentence of the passage mean?",
+      "options": {
+        "A": "messages",
+        "B": "beings",
+        "C": "planets"
+      },
+      "skillType": "VOCAB_IN_CONTEXT",
+      "evidenceParagraph": "D",
+      "evidenceQuoteExact": "He predicts that we will make contact with other life forms in our universe within the next 20 years.",
+      "paraphraseMapping": {
+        "inQuestion": "make contact with other life forms [D]",
+        "inPassage": "soon contact these beings [A]"
+      },
+      "socraticStep1Vi": "So sánh cụm 'make contact with other life forms' ở câu cuối đoạn [D] với câu kết đoạn [A] ('soon contact these...'): hai cụm này cùng chỉ đối tượng nào?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kỹ năng Đoán từ trong ngữ cảnh bằng phép song hành cấu trúc ('contact these beings' [A] ↔ 'make contact with other life forms' [D]).",
+        "step2DeterministicRescueVi": "Đặt hai câu song song cạnh nhau: Đoạn [A] viết 'contact these beings' (kết hợp chú thích chân trang: 'being = living creature'); cuối đoạn [D] viết 'make contact with other life forms'. Vậy 'life forms' chính là các sinh vật sống ('beings')!",
+        "aiRemediationSpec": {
+          "targetTrapType": "WRONG_PARAGRAPH_MIX",
+          "parallelTopicSeed": "Đoạn 2 câu dùng song song 'protect ocean creatures' ở câu đầu và 'save these marine life forms' ở câu cuối để đoán nghĩa cụm từ tương ứng.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["Shostak", "planets", "messages"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "'Messages' là tin nhắn ta thu nhận ('receive their messages'), còn 'make contact with' phải hướng tới các thực thể sống gửi tin nhắn đó."
+        },
+        "B": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chính xác! 'other life forms' (các dạng sống khác) đồng nghĩa trực tiếp với 'beings' (các sinh vật có trí tuệ) ở đoạn [A] và đầu đoạn [D]."
+        },
+        "C": {
+          "trapType": "LEXICAL_TRAP_EXACT_WORDS",
+          "coachingVi": "'Planets' là nơi ở của sự sống chứ bản thân hành tinh đá không phải là 'life forms' (dạng sống)."
+        }
+      }
+    },
+    {
+      "questionId": "4A-RC-Q5",
+      "pageNumber": 53,
+      "promptEn": "Why does Shostak think we will make contact with intelligent life within the next 20 years?",
+      "options": {
+        "A": "We will have better technology to receive their messages.",
+        "B": "Bigger telescopes will identify more planets like Earth.",
+        "C": "Intelligent life will finally receive messages that we send to them."
+      },
+      "skillType": "DETAIL_PARAPHRASE",
+      "evidenceParagraph": "D",
+      "evidenceQuoteExact": "we may not have the right tools to receive their messages. This is changing, however, says Shostak.",
+      "paraphraseMapping": {
+        "inQuestion": "better technology to receive their messages",
+        "inPassage": "the right tools to receive their messages. This is changing"
+      },
+      "socraticStep1Vi": "Đọc 3 câu cuối đoạn [D] ngay trước mốc 'within the next 20 years': hạn chế nào về thiết bị thu nhận của chúng ta đang thay đổi ('This is changing')?",
+      "tutorNotes": {
+        "bookSkillLinkVi": "Kỹ năng lần ngược đại từ chỉ định 'This is changing' về ngay câu liền trước ở cuối đoạn [D].",
+        "step2DeterministicRescueVi": "Câu liền trước nói: 'we may not have the right tools to receive their messages' (ta chưa có đúng công cụ để NHẬN tin nhắn của họ), rồi nối tiếp 'This is changing'. Nghĩa là công nghệ thu nhận tin nhắn của chúng ta đang ngày càng tốt hơn!",
+        "aiRemediationSpec": {
+          "targetTrapType": "OPPOSITE_MEANING",
+          "parallelTopicSeed": "Đoạn 3 câu về thu âm tiếng cá voi ở vực sâu: trước đây máy thu chưa bắt được sóng âm tần số thấp của chúng, nay thiết bị mới đang thay đổi điều đó.",
+          "optionCount": 3,
+          "lexicalCeiling": "A2",
+          "forbiddenSourceTokens": ["Shostak", "20 years", "telescopes"],
+          "requireEvidenceQuote": true
+        }
+      },
+      "choiceTraps": {
+        "A": {
+          "trapType": "CORRECT",
+          "explanationVi": "Chuẩn xác! 'better technology' diễn đạt lại ý 'have the right tools ... This is changing' để thu nhận tin nhắn từ không gian."
+        },
+        "B": {
+          "trapType": "WRONG_PARAGRAPH_MIX",
+          "coachingVi": "Bẫy ghép nhầm đoạn: việc nhận diện hành tinh nhỏ cỡ Trái Đất thuộc đoạn [C], không phải lý do trực tiếp cho dự đoán thu tín hiệu ở cuối đoạn [D]."
+        },
+        "C": {
+          "trapType": "OPPOSITE_MEANING",
+          "coachingVi": "Bẫy ngược chiều gửi – nhận: đoạn [D] nói chúng ta thu nhận tin nhắn CỦA HỌ ('receive their messages'), không phải họ nhận tin của ta."
+        }
+      }
+    }
+  ],
+  "vocabPracticeGuides": [
+    {
+      "itemId": "4A-VP-A1",
+      "pageNumber": 55,
+      "taskTypeLabel": "Circle the Correct Word (Khoanh chọn 1 trong 2 từ in sẵn)",
+      "sentenceWithBlankEn": "Some scientists use very ( 1. ___ ) radio telescopes to receive messages from intelligent life on distant planets.",
+      "wordBank": ["powerful", "whole"],
+      "targetLemma": "powerful",
+      "grammarSlotHintVi": "Cả hai từ đều là tính từ, nhưng đứng ngay sau trạng từ chỉ mức độ 'very ___' — chỉ TÍNH TỪ PHÂN BẬC (gradable adjective) mới kết hợp được với 'very'!",
+      "meaningBridgeVi": "Không ai nói 'rất toàn bộ' trong tiếng Anh; để thu được sóng yếu từ hành tinh xa, kính viễn vọng vô tuyến cần có công suất lớn thế nào?",
+      "explanationAfterCheckVi": "'very powerful radio telescopes' đúng ngữ pháp (tính từ tuyệt đối 'whole' không đi sau 'very', chỉ dùng 'the whole universe').",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Vocabulary Practice A (Trang 55) — Khoanh từ đúng trong ngữ cảnh thiên văn.",
+        "l1OrTrapHintVi": "Chỉ cho học sinh mẹo ngữ pháp tức thì: đứng sau trạng từ 'very' không bao giờ dùng tính từ chỉ tổng thể 'whole'.",
+        "parallelExampleSeed": "Astronomers built a very powerful camera on top of the mountain."
+      }
+    },
+    {
+      "itemId": "4A-VP-C2",
+      "pageNumber": 55,
+      "taskTypeLabel": "Word Parts (Ghép gốc từ với hậu tố -ful = 'full of')",
+      "sentenceWithBlankEn": "Astronomers need to be very ___ with the expensive equipment they use. (Combine care / harm / power / wonder + -ful)",
+      "wordBank": ["careful", "harmful", "powerful", "wonderful"],
+      "targetLemma": "careful",
+      "grammarSlotHintVi": "Chú ý giới từ cố định ngay sau chỗ trống: 'be very ___ WITH something' (loại ngay tính từ chỉ sự gây hại vì từ đó luôn đi với giới từ 'TO')!",
+      "meaningBridgeVi": "Đứng trước các thiết bị thiên văn đắt tiền ('expensive equipment'), người sử dụng cần giữ thái độ thận trọng giữ gìn ra sao?",
+      "explanationAfterCheckVi": "Gốc 'care' + '-ful' tạo thành cấu trúc chuẩn 'be careful with something' (cẩn thận với vật gì; lưu ý đuôi '-ful' chỉ có một chữ 'l').",
+      "tutorNotes": {
+        "bookSectionLinkVi": "Word Parts C (Trang 55) — Hậu tố tính từ '-ful' ('full of').",
+        "l1OrTrapHintVi": "Phân biệt giới từ đi kèm: 'careful WITH equipment' (cẩn thận giữ gìn thiết bị) khác với 'harmful TO health' (có hại cho sức khỏe).",
+        "parallelExampleSeed": "Students must be very careful with glass tools in the science lab."
+      }
+    }
+  ],
+  "crossUnitLinks": [
+    {
+      "triggerTarget": "4A-RC-Q3",
+      "linkedPriorUnit": "1A",
+      "skillTag": "DETAIL_PARAPHRASE",
+      "trapTrigger": "WRONG_PARAGRAPH_MIX",
+      "proactiveTipVi": "Cảnh báo từ Hồ sơ Kỹ năng của em 🔔: Ở Unit 1, em từng gặp bẫy 'Trộn thông tin đoạn khác' (WRONG_PARAGRAPH_MIX). Câu 3 này có phương án lấy câu đúng ở đoạn [D] lắp sang câu hỏi của đoạn [C] — nhớ kiểm tra đúng đoạn văn nhé!"
+    }
+  ],
+  "endOfLessonGoldenCandidates": [
+    {
+      "lemmaOrSkill": "search",
+      "kind": "vocab",
+      "futureUnitsCount": 5,
+      "transferMiniPromptVi": "Từ 'search' lặp lại ở 5 bài đọc kế tiếp! Em thường dùng Internet hoặc sách báo để 'search for' thông tin gì? Hãy viết 1 câu tiếng Anh ngắn nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: I often search for ___ when I ___.",
+      "sampleModelAnswerEn": "I often search for science videos when I finish my homework.",
+      "acceptedWordForms": ["search", "searches", "searched", "searching"],
+      "acceptedCollocationPatterns": [
+        "\\bsearch(?:es|ed|ing)?\\s+(?:for|online|the)\\b",
+        "\\bto\\s+search\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chọn giới từ chuẩn đi kèm động từ 'search' khi mang nghĩa 'đi tìm kiếm dấu hiệu sự sống':",
+        "options": [
+          { "id": "sr1", "label": "search FOR signs of life", "isCorrect": true, "feedbackVi": "Chuẩn cấu trúc: 'search for something' = tìm kiếm thứ gì!" },
+          { "id": "sr2", "label": "search AT signs of life", "isCorrect": false, "feedbackVi": "Động từ 'search' không đi với 'at' để chỉ mục tiêu tìm kiếm." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "powerful",
+      "kind": "vocab",
+      "futureUnitsCount": 4,
+      "transferMiniPromptVi": "Hãy đặt 1 câu tiếng Anh ngắn dùng tính từ 'powerful' để tả một thiết bị, phương tiện hoặc hiện tượng tự nhiên mà em biết!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: Space rockets have powerful ___ to ___.",
+      "sampleModelAnswerEn": "Modern rockets have powerful engines to travel into space.",
+      "acceptedWordForms": ["powerful"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:very|most|more|extremely|a|an)\\s+powerful\\b",
+        "\\bpowerful\\s+\\w+\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Cách viết chính tả nào đúng quy tắc hậu tố '-ful' của bài 4A?",
+        "options": [
+          { "id": "pw1", "label": "powerful", "isCorrect": true, "feedbackVi": "Chính xác! Mọi tính từ ghép hậu tố '-ful' đều rút gọn còn một chữ 'l'." },
+          { "id": "pw2", "label": "powerfull", "isCorrect": false, "feedbackVi": "Sai chính tả phổ biến: khi làm hậu tố thì 'full' bỏ bớt 1 chữ 'l' thành '-ful'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "identify",
+      "kind": "vocab",
+      "futureUnitsCount": 2,
+      "transferMiniPromptVi": "Trong học tập hoặc đời sống, khi nào chúng ta cần 'identify' một vật hay một người? Hãy viết 1 câu tiếng Anh ngắn có từ 'identify' nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: Scientists / Students can identify ___ by ___.",
+      "sampleModelAnswerEn": "Astronomers can identify distant planets using space telescopes.",
+      "acceptedWordForms": ["identify", "identifies", "identified", "identifying"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:to|can|could|help|helps)\\s+identify\\b",
+        "\\b(?:identify|identifies|identified)\\s+(?:the|many|more|new|small|distant|different|planets|stars|animals)\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Danh từ nào cùng gia đình từ với động từ 'identify'?",
+        "options": [
+          { "id": "id1", "label": "identity", "isCorrect": true, "feedbackVi": "Chính xác: identify (v) → identity (n: danh tính — viết tắt trên thẻ ID)!" },
+          { "id": "id2", "label": "idea", "isCorrect": false, "feedbackVi": "'idea' (ý tưởng) là từ khác gốc, không phải danh từ của 'identify'." }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "contact",
+      "kind": "vocab",
+      "futureUnitsCount": 1,
+      "transferMiniPromptVi": "Khi cần 'contact' thầy cô hoặc bạn học để trao đổi bài, em làm cách nào? Viết 1 câu tiếng Anh ngắn có từ 'contact' nhé!",
+      "sentenceFrameHintEn": "Gợi ý khung câu: I usually contact ___ by ___.",
+      "sampleModelAnswerEn": "I usually contact my teacher by email before class.",
+      "acceptedWordForms": ["contact", "contacts", "contacted", "contacting"],
+      "acceptedCollocationPatterns": [
+        "\\b(?:contact|contacts|contacted)\\s+(?:my|our|the|us|them|me|him|her|friends?|teachers?|parents|people|beings)\\b",
+        "\\bmake\\s+contact\\s+with\\b"
+      ],
+      "microDrill": {
+        "promptVi": "Chú ý bẫy giới từ tiếng Việt sang tiếng Anh: câu nào dùng ĐỘNG TỪ 'contact' ĐÚNG ngữ pháp?",
+        "options": [
+          { "id": "ct1", "label": "Please contact me if you need help.", "isCorrect": true, "feedbackVi": "Rất chuẩn! Ngoại động từ 'contact someone' đi trực tiếp không có 'with' (chỉ danh từ 'make contact with someone' mới dùng 'with')." },
+          { "id": "ct2", "label": "Please contact with me if you need help.", "isCorrect": false, "feedbackVi": "Lỗi dịch từng chữ từ tiếng Việt: động từ 'contact' KHÔNG đi kèm 'with'!" }
+        ]
+      }
+    },
+    {
+      "lemmaOrSkill": "DETAIL_PARAPHRASE",
+      "kind": "skill",
+      "futureUnitsCount": 16,
+      "transferMiniPromptVi": "Phản xạ 20 giây chống bẫy Trộn Đoạn (WRONG_PARAGRAPH_MIX):",
+      "microDrill": {
+        "promptVi": "Đọc 2 câu: '[C] Rovers cannot land on Jupiter because it is made of gas. [D] Sending a probe to Jupiter takes five years because of the huge distance.' — Vì sao tàu tự hành KHÔNG THỂ ĐÁP XUỐNG Sao Mộc?",
+        "excerptEn": "[C] Rovers cannot land on Jupiter because it is made of gas. [D] Sending a probe to Jupiter takes five years because of the huge distance.",
+        "options": [
+          { "id": "dp1", "label": "Vì Sao Mộc cấu tạo từ khí gas nên không có bề mặt rắn để đáp.", "isCorrect": true, "feedbackVi": "Chính xác! Bám đúng câu trả lời của đoạn [C], không bị chi tiết đúng ở đoạn [D] đánh lạc hướng." },
+          { "id": "dp2", "label": "Vì khoảng cách bay tới Sao Mộc mất tới 5 năm.", "isCorrect": false, "feedbackVi": "Dính đúng bẫy trộn nhầm đoạn [D] (WRONG_PARAGRAPH_MIX): khoảng cách giải thích thời gian bay chứ không giải thích việc không thể đáp xuống!" }
+        ]
+      }
+    }
+  ]
+}
