@@ -3927,7 +3927,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
   const index = "/api/v1/recordings";
   const room = await createRoom(admin, "Drive fixture");
   const other = await createRoom(admin, "Other Drive fixture");
-  const settings = await admin.put(
+  const settings = await admin.post(
     `${index}/admin/workspaces/${room.workspaceId}/settings`,
     { data: { enabled: true } },
   );
@@ -4043,6 +4043,25 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
         liveDrive ? /Kho Drive đã dùng/ : /5120 MiB.*10240 MiB/,
       ),
     ).toBeVisible();
+    const folderResponse = dashboardPage.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === index + "/admin/folder",
+    );
+    await overview
+      .getByRole("button", { name: "Kiểm tra thư mục ghi" })
+      .click();
+    const folderProbe = await folderResponse;
+    expect(folderProbe.status()).toBe(200);
+    expect((await folderProbe.json()).writable).toBe(true);
+    await expect(overview.getByText(/ · Có quyền ghi$/)).toBeVisible();
+    const destination = overview.getByRole("link", { name: "Mở thư mục gốc" });
+    if (process.env.ILW_EXPECT_DRIVE_ROOT) {
+      await expect(destination).toHaveAttribute(
+        "href",
+        "https://drive.google.com/drive/folders/" +
+          process.env.ILW_EXPECT_DRIVE_ROOT,
+      );
+    }
     const liveRow = overview
       .getByRole("listitem")
       .filter({ hasText: "Drive fixture" });

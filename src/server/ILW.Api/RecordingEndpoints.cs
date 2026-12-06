@@ -47,10 +47,11 @@ internal static class RecordingEndpoints
             return Results.Ok(new { classes, uploading, configured = policy.Enabled });
         });
         admin.MapGet("/quota", QuotaAsync);
+        admin.MapGet("/folder", FolderAsync);
         admin.MapGet("/workspaces/{workspace:guid}/settings", async (Guid workspace, RecordingPolicy policy,
             RecordingLibrary library, CancellationToken cancellation) =>
             Results.Ok(new { configured = policy.Enabled, enabled = await library.AllowedAsync(workspace, cancellation) }));
-        admin.MapPut("/workspaces/{workspace:guid}/settings", async (Guid workspace, AllowRecordingRequest request,
+        admin.MapMethods("/workspaces/{workspace:guid}/settings", [HttpMethods.Post, HttpMethods.Put], async (Guid workspace, AllowRecordingRequest request,
             RecordingLibrary library, CancellationToken cancellation) =>
         {
             await library.SetAllowedAsync(workspace, request.Enabled, cancellation);
@@ -70,6 +71,20 @@ internal static class RecordingEndpoints
     {
         if (!policy.Enabled) return Results.NoContent();
         try { return Results.Ok(await cloud.QuotaAsync(cancellation)); }
+        catch (DriveAuthorizationRequiredException)
+        {
+            return Results.Json(new { status = "authorization_required" }, statusCode: 503);
+        }
+    }
+
+    private static async Task<IResult> FolderAsync(RecordingPolicy policy, IRecordingCloudStore cloud, CancellationToken cancellation)
+    {
+        if (!policy.Enabled || policy.RootFolder is not { } folder) return Results.NoContent();
+        try
+        {
+            var writable = await cloud.CanAddToRootAsync(folder, cancellation);
+            return Results.Ok(new { folderId = folder, writable });
+        }
         catch (DriveAuthorizationRequiredException)
         {
             return Results.Json(new { status = "authorization_required" }, statusCode: 503);

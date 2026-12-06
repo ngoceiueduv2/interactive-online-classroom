@@ -18,6 +18,7 @@ internal interface IRecordingCloudStore
     Task DeleteAsync(string file, CancellationToken cancellation);
     Task<HttpResponseMessage> StreamAsync(string file, RangeHeaderValue? range, CancellationToken cancellation);
     Task<DriveQuota> QuotaAsync(CancellationToken cancellation);
+    Task<bool> CanAddToRootAsync(string folder, CancellationToken cancellation);
 }
 
 internal sealed class GoogleDriveRecordingStore(
@@ -27,7 +28,7 @@ internal sealed class GoogleDriveRecordingStore(
 {
     private readonly SemaphoreSlim credentials = new(1);
     private readonly SemaphoreSlim months = new(1);
-    private readonly Dictionary<string, string> folders = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Root, string Month), string> folders = new();
     private (string Value, DateTimeOffset Expires) token;
     private sealed record CachedQuota(DriveQuota Value, DateTimeOffset Expires);
     private volatile CachedQuota? quota;
@@ -124,14 +125,28 @@ internal sealed class GoogleDriveRecordingStore(
         return value;
     }
 
+    public async Task<bool> CanAddToRootAsync(string folder, CancellationToken cancellation)
+    {
+        using var response = await RequestAsync(HttpMethod.Get,
+            $"/drive/v3/files/{Id(folder)}?fields=mimeType,trashed,capabilities(canAddChildren)&supportsAllDrives=true", cancellation);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return false;
+        using var body = await JsonAsync(response, cancellation);
+        var root = body.RootElement;
+        return root.TryGetProperty("mimeType", out var type) && type.GetString() == "application/vnd.google-apps.folder" &&
+            root.TryGetProperty("trashed", out var trashed) && trashed.ValueKind == JsonValueKind.False &&
+            root.TryGetProperty("capabilities", out var capabilities) &&
+            capabilities.TryGetProperty("canAddChildren", out var add) && add.ValueKind == JsonValueKind.True;
+    }
+
     private async Task<string> MonthAsync(DateTime month, CancellationToken cancellation)
     {
         var name = month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        var root = Id(policy.RootFolder);
+        var key = (root, name);
         await months.WaitAsync(cancellation);
         try
         {
-            if (folders.TryGetValue(name, out var cached)) return cached;
-            var root = Id(policy.RootFolder);
+            if (folders.TryGetValue(key, out var cached)) return cached;
             var filter = $"'{root}' in parents and name = '{name}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
             using var list = await RequestAsync(HttpMethod.Get,
                 "/drive/v3/files?fields=files(id)&pageSize=1&q=" + Uri.EscapeDataString(filter), cancellation);
@@ -148,7 +163,7 @@ internal sealed class GoogleDriveRecordingStore(
                 folder = Id(created.RootElement.GetProperty("id").GetString());
             }
             if (folders.Count >= 12) folders.Clear();
-            return folders[name] = folder;
+            return folders[key] = folder;
         }
         finally { months.Release(); }
     }

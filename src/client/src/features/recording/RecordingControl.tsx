@@ -70,6 +70,7 @@ export function RecordingResult({ recorder, text }: Props) {
     cloud,
     available,
     cloudBytes,
+    driveRetrying,
   } = useRecording(recorder);
   if (cloud) {
     const active = phase === "recording" || phase === "paused";
@@ -96,6 +97,11 @@ export function RecordingResult({ recorder, text }: Props) {
     return (
       <div className={styles.result}>
         <span role="status">{message}</span>{" "}
+        {active && driveRetrying && (
+          <span role="status">
+            Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.
+          </span>
+        )}{" "}
         {active && (
           <button type="button" onClick={() => recorder.stop()}>
             Dừng và lưu

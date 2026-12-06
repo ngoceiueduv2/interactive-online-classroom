@@ -66,6 +66,12 @@ class DriveMock(BaseHTTPRequestHandler):
             return self.reply(200, {"files": [{"id": "fixture-month"}]})
         if path.endswith("/about"):
             return self.reply(200, {"storageQuota": {"usage": "5368709120", "limit": "10737418240"}})
+        if path == "/drive/v3/files/fixture-root":
+            return self.reply(200, {
+                "mimeType": "application/vnd.google-apps.folder",
+                "trashed": False,
+                "capabilities": {"canAddChildren": True},
+            })
         item = self.files.get(path.rsplit("/", 1)[-1])
         if item is None:
             return self.reply(404)

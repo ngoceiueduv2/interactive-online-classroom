@@ -41,6 +41,7 @@ type Status = {
   recovering?: boolean;
   cloud?: boolean;
   cloudBytes?: number;
+  driveRetrying?: boolean;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
@@ -299,7 +300,12 @@ export class LocalRecorder {
     const scope = this.scope;
     const role = this.role;
     const cloud = this.cloudCredentials;
-    this.update({ phase: "starting", error: undefined, cloudBytes: undefined });
+    this.update({
+      phase: "starting",
+      error: undefined,
+      cloudBytes: undefined,
+      driveRetrying: false,
+    });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
     let mixer: AudioMix | undefined;
@@ -527,11 +533,15 @@ export class LocalRecorder {
       .then((value) => {
         run.retries = 0;
         run.retryAt = undefined;
+        if (this.run === run && this.view.driveRetrying)
+          this.update({ driveRetrying: false });
         return value;
       })
       .catch(() => {
         run.retries = Math.min(5, (run.retries ?? 0) + 1);
         run.retryAt = Date.now() + 1500 * 2 ** run.retries;
+        if (this.run === run && !this.view.driveRetrying)
+          this.update({ driveRetrying: true });
         return undefined;
       })
       .finally(() => {

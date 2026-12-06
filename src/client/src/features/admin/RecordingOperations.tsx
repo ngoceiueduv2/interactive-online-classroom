@@ -138,6 +138,23 @@ export function LiveRecordingOverview({
   const now = useClock();
   const [quota, setQuota] = useState<{ used: number; limit: number | null }>();
   const [driveNeedsAuthorization, setDriveNeedsAuthorization] = useState(false);
+  const [folder, setFolder] = useState<{
+    folderId: string;
+    writable: boolean;
+  }>();
+  const [folderCheck, setFolderCheck] = useState("");
+  async function checkFolder() {
+    setFolder(undefined);
+    setFolderCheck("Đang kiểm tra…");
+    try {
+      const response = await recordingRequest(undefined, "/admin/folder");
+      if (response.status !== 200) throw new Error("Drive folder unavailable");
+      setFolder(await response.json());
+      setFolderCheck("");
+    } catch {
+      setFolderCheck("Chưa kiểm tra được thư mục ghi Drive.");
+    }
+  }
   useEffect(() => {
     let active = true;
     const readQuota = async () => {
@@ -195,6 +212,25 @@ export function LiveRecordingOverview({
               {quota.limit && quota.used >= quota.limit * 0.85
                 ? " · Sắp đầy"
                 : ""}
+            </p>
+          )}
+          {live?.configured && (
+            <button type="button" onClick={() => void checkFolder()}>
+              Kiểm tra thư mục ghi
+            </button>
+          )}
+          {folderCheck && <p role="status">{folderCheck}</p>}
+          {folder && (
+            <p role="status">
+              <a
+                href={`https://drive.google.com/drive/folders/${encodeURIComponent(folder.folderId)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Mở thư mục gốc
+              </a>
+              {" · "}
+              {folder.writable ? "Có quyền ghi" : "Ứng dụng chưa có quyền ghi"}
             </p>
           )}
         </div>
@@ -278,11 +314,7 @@ export function WorkspaceRecordingSettings({
     setSaving(true);
     setError(false);
     try {
-      const response = await fetch("/api/v1/recordings" + path, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled }),
-      });
+      const response = await recordingRequest(undefined, path, { enabled });
       if (!response.ok) throw new Error("Settings unavailable");
       setSettings((previous) => previous && { ...previous, enabled });
     } catch {
