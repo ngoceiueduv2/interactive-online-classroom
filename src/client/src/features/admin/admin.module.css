@@ -203,6 +203,13 @@
   overflow-wrap: anywhere;
   font-size: 0.92rem;
 }
+.liveRecordingOptIn {
+  margin-inline-start: 0.55rem;
+}
+.liveRecordingOptIn button {
+  padding: 0.18rem 0.5rem;
+  font-size: 0.76rem;
+}
 .filters :is(input, select),
 .editor :is(input, select) {
   min-height: 2.55rem;

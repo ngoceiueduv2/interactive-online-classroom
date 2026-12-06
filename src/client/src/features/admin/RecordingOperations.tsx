@@ -14,6 +14,7 @@ export type ActiveClass = {
   book?: { title: string };
   page?: string;
   teacherRecording: boolean;
+  cloudRecordingEnabled: boolean;
 };
 type Live = {
   classes: ActiveClass[];
@@ -25,6 +26,7 @@ const mib = (bytes: number) => Math.round(bytes / 1048576);
 export function useLiveClasses(enabled: boolean) {
   const [snapshot, setSnapshot] = useState<{ data: Live; received: number }>();
   const [error, setError] = useState(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let busy = false;
@@ -61,8 +63,8 @@ export function useLiveClasses(enabled: boolean) {
       window.clearInterval(refresh);
       document.removeEventListener("visibilitychange", refreshOnVisible);
     };
-  }, [enabled]);
-  return { snapshot, error };
+  }, [enabled, revision]);
+  return { snapshot, error, refresh: () => setRevision((value) => value + 1) };
 }
 
 function useClock() {
@@ -133,6 +135,7 @@ function PairedTime({
 export function LiveRecordingOverview({
   snapshot,
   error,
+  refresh,
 }: ReturnType<typeof useLiveClasses>) {
   const live = snapshot?.data;
   const now = useClock();
@@ -268,18 +271,65 @@ export function LiveRecordingOverview({
                 {room.book &&
                   ` · ${room.book.title}${room.page ? ` · ${room.page}` : ""}`}
                 {live.configured &&
-                  room.teacherOnline &&
-                  (room.teacherRecording
-                    ? committed === undefined
-                      ? " · Đang chờ kho Drive"
-                      : ` · Đang ghi, đã tải ${mib(committed)} MiB`
-                    : " · Chưa ghi hình")}
+                  (room.teacherRecording ? (
+                    committed === undefined ? (
+                      " · Đang chờ kho Drive"
+                    ) : (
+                      ` · Đang ghi, đã tải ${mib(committed)} MiB`
+                    )
+                  ) : room.cloudRecordingEnabled ? (
+                    room.teacherOnline && room.studentOnline ? (
+                      " · Chờ máy giáo viên bắt đầu ghi"
+                    ) : (
+                      " · Ghi tự động khi đủ hai người"
+                    )
+                  ) : (
+                    <EnableLiveRecording
+                      workspace={room.workspaceId}
+                      refresh={refresh}
+                    />
+                  ))}
               </li>
             );
           })}
         </ul>
       )}
     </section>
+  );
+}
+
+function EnableLiveRecording({
+  workspace,
+  refresh,
+}: {
+  workspace: string;
+  refresh: () => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  async function enable() {
+    setSaving(true);
+    setError(false);
+    try {
+      const response = await recordingRequest(
+        undefined,
+        `/admin/workspaces/${workspace}/settings`,
+        { enabled: true },
+      );
+      if (!response.ok) throw new Error("Settings unavailable");
+      refresh();
+    } catch {
+      setSaving(false);
+      setError(true);
+    }
+  }
+  return (
+    <span className={styles.liveRecordingOptIn}>
+      <button type="button" disabled={saving} onClick={() => void enable()}>
+        {saving ? "Đang bật…" : "Bật ghi tự động"}
+      </button>
+      {error && <span role="alert">Chưa bật được ghi.</span>}
+    </span>
   );
 }
 

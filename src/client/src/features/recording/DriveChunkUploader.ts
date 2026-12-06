@@ -6,6 +6,7 @@ export type RecordingPolicy = {
   configured: boolean;
   cloud: boolean;
   autoStart: boolean;
+  autoStartEnabled?: boolean;
   maxBytes?: number;
 };
 

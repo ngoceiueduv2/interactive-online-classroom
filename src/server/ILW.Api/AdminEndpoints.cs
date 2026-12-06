@@ -160,14 +160,15 @@ internal static class AdminEndpoints
     }
 
     private static async Task<IResult> CreateWorkspaceAsync(CreateWorkspace request, ClassroomStore store,
-        CancellationToken cancellationToken)
+        RecordingPolicy recordingPolicy, CancellationToken cancellationToken)
     {
         var label = request.Label?.Trim();
         if (request.TeacherId == Guid.Empty || request.StudentId == Guid.Empty ||
             label is { Length: > 100 } || label?.Any(char.IsControl) == true) return Results.BadRequest();
         try
         {
-            var links = await store.CreateAsync(request.TeacherId, request.StudentId, label is "" ? null : label, cancellationToken);
+            var links = await store.CreateAsync(request.TeacherId, request.StudentId, label is "" ? null : label,
+                recordingPolicy.EnableOnNewWorkspaces, cancellationToken);
             return links is null
                 ? Results.BadRequest()
                 : Results.Ok(new { links.WorkspaceId, TeacherPath = $"/room#{links.TeacherToken}", StudentPath = $"/room#{links.StudentToken}" });

@@ -43,6 +43,7 @@ type RoomState = {
   teacherOnline: boolean;
   teacherReserved?: boolean;
   tutorMode?: string;
+  cloudRecordingEnabled?: boolean;
   studentOnline: boolean;
   shareOwner: Role | null;
   recordings?: RecordingActivity[];
@@ -639,7 +640,23 @@ export class Classroom {
       state.revision < current.state.revision
     )
       return;
-    this.update({ room: { ...current, state } });
+    let policy = this.view.recordingPolicy;
+    if (
+      policy?.configured &&
+      state.cloudRecordingEnabled !== undefined &&
+      policy.cloud !== state.cloudRecordingEnabled
+    ) {
+      policy = {
+        ...policy,
+        cloud: state.cloudRecordingEnabled,
+        autoStart:
+          state.cloudRecordingEnabled &&
+          policy.role === "teacher" &&
+          (policy.autoStartEnabled ?? true),
+      };
+      this.recording.configure(policy, this.token, this.resumeKey);
+    }
+    this.update({ room: { ...current, state }, recordingPolicy: policy });
     this.recording.observe(
       current.workspaceId,
       current.role,

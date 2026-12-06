@@ -155,10 +155,15 @@ export class LocalRecorder {
   }
 
   configure(policy: RecordingPolicy, token: string, seat: string) {
+    const wasCloud = !!this.cloudCredentials;
     this.policy = policy;
     this.cloudCredentials =
       policy.cloud && policy.role === "teacher" ? { token, seat } : undefined;
-    this.update({ cloud: !!this.cloudCredentials });
+    if (wasCloud && !this.cloudCredentials) {
+      if (this.run?.uploader) this.stop();
+      else this.cancelPendingSource();
+    }
+    this.update({ cloud: !!this.cloudCredentials || !!this.run?.uploader });
     if (policy.legacyLocal && this.canCapture) void this.refreshDraft();
   }
 
@@ -225,7 +230,11 @@ export class LocalRecorder {
       legacyServer: false,
     });
     if (this.run) this.stop(false);
-    else if (this.view.phase === "starting" || this.view.phase === "waiting") {
+    else this.cancelPendingSource();
+  }
+
+  private cancelPendingSource() {
+    if (this.view.phase === "starting" || this.view.phase === "waiting") {
       this.revision++;
       this.pairChanged?.();
       this.update({ phase: "idle" });
@@ -294,8 +303,13 @@ export class LocalRecorder {
       this.view.recovering ||
       this.view.phase === "starting" ||
       this.view.phase === "waiting"
-    )
+    ) {
+      void source?.then((capture) => {
+        if (!("error" in capture))
+          capture.stream.getTracks().forEach((track) => track.stop());
+      });
       return;
+    }
     const revision = ++this.revision;
     const scope = this.scope;
     const role = this.role;
@@ -595,6 +609,7 @@ export class LocalRecorder {
     } finally {
       window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
+      if (!this.cloudCredentials) this.update({ cloud: false });
       if (run.uploader && this.view.phase === "failed") {
         const draft = await this.drafts
           .send({ kind: "find", scope: this.scope + "-drive" })

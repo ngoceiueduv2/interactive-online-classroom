@@ -52,9 +52,9 @@ internal static class RecordingEndpoints
             RecordingLibrary library, CancellationToken cancellation) =>
             Results.Ok(new { configured = policy.Enabled, enabled = await library.AllowedAsync(workspace, cancellation) }));
         admin.MapMethods("/workspaces/{workspace:guid}/settings", [HttpMethods.Post, HttpMethods.Put], async (Guid workspace, AllowRecordingRequest request,
-            RecordingLibrary library, CancellationToken cancellation) =>
+            Rooms rooms, CancellationToken cancellation) =>
         {
-            await library.SetAllowedAsync(workspace, request.Enabled, cancellation);
+            await rooms.SetCloudRecordingAsync(workspace, request.Enabled, cancellation);
             return Results.NoContent();
         });
         admin.MapGet("/workspaces/{workspace:guid}/history", (Guid workspace, RecordingLibrary library, CancellationToken cancellation) =>
@@ -104,6 +104,7 @@ internal static class RecordingEndpoints
             configured = policy.Enabled,
             cloud = enabled,
             maxBytes = policy.MaxBytes,
+            autoStartEnabled = policy.AutoStart,
             autoStart = enabled && policy.AutoStart && member.Role == "teacher"
         });
     }

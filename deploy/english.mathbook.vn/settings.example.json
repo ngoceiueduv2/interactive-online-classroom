@@ -13,6 +13,7 @@
     "Mode": "google_drive",
     "LegacyLocalFileSaveEnabled": false,
     "AutoStartOnTeacherJoin": true,
+    "EnableOnNewWorkspaces": false,
     "SessionMergeGapMinutes": 10,
     "RetentionDays": 30,
     "MaxSegmentMegabytes": 600,

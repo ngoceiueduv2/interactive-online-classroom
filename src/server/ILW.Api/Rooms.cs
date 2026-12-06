@@ -3,7 +3,7 @@ using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline, bool TeacherReserved,
     string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
-    ListeningCue? Listening, StudyViewport? Viewport, string TutorMode)
+    ListeningCue? Listening, StudyViewport? Viewport, string TutorMode, bool CloudRecordingEnabled)
 {
     public bool IndependentRecording => true;
 }
@@ -24,9 +24,10 @@ internal sealed record JoinResult(string WorkspaceId, string Role, string Teache
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record ActiveClassroom(string WorkspaceId, string? Label, string Teacher, string Student,
     DateTimeOffset StartedAt, int PairedSeconds, bool TeacherOnline, bool StudentOnline,
-    LessonReference? Book, string? Page, bool TeacherRecording);
+    LessonReference? Book, string? Page, bool TeacherRecording, bool CloudRecordingEnabled);
 
-internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub, ILogger<Rooms> logger) : BackgroundService
+internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub,
+    ILogger<Rooms> logger, RecordingLibrary recordings) : BackgroundService
 {
     private static readonly TimeSpan ReconnectGrace = TimeSpan.FromSeconds(25);
     private readonly SemaphoreSlim gate = new(1);
@@ -55,7 +56,8 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var newSession = room is null;
             room ??= new Room(member.WorkspaceId)
             {
-                TutorMode = await store.TutorModeAsync(Guid.Parse(member.WorkspaceId), cancellationToken) ?? "off"
+                TutorMode = await store.TutorModeAsync(Guid.Parse(member.WorkspaceId), cancellationToken) ?? "off",
+                CloudRecordingEnabled = await recordings.AllowedAsync(Guid.Parse(member.WorkspaceId), cancellationToken)
             };
             room.Documents = documents;
             room.Document = documents.FirstOrDefault(book => book.DocumentId == Guid.Parse(member.WorkspaceId));
@@ -249,7 +251,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                     (int)(room.PairedDuration + (room.PairedSince is { } since ? now - since : TimeSpan.Zero)).TotalSeconds,
                     room.Online("teacher"), room.Online("student"),
                     room.Documents.FirstOrDefault(book => book.DocumentId == room.Focus?.DocumentId) ?? room.Document,
-                    room.Focus?.PageId ?? room.StudentPlace?.PageId, room.Recordings.ContainsKey("teacher")))
+                    room.Focus?.PageId ?? room.StudentPlace?.PageId, room.Recordings.ContainsKey("teacher"), room.CloudRecordingEnabled))
                 .ToArray();
         }
         finally { gate.Release(); }
@@ -286,6 +288,21 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
                 await PublishAsync(room);
             }
             return true;
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task SetCloudRecordingAsync(Guid workspace, bool enabled, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            await recordings.SetAllowedAsync(workspace, enabled, cancellation);
+            if (rooms.TryGetValue(workspace.ToString("D"), out var room) && room.CloudRecordingEnabled != enabled)
+            {
+                room.CloudRecordingEnabled = enabled;
+                await PublishAsync(room);
+            }
         }
         finally { gate.Release(); }
     }
@@ -465,6 +482,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         public StudyFocus? StudentPlace { get; set; }
         public ListeningCue? Listening { get; set; }
         public string TutorMode { get; set; } = "off";
+        public bool CloudRecordingEnabled { get; set; }
         public bool PairBrokenExplicitly { get; set; }
         public Dictionary<string, Seat> Seats { get; } = new();
         public Dictionary<string, RecordingActivity> Recordings { get; } = new();
@@ -481,7 +499,7 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), TeacherReserved, Share?.Role,
-            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode);
+            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode, CloudRecordingEnabled);
 
         public bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
 

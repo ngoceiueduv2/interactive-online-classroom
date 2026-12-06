@@ -3931,6 +3931,66 @@ test("keeps Record unavailable when the classroom server uses the old recording 
   }
 });
 
+test("enables automatic recording for an open class without rejoining", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  test.skip(
+    !process.env.ILW_TEST_DRIVE_MOCK && process.env.ILW_TEST_LIVE_DRIVE !== "1",
+    "Requires an isolated Drive test workspace.",
+  );
+  const label = `Enable recording during class ${crypto.randomUUID().slice(0, 8)}`;
+  const links = await createRoom(admin, label);
+  const settings = `/api/v1/recordings/admin/workspaces/${links.workspaceId}/settings`;
+  const initial = await (await admin.get(settings)).json();
+  expect(initial.enabled).toBe(
+    process.env.ILW_TEST_NEW_WORKSPACE_RECORDING === "1",
+  );
+  await admin.post(settings, { data: { enabled: false } });
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ea3030");
+  const student = await seat(browser, baseURL!, links.studentPath, "#34a853");
+  const operator = await browser.newContext({
+    baseURL,
+    storageState: await admin.storageState(),
+  });
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await connected(teacher, student);
+    const activate = teacher.page.getByRole("button", {
+      name: "Bật lại tự động ghi",
+    });
+    await expect(activate).toHaveCount(0);
+    const dashboard = await operator.newPage();
+    await dashboard.goto("/admin");
+    const row = dashboard.getByRole("listitem").filter({ hasText: label });
+    await row.getByRole("button", { name: "Bật ghi tự động" }).click();
+    await expect(row.getByText(/Chờ máy giáo viên bắt đầu ghi/)).toBeVisible();
+    await expect(activate).toBeEnabled();
+    await teacher.page.evaluate(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        document.documentElement.dataset.fixturePickerOpened = "true";
+        throw new DOMException("Picker cancelled", "AbortError");
+      };
+    });
+    await activate.click();
+    await expect(teacher.page.locator("html")).toHaveAttribute(
+      "data-fixture-picker-opened",
+      "true",
+    );
+    expect((await (await admin.get(settings)).json()).enabled).toBe(true);
+    await admin.post(settings, { data: { enabled: false } });
+    await expect(activate).toHaveCount(0);
+    await connected(teacher, student);
+  } finally {
+    await Promise.all([
+      teacher.context.close(),
+      student.context.close(),
+      operator.close(),
+    ]);
+  }
+});
+
 test("uploads a teacher recording directly and recovers its Drive checkpoint after reload", async ({
   browser,
   baseURL,
@@ -4258,7 +4318,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
       .click();
     await expect(
-      from.getByText("Buổi dạy chưa được ghi tự động."),
+      from.getByText("Chọn Toàn màn hình trên Chrome để ghi tự động."),
     ).toBeVisible();
     await expect(
       from.getByRole("button", { name: "Bật lại tự động ghi" }),

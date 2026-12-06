@@ -88,11 +88,13 @@ export function RecordingResult({ recorder, text }: Props) {
                 ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
                 : phase === "requested" || phase === "recovered"
                   ? "Đã lưu bản ghi lên Drive."
-                  : error
-                    ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
-                    : available
-                      ? "Buổi dạy chưa được ghi tự động."
-                      : undefined;
+                  : error === "screen" || error === "capture"
+                    ? text.recording.errors[error]
+                    : error
+                      ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
+                      : available
+                        ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
+                        : undefined;
     if (!message) return null;
     return (
       <div className={styles.result}>

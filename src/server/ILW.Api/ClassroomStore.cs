@@ -58,7 +58,8 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         }
     }
 
-    public async Task<WorkspaceLinks?> CreateAsync(Guid teacherId, Guid studentId, string? label, CancellationToken cancellationToken)
+    public async Task<WorkspaceLinks?> CreateAsync(Guid teacherId, Guid studentId, string? label, bool recordingEnabled,
+        CancellationToken cancellationToken)
     {
         var workspace = Guid.NewGuid().ToString();
         var teacherToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -67,14 +68,14 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         var inserted = await ExecuteAsync(connection, null, """
             INSERT INTO workspaces
                 (workspace_id, student_id, teacher_name, teacher_account_id, teacher_capability, student_capability,
-                 teacher_invite_protected, student_invite_protected, created_at, label)
+                 teacher_invite_protected, student_invite_protected, created_at, label, cloud_recording_enabled)
             SELECT @workspace, s.student_id, t.display_name, t.account_id, @teacher, @studentToken,
-                   @teacherInvite, @studentInvite, UTC_TIMESTAMP(6), @label
+                   @teacherInvite, @studentInvite, UTC_TIMESTAMP(6), @label, @recordingEnabled
             FROM accounts t JOIN accounts s ON s.account_id = @studentId AND s.role = 'student'
             WHERE t.account_id = @teacherId AND t.role = 'teacher'
             """, cancellationToken, ("@workspace", workspace), ("@studentId", studentId.ToString("D")), ("@teacherId", teacherId.ToString("D")),
             ("@teacher", Digest(teacherToken)), ("@studentToken", Digest(studentToken)), ("@label", (object?)label ?? DBNull.Value),
-            ("@teacherInvite", teacherToken), ("@studentInvite", studentToken));
+            ("@teacherInvite", teacherToken), ("@studentInvite", studentToken), ("@recordingEnabled", recordingEnabled));
         return inserted == 1 ? new(workspace, teacherToken, studentToken) : null;
     }
 
