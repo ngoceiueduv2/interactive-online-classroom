@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Giao diện lớp học và ghi Drive khi đủ hai ghế | [Kiểm thử Chrome và gói Plesk](058-room-ux-and-paired-drive.md) |
 | Gói ZIP đầy đủ và SQL cho shared host Plesk | [Kiểm thử gói Plesk](057-plesk-full-test-package.md) |
 | Trạng thái công việc và Movers/Flyers Unit 7–8 | [Bằng chứng, phần đang chạy và điều kiện còn thiếu](056-open-tasks-and-books.md) |
 | Duyệt Tutor theo câu và Movers/Flyers Unit 3–6 | [Kết quả và ca Chrome](055-book-unit-followup.md) |

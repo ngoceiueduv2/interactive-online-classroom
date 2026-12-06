@@ -48,6 +48,15 @@ const icons = {
     <path d="M20 15a2 2 0 0 1-2 2h-8l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2Z" />
   ),
   note: <path d="M20 14V4H4v16h10l6-6Zm0 0h-6v6M7 8h10m-10 4h7" />,
+  navigate: (
+    <path d="M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5" />
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M9.5 3h5l.5 2.5 2 .9 2.3-1.2 2.5 4.3-1.9 1.6v1.8l1.9 1.6-2.5 4.3-2.3-1.2-2 .9-.5 2.5h-5L9 18.5l-2-.9-2.3 1.2-2.5-4.3L4.1 13v-2L2.2 9.5l2.5-4.3L7 6.4l2-.9Z" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export function ControlIcon({

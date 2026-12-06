@@ -1059,7 +1059,7 @@
         "Record without a local export, keep the class usable on denial, and continue from acknowledged offsets."
       ],
       "verification": [
-        "Chrome capture cancellation and direct resumable upload in the isolated real-Drive test. Physical capture on the target host is covered by ILW-062."
+        "Chrome capture cancellation, paired start, pause and resume, and direct resumable upload in the isolated real-Drive test. Physical capture on the target host is covered by ILW-062."
       ],
       "evidence": [
         "reports/049-google-drive-recording.md",
@@ -1134,7 +1134,7 @@
         "src/client/src/features/admin/RecordingOperations.tsx"
       ],
       "acceptance": [
-        "Report live seat presence, elapsed time, observed uploaded bytes and account quota."
+        "Report live seat presence, paired time and idle status per workspace, observed uploaded bytes and account quota."
       ],
       "verification": [
         "Verify the dashboard lifecycle and upload statistics with the fixture, then live quota and class presence on the isolated HTTPS release build with real Drive."
@@ -1228,13 +1228,13 @@
       "gate": "Post-MVP",
       "priority": "MVP",
       "status": "blocked",
-      "blocker": "The public site returns HTTP 503 on /health/ready. Target-host qualification needs access to verify the effective IIS/Plesk configuration, the existing MariaDB schema and the target Drive configuration.",
+      "blocker": "The public site now returns HTTP 200 on /health/ready. Target-host qualification still needs the updated package and an authorized class with physical capture, the intended Drive folder and playback on IIS/Plesk.",
       "dependsOn": ["ILW-055", "ILW-056", "ILW-057"],
       "requirements": ["FR-09", "FR-17", "FR-21"],
       "outputs": ["deploy/english.mathbook.vn/README.md", "docs/google-oauth-production.md", "reports/056-open-tasks-and-books.md"],
       "acceptance": ["Recover readiness against the intended MariaDB and verify the existing classroom mappings. Run an authorized synthetic class on the target host with whole-screen capture, physical microphones and the intended Drive storage before enabling recording for real classes."],
       "verification": ["Check HTTPS/WSS, readiness and IIS Range playback. Observe upload and checkpoint recovery, playback and revocation, then confirm the target environment handles cleanup and recording without interrupting the call."],
-      "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md", "reports/056-open-tasks-and-books.md", "reports/057-plesk-full-test-package.md"]
+      "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md", "reports/056-open-tasks-and-books.md", "reports/057-plesk-full-test-package.md", "reports/058-room-ux-and-paired-drive.md"]
     },
     {
       "id": "ILW-012",

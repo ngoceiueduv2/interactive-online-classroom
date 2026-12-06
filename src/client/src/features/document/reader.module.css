@@ -200,3 +200,8 @@
   background: #fff;
   box-shadow: 0 0.2rem 0.65rem #17294235;
 }
+.following {
+  color: #34476b;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}

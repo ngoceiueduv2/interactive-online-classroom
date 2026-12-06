@@ -650,6 +650,7 @@ export class Classroom {
       ],
       state.independentRecording === true,
       state.recordings ?? [],
+      state.teacherOnline && state.studentOnline,
     );
     if (!state.teacherOnline || !state.studentOnline) {
       if (

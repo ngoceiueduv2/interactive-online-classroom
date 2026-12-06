@@ -23,6 +23,7 @@ const modes = {
 type Mode = keyof typeof modes;
 type Props = {
   workspace: LearningWorkspace;
+  openSettings: () => void;
   role: "student" | "teacher";
   pageId: string;
   exercises: Exercise[];
@@ -62,6 +63,7 @@ export function TutorLauncher(props: Props) {
 
 function TutorDesk({
   workspace,
+  openSettings,
   role,
   pageId,
   exercises,
@@ -204,6 +206,7 @@ function TutorDesk({
               scenario={mode}
               target={target}
               provider={context.provider}
+              openSettings={openSettings}
             />
           )}
         </>

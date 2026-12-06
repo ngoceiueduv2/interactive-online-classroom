@@ -55,6 +55,7 @@ type Props = {
   language: keyof typeof words;
   active: boolean;
   showTitle: boolean;
+  followTeacher: boolean;
   canPrefetch: boolean;
   pageId?: string;
   onPage?: (id: string) => void;
@@ -77,6 +78,7 @@ export default function LessonReader({
   language,
   active,
   showTitle,
+  followTeacher,
   canPrefetch,
   pageId,
   onPage,
@@ -279,6 +281,7 @@ export default function LessonReader({
           {manifest?.sections && (
             <select
               aria-label={text.contents}
+              disabled={followTeacher}
               title={currentSection?.label ?? text.contents}
               value={currentSection?.pageId ?? ""}
               onChange={(event) =>
@@ -330,6 +333,11 @@ export default function LessonReader({
             <ControlIcon name="next" />
           </button>
         </div>
+        {followTeacher && (
+          <span className={styles.following}>
+            {language === "vi" ? "Theo trang giáo viên" : "Following teacher"}
+          </span>
+        )}
         <DocumentZoom zoom={zoom} setZoom={setZoom} text={text} />
         {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
         {active && videos && (

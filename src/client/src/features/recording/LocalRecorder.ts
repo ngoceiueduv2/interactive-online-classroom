@@ -22,7 +22,9 @@ type AudioInputs = [
 type Phase =
   | "idle"
   | "starting"
+  | "waiting"
   | "recording"
+  | "paused"
   | "saving"
   | "requested"
   | "recovered"
@@ -96,6 +98,8 @@ type Run = {
   draining?: Promise<void>;
   error?: ErrorCode;
   startedAt: number;
+  pausedAt?: number;
+  pausedMillis?: number;
   maxBytes?: number;
   uploader?: DriveChunkUploader;
   uploading?: Promise<boolean | undefined>;
@@ -126,6 +130,8 @@ export class LocalRecorder {
   private revision = 0;
   private policy?: RecordingPolicy;
   private cloudCredentials?: { token: string; seat: string };
+  private paired = false;
+  private pairChanged?: () => void;
 
   constructor(
     private readonly hub: HubConnection,
@@ -176,6 +182,7 @@ export class LocalRecorder {
     names: [className: string, teacherName: string, studentName: string],
     independentRecording: boolean,
     entries: RecordingActivity[],
+    paired: boolean,
   ) {
     const scope = workspaceId.toLowerCase() + "." + role;
     if (this.scope !== scope) {
@@ -188,6 +195,7 @@ export class LocalRecorder {
       .map((name, index) => filePart(name, index === 0 ? 48 : 32))
       .filter(Boolean);
     this.statusOnline = independentRecording;
+    this.setPaired(paired);
     this.update({
       peerRecording:
         independentRecording && entries.some((item) => item.role !== role),
@@ -204,6 +212,7 @@ export class LocalRecorder {
   connectionLost() {
     this.statusOnline = false;
     this.announced = undefined;
+    this.setPaired(false);
     this.update({ peerRecording: false });
   }
 
@@ -215,9 +224,63 @@ export class LocalRecorder {
       legacyServer: false,
     });
     if (this.run) this.stop(false);
-    else if (this.view.phase === "starting") {
+    else if (this.view.phase === "starting" || this.view.phase === "waiting") {
       this.revision++;
+      this.pairChanged?.();
       this.update({ phase: "idle" });
+    }
+  }
+
+  private setPaired(paired: boolean) {
+    if (this.paired === paired) return;
+    this.paired = paired;
+    if (paired) this.pairChanged?.();
+    const run = this.run;
+    if (!run?.uploader) return;
+    if (
+      !paired &&
+      this.view.phase === "recording" &&
+      run.recorder.state !== "inactive"
+    ) {
+      run.recorder.requestData();
+      run.recorder.pause();
+      run.pausedAt = Date.now();
+      if (this.announced?.run === run) {
+        this.announced = undefined;
+        if (this.statusOnline) void this.release(run.id);
+      }
+      this.update({ phase: "paused" });
+    } else if (
+      paired &&
+      this.view.phase === "paused" &&
+      run.recorder.state !== "inactive"
+    ) {
+      run.pausedMillis =
+        (run.pausedMillis ?? 0) + (Date.now() - (run.pausedAt ?? Date.now()));
+      run.pausedAt = undefined;
+      run.recorder.resume();
+      this.update({ phase: "recording" });
+      this.synchronizeAudio();
+      this.announce();
+    }
+  }
+
+  private async waitForPair(video: MediaStreamTrack, revision: number) {
+    while (
+      !this.paired &&
+      revision === this.revision &&
+      video.readyState === "live"
+    ) {
+      this.update({ phase: "waiting" });
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          video.removeEventListener("ended", finish);
+          this.pairChanged = undefined;
+          resolve();
+        };
+        this.pairChanged = finish;
+        video.addEventListener("ended", finish, { once: true });
+      });
     }
   }
 
@@ -228,22 +291,14 @@ export class LocalRecorder {
       !this.scope ||
       this.run ||
       this.view.recovering ||
-      this.view.phase === "starting"
+      this.view.phase === "starting" ||
+      this.view.phase === "waiting"
     )
       return;
     const revision = ++this.revision;
-    const now = new Date();
-    const localDay = now.toLocaleDateString("sv-SE");
-    const localTime = now
-      .toLocaleTimeString("sv-SE", { hour12: false })
-      .replaceAll(":", "-");
-    const seat = this.role === "teacher" ? "Bản giáo viên" : "Bản học sinh";
-    const name =
-      [...this.filenameParts, `${localDay}_${localTime}`, seat].join(" - ") +
-      ".webm";
-    const id = crypto.randomUUID();
+    const scope = this.scope;
+    const role = this.role;
     const cloud = this.cloudCredentials;
-    const key = `${now.getTime()}-${id} ${this.scope}${cloud ? "-drive" : ""} ${name}`;
     this.update({ phase: "starting", error: undefined, cloudBytes: undefined });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
@@ -263,11 +318,27 @@ export class LocalRecorder {
       stream = capture.stream;
       if (revision !== this.revision) return;
       if (!(await ready)) throw new Error("Audio mixer unavailable");
+      if (cloud && !this.paired) await this.waitForPair(video, revision);
+      if (revision !== this.revision) return;
+      if (video.readyState !== "live")
+        throw new Error("Recording source ended");
+      const now = new Date();
+      const localDay = now.toLocaleDateString("sv-SE");
+      const localTime = now
+        .toLocaleTimeString("sv-SE", { hour12: false })
+        .replaceAll(":", "-");
+      const seat = role === "teacher" ? "Bản giáo viên" : "Bản học sinh";
+      const name =
+        [...this.filenameParts, `${localDay}_${localTime}`, seat].join(" - ") +
+        ".webm";
+      const id = crypto.randomUUID();
+      const key = `${now.getTime()}-${id} ${scope}${cloud ? "-drive" : ""} ${name}`;
       const [systemAudio] = stream.getAudioTracks();
       mixer = new AudioMix(context);
       failure = "write";
       draftKey = key;
       await draftWriter.send({ kind: "open", key: draftKey });
+      if (cloud && !this.paired) await this.waitForPair(video, revision);
       if (revision !== this.revision) return;
       void navigator.storage.persist().catch(() => undefined);
       failure = "encoding";
@@ -447,7 +518,7 @@ export class LocalRecorder {
     if (
       !run.uploader ||
       run.uploading ||
-      this.view.phase !== "recording" ||
+      (this.view.phase !== "recording" && this.view.phase !== "paused") ||
       (!onlineEvent && (!navigator.onLine || (run.retryAt ?? 0) > Date.now()))
     )
       return;
@@ -528,7 +599,15 @@ export class LocalRecorder {
   private duration(run: Run) {
     return Math.max(
       0,
-      Math.min(14_400, Math.round((Date.now() - run.startedAt) / 1000)),
+      Math.min(
+        14_400,
+        Math.round(
+          ((run.pausedAt ?? Date.now()) -
+            run.startedAt -
+            (run.pausedMillis ?? 0)) /
+            1000,
+        ),
+      ),
     );
   }
 
@@ -570,6 +649,8 @@ export class LocalRecorder {
       !this.scope ||
       !this.role ||
       this.run ||
+      this.view.phase === "starting" ||
+      this.view.phase === "waiting" ||
       this.view.recovering
     )
       return;

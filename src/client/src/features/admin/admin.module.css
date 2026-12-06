@@ -261,10 +261,34 @@
   overflow-wrap: anywhere;
 }
 .workspaceTable {
-  min-width: 53rem;
+  min-width: 58rem;
 }
-.workspaceTable td:nth-child(4) {
+.workspaceTable td:nth-child(5) {
   max-width: 16rem;
+}
+.activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #465b74;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.activityDot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 50%;
+  background: #8391a3;
+}
+.activity[data-active="true"] .activityDot {
+  background: #bd8316;
+}
+.activity[data-paired="true"] .activityDot {
+  background: #15805a;
+}
+.activity time {
+  font-variant-numeric: tabular-nums;
 }
 .workspaceTable tbody tr:hover {
   background: #f6faf7;

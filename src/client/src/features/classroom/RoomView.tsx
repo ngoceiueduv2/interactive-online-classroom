@@ -27,7 +27,7 @@ import styles from "../../classroom.module.css";
 import { RoomControlsBar } from "./RoomControlsBar";
 import { Media, ParticipantTiles, StageMedia } from "./RoomMedia";
 import { RoomBookSelect, documentKey } from "./RoomBookSelect";
-import { RecordingHistory } from "../recording/RecordingHistory";
+import { RoomSettings } from "./RoomSettings";
 
 const LearningDocument = lazy(() => import("../document/LearningDocument"));
 
@@ -56,6 +56,8 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
     useState<HTMLDivElement | null>(null);
   const [chosenDocument, setChosenDocument] = useState<string>();
   const [shownPdf, setShownPdf] = useState<string>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
   const [manifest, setManifest] = useState<Manifest>();
   const publishViewport = useCallback(
     (viewport: StudyViewport) => classroom.live.viewport(viewport),
@@ -77,6 +79,13 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
   const historyKey = room ? `ilw.page.${room.workspaceId}.${room.role}` : "";
   const teacherPresent = room?.state.teacherOnline === true;
   const followsTeacher = room?.role === "student" && teacherPresent;
+  const selfStudy =
+    room?.role === "student" &&
+    !teacherPresent &&
+    room.state.teacherReserved === false &&
+    room.state.tutorMode !== "off" &&
+    !view.linkOffline &&
+    view.phase === "joined";
   const focus = followsTeacher ? room?.state.focus : undefined;
   const preferredBook =
     chosenDocument ?? (historyKey && rememberedPage(historyKey));
@@ -231,14 +240,9 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
                 workspace={classroom.learning}
                 live={classroom.live}
                 role={room.role}
-                selfStudy={
-                  room.role === "student" &&
-                  !room.state.teacherOnline &&
-                  room.state.teacherReserved === false &&
-                  room.state.tutorMode !== "off" &&
-                  !view.linkOffline &&
-                  view.phase === "joined"
-                }
+                selfStudy={selfStudy}
+                followTeacher={followsTeacher}
+                openSettings={openSettings}
                 studyMode={room.state.tutorMode}
                 discussionOutlet={
                   reading && discussion ? discussionOutlet : null
@@ -316,6 +320,7 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
                         book={book}
                         language={language}
                         bookKey={bookKey}
+                        locked={followsTeacher}
                         choose={(value) => {
                           setChosenDocument(value);
                           rememberPage(historyKey, value);
@@ -367,6 +372,8 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
           connected={connected}
           mineSharing={mineSharing}
           peerSharing={peerSharing}
+          openSettings={openSettings}
+          settingsOpen={settingsOpen}
         />
       </div>
       <aside className={styles.participants} aria-label={text.participants}>
@@ -382,9 +389,6 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
           status={status}
           languagePicker={languagePicker}
         />
-        {view.recordingPolicy?.configured && (
-          <RecordingHistory token={classroom.recordingHistoryToken()} />
-        )}
         <ChatPanel
           thread={classroom.chat}
           role={room.role}
@@ -441,6 +445,25 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
           }}
         />
       </aside>
+      {settingsOpen && (
+        <RoomSettings
+          workspace={classroom.learning}
+          language={language}
+          role={room.role}
+          teacherPresent={teacherPresent || room.state.teacherReserved === true}
+          studyMode={room.state.tutorMode ?? "off"}
+          browserSetupAvailable={
+            selfStudy && room.state.tutorMode === "browser"
+          }
+          pageId={shownPdf}
+          recordingToken={
+            view.recordingPolicy?.configured
+              ? classroom.recordingHistoryToken()
+              : undefined
+          }
+          close={() => setSettingsOpen(false)}
+        />
+      )}
       <Media stream={view.remoteAudio} audio />
     </main>
   );

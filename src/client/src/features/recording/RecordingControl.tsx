@@ -72,30 +72,40 @@ export function RecordingResult({ recorder, text }: Props) {
     cloudBytes,
   } = useRecording(recorder);
   if (cloud) {
-    const active = phase === "recording";
+    const active = phase === "recording" || phase === "paused";
     const message = recovering
       ? "Đang khôi phục bản ghi…"
       : phase === "starting"
         ? text.recording.allowScreen
-        : phase === "saving"
-          ? "Đang đồng bộ bản ghi lên Drive…"
-          : active
-            ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
-            : phase === "requested" || phase === "recovered"
-              ? "Đã lưu bản ghi lên Drive."
-              : error
-                ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
-                : available
-                  ? "Buổi dạy chưa được ghi tự động."
-                  : undefined;
+        : phase === "waiting"
+          ? "Đã chọn màn hình. Ghi tự động khi học sinh vào lớp."
+          : phase === "paused"
+            ? "Đã tạm dừng ghi. Ghi tiếp khi cả hai kết nối lại."
+            : phase === "saving"
+              ? "Đang đồng bộ bản ghi lên Drive…"
+              : active
+                ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
+                : phase === "requested" || phase === "recovered"
+                  ? "Đã lưu bản ghi lên Drive."
+                  : error
+                    ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
+                    : available
+                      ? "Buổi dạy chưa được ghi tự động."
+                      : undefined;
     if (!message) return null;
     return (
       <div className={styles.result}>
         <span role="status">{message}</span>{" "}
+        {active && (
+          <button type="button" onClick={() => recorder.stop()}>
+            Dừng và lưu
+          </button>
+        )}
         {!active &&
           available &&
           !recovering &&
           phase !== "starting" &&
+          phase !== "waiting" &&
           phase !== "saving" && (
             <button type="button" onClick={() => void recorder.record()}>
               Bật lại tự động ghi

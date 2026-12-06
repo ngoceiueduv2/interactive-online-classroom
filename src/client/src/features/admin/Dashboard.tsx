@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { WorkspaceHistory } from "./WorkspaceHistory";
 import { MonthlyReport } from "./MonthlyReport";
-import { LiveRecordingOverview } from "./RecordingOperations";
+import { LiveRecordingOverview, useLiveClasses } from "./RecordingOperations";
 import { sendAdminRequest } from "./adminRequest";
 import type { LessonReference } from "../document/contracts";
 import {
@@ -45,6 +45,7 @@ export function Dashboard({
   notice: string;
 }) {
   const [section, setSection] = useState(readSection);
+  const presence = useLiveClasses(section === "classes");
   const [accounts, setAccounts] = useState<Account[]>();
   const [mappings, setMappings] = useState<MappingPage>();
   const [page, setPage] = useState(1);
@@ -363,7 +364,7 @@ export function Dashboard({
             </button>
           )}
         </header>
-        {section === "classes" && <LiveRecordingOverview />}
+        {section === "classes" && <LiveRecordingOverview {...presence} />}
         {(notice || sessionNotice) && (
           <p className={styles.notice} role="status">
             {sessionNotice || notice}
@@ -371,6 +372,7 @@ export function Dashboard({
         )}
         {section === "classes" && (
           <WorkspacesSection
+            presence={presence}
             draftSearch={draftSearch}
             setDraftSearch={setDraftSearch}
             setSearch={setSearch}

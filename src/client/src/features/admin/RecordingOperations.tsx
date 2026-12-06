@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { recordingRequest } from "../recording/DriveChunkUploader";
 import styles from "./admin.module.css";
 
-type ActiveClass = {
+export type ActiveClass = {
   workspaceId: string;
   label?: string;
   teacher: string;
@@ -22,27 +22,124 @@ type Live = {
 };
 const mib = (bytes: number) => Math.round(bytes / 1048576);
 
-export function LiveRecordingOverview() {
-  const [now, setNow] = useState(Date.now);
-  const [live, setLive] = useState<Live>();
-  const [quota, setQuota] = useState<{ used: number; limit: number | null }>();
-  const [driveNeedsAuthorization, setDriveNeedsAuthorization] = useState(false);
+export function useLiveClasses(enabled: boolean) {
+  const [snapshot, setSnapshot] = useState<{ data: Live; received: number }>();
   const [error, setError] = useState(false);
   useEffect(() => {
-    let active = true;
+    if (!enabled) return;
+    let busy = false;
+    const lifetime = new AbortController();
     const read = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
       try {
-        const response = await recordingRequest(undefined, "/admin/live");
+        const response = await fetch("/api/v1/recordings/admin/live", {
+          cache: "no-store",
+          signal: AbortSignal.any([
+            lifetime.signal,
+            AbortSignal.timeout(8_000),
+          ]),
+        });
         if (!response.ok) throw new Error("Live classes unavailable");
         const data: Live = await response.json();
-        if (active) {
-          setLive(data);
+        if (!lifetime.signal.aborted) {
+          setSnapshot({ data, received: Date.now() });
           setError(false);
         }
       } catch {
-        if (active) setError(true);
+        if (!lifetime.signal.aborted) setError(true);
+      } finally {
+        busy = false;
       }
     };
+    void read();
+    const refresh = window.setInterval(() => void read(), 10_000);
+    const refreshOnVisible = () => void read();
+    document.addEventListener("visibilitychange", refreshOnVisible);
+    return () => {
+      lifetime.abort();
+      window.clearInterval(refresh);
+      document.removeEventListener("visibilitychange", refreshOnVisible);
+    };
+  }, [enabled]);
+  return { snapshot, error };
+}
+
+function useClock() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(clock);
+  }, []);
+  return now;
+}
+
+const duration = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = String(Math.floor(seconds / 60) % 60).padStart(2, "0");
+  const remainder = String(seconds % 60).padStart(2, "0");
+  return hours ? `${hours}:${minutes}:${remainder}` : `${minutes}:${remainder}`;
+};
+
+export function ClassActivity({
+  room,
+  received,
+  known,
+}: {
+  room?: ActiveClass;
+  received?: number;
+  known: boolean;
+}) {
+  const both = room?.teacherOnline && room.studentOnline;
+  const label = !known
+    ? "Chưa rõ"
+    : both
+      ? "Đang học"
+      : room?.teacherOnline
+        ? "Giáo viên đang chờ"
+        : room?.studentOnline
+          ? "Đang tự học"
+          : "Đã dừng";
+  return (
+    <span
+      className={styles.activity}
+      data-active={known && !!room}
+      data-paired={known && !!both}
+    >
+      <span className={styles.activityDot} aria-hidden="true" />
+      <span>{label}</span>
+      {known && both && room && received !== undefined && (
+        <PairedTime seconds={room.pairedSeconds} received={received} />
+      )}
+    </span>
+  );
+}
+
+function PairedTime({
+  seconds,
+  received,
+}: {
+  seconds: number;
+  received: number;
+}) {
+  const now = useClock();
+  return (
+    <time title="Thời gian hai người học cùng nhau">
+      {duration(seconds + Math.max(0, Math.floor((now - received) / 1000)))}
+    </time>
+  );
+}
+
+export function LiveRecordingOverview({
+  snapshot,
+  error,
+}: ReturnType<typeof useLiveClasses>) {
+  const live = snapshot?.data;
+  const now = useClock();
+  const [quota, setQuota] = useState<{ used: number; limit: number | null }>();
+  const [driveNeedsAuthorization, setDriveNeedsAuthorization] = useState(false);
+  useEffect(() => {
+    let active = true;
     const readQuota = async () => {
       try {
         const response = await recordingRequest(undefined, "/admin/quota");
@@ -64,19 +161,12 @@ export function LiveRecordingOverview() {
         if (active) setQuota(undefined);
       }
     };
-    void read();
     void readQuota();
-    const refresh = window.setInterval(() => {
-      if (!document.hidden) void read();
-    }, 10_000);
-    const clock = window.setInterval(() => setNow(Date.now()), 1000);
     const capacity = window.setInterval(() => {
       if (!document.hidden) void readQuota();
     }, 60_000);
     return () => {
       active = false;
-      window.clearInterval(refresh);
-      window.clearInterval(clock);
       window.clearInterval(capacity);
     };
   }, []);
@@ -89,8 +179,10 @@ export function LiveRecordingOverview() {
         <div>
           <h2>Lớp đang học ngay lúc này</h2>
           {error && <p role="status">Chưa cập nhật được trạng thái lớp.</p>}
-          {live?.classes.length === 0 && <p>Hiện chưa có lớp đang mở.</p>}
-          {!!live?.classes.length && (
+          {!error && live?.classes.length === 0 && (
+            <p>Hiện chưa có lớp đang mở.</p>
+          )}
+          {!error && !!live?.classes.length && (
             <p>{live.classes.length} lớp đang kết nối</p>
           )}
         </div>
@@ -114,7 +206,7 @@ export function LiveRecordingOverview() {
           token.
         </p>
       )}
-      {live && live.classes.length > 0 && (
+      {!error && live && live.classes.length > 0 && (
         <ul className={styles.liveList}>
           {live.classes.map((room) => {
             const seconds = Math.max(
@@ -128,14 +220,15 @@ export function LiveRecordingOverview() {
                   {room.label || `Lớp ${room.workspaceId.slice(0, 8)}`}
                 </strong>{" "}
                 · {room.teacher} và {room.student} ·{" "}
-                {room.teacherOnline && room.studentOnline
-                  ? "Đủ 2 người"
-                  : room.teacherOnline
-                    ? "Chỉ có giáo viên"
-                    : "Học sinh đang tự học"}
-                {" · "}
-                {Math.floor(seconds / 60)} phút {seconds % 60} giây · Học cùng{" "}
-                {Math.floor(room.pairedSeconds / 60)} phút
+                <ClassActivity
+                  room={room}
+                  received={snapshot?.received}
+                  known
+                />
+                <span title="Thời gian phòng đã mở">
+                  {" "}
+                  · Mở {duration(seconds)}
+                </span>
                 {room.book &&
                   ` · ${room.book.title}${room.page ? ` · ${room.page}` : ""}`}
                 {live.configured &&

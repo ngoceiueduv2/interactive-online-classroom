@@ -9,17 +9,20 @@ export function RoomBookSelect({
   language,
   bookKey,
   choose,
+  locked,
 }: {
   books: LessonReference[];
   book: LessonReference;
   language: RoomLanguage;
   bookKey: string;
   choose: (value: string) => void;
+  locked: boolean;
 }) {
   return (
     <select
       aria-label={language === "vi" ? "Tài liệu của lớp" : "Class documents"}
       value={bookKey}
+      disabled={locked}
       title={book.title}
       onChange={(event) => choose(event.currentTarget.value)}
     >

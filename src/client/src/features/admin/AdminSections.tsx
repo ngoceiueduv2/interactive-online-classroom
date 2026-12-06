@@ -7,6 +7,7 @@ import {
   type Mapping,
   type MappingPage,
 } from "./adminViewParts";
+import { ClassActivity, type useLiveClasses } from "./RecordingOperations";
 import styles from "./admin.module.css";
 const calendar = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "short",
@@ -14,6 +15,7 @@ const calendar = new Intl.DateTimeFormat("vi-VN", {
 });
 
 export function WorkspacesSection({
+  presence,
   draftSearch,
   setDraftSearch,
   setSearch,
@@ -29,6 +31,7 @@ export function WorkspacesSection({
   manage,
   history,
 }: {
+  presence: ReturnType<typeof useLiveClasses>;
   draftSearch: string;
   setDraftSearch: (text: string) => void;
   setSearch: (text: string) => void;
@@ -126,6 +129,7 @@ export function WorkspacesSection({
             <thead>
               <tr>
                 <th>Lớp</th>
+                <th>Buổi học</th>
                 <th>Giáo viên</th>
                 <th>Học sinh</th>
                 <th>Tài liệu chính</th>
@@ -141,6 +145,15 @@ export function WorkspacesSection({
                     <small>
                       Tạo {calendar.format(new Date(row.createdAt))}
                     </small>
+                  </td>
+                  <td>
+                    <ClassActivity
+                      room={presence.snapshot?.data.classes.find(
+                        (entry) => entry.workspaceId === row.workspaceId,
+                      )}
+                      received={presence.snapshot?.received}
+                      known={!!presence.snapshot && !presence.error}
+                    />
                   </td>
                   <td>
                     <Person name={row.teacherName} code={row.teacherUsername} />

@@ -13,6 +13,8 @@ export function RoomControlsBar({
   connected,
   mineSharing,
   peerSharing,
+  openSettings,
+  settingsOpen,
 }: {
   classroom: Classroom;
   view: ReturnType<Classroom["snapshot"]>;
@@ -21,7 +23,10 @@ export function RoomControlsBar({
   connected: boolean;
   mineSharing: boolean;
   peerSharing: boolean;
+  openSettings: () => void;
+  settingsOpen: boolean;
 }) {
+  const settings = language === "vi" ? "Cài đặt lớp học" : "Classroom settings";
   return (
     <div className={styles.dock}>
       <RecordingResult recorder={classroom.recording} text={text} />
@@ -83,6 +88,16 @@ export function RoomControlsBar({
         {view.recordingPolicy?.legacyLocal && (
           <RecordButton recorder={classroom.recording} text={text} />
         )}
+        <button
+          type="button"
+          aria-label={settings}
+          title={settings}
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          onClick={openSettings}
+        >
+          <ControlIcon name="settings" />
+        </button>
         <button
           className={styles.leave}
           aria-label={text.leave}

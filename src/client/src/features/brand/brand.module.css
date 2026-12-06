@@ -1,10 +1,13 @@
 .footer {
-  display: grid;
-  gap: 0.35rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 1.1rem;
+  row-gap: 0.35rem;
   margin-top: 1rem;
   padding-top: 0.75rem;
   border-top: 1px solid #d6e0ec;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
 }
 
 .footer nav {

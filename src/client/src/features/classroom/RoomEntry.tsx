@@ -3,7 +3,8 @@ import type { Classroom } from "./Classroom";
 import type { RoomLanguage, RoomWords } from "./roomLanguage";
 import { RecordingResult } from "../recording/RecordingControl";
 import { RecordingHistory } from "../recording/RecordingHistory";
-import { BrandFooter } from "../brand/Brand";
+import { BrandFooter, useBrand } from "../brand/Brand";
+import { ControlIcon } from "./ControlIcon";
 import styles from "../../classroom.module.css";
 export function RoomEntry({
   classroom,
@@ -20,29 +21,40 @@ export function RoomEntry({
   notice: string;
   languagePicker: ReactNode;
 }) {
+  const brand = useBrand();
   return (
     <main className={styles.entry}>
-      <section className={styles.panel}>
+      <section className={styles.joinCard} aria-labelledby="join-title">
         <div className={styles.joinTitle}>
-          <h1>{text.joinTitle}</h1>
+          <a className={styles.joinBrand} href="/">
+            <img src="/brand/mathbook-mark.png" width="36" height="36" alt="" />
+            {brand?.name ?? "MathBook English"}
+          </a>
           {languagePicker}
         </div>
-        <p>{text.joinHelp}</p>
+        <div className={styles.joinIntro}>
+          <h1 id="join-title">{text.joinTitle}</h1>
+          <p>{text.joinHelp}</p>
+        </div>
         <button
-          className={styles.primary}
+          className={`${styles.primary} ${styles.joinButton}`}
           disabled={view.phase !== "idle" || view.recordingPolicy === undefined}
           onClick={() => void classroom.join()}
         >
           {view.phase === "joining"
             ? text.joining
             : view.recordingPolicy?.autoStart
-              ? "Vào phòng & tự động ghi buổi dạy"
+              ? language === "vi"
+                ? "Vào phòng và ghi buổi dạy"
+                : "Join and record"
               : text.join}
+          <ControlIcon name="next" />
         </button>
         {view.recordingPolicy?.cloud && (
-          <p>
-            Máy giáo viên có thể ghi hình và âm thanh buổi học. Bản ghi được lưu
-            tối đa 30 ngày.
+          <p className={styles.joinRecording}>
+            {language === "vi"
+              ? "Giáo viên có thể ghi hình và âm thanh. Bản ghi được lưu tối đa 30 ngày."
+              : "The teacher can record screen and audio. Recordings are available for up to 30 days."}
           </p>
         )}
         {notice && (
@@ -54,7 +66,7 @@ export function RoomEntry({
         {view.recordingPolicy?.configured && (
           <RecordingHistory token={classroom.recordingHistoryToken()} />
         )}
-        <BrandFooter language={language} />
+        <BrandFooter language={language} showBrand={false} />
       </section>
     </main>
   );

@@ -45,6 +45,10 @@ export function ChatPanel({
   const newest = useRef(0);
   const [unread, setUnread] = useState(false);
   const words = text.chat;
+  const clock = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const canSend = state.pending.length < chatQueueLimit && !!draft.trim();
 
   useLayoutEffect(() => {
@@ -92,8 +96,9 @@ export function ChatPanel({
         type="button"
         onClick={() => openAnchor(anchor)}
         aria-label={words.openPage(page)}
+        title={words.location(page, number)}
       >
-        {words.location(page, number)}
+        <ControlIcon name="navigate" />
       </button>
     );
   }
@@ -167,29 +172,36 @@ export function ChatPanel({
                 {state.loading ? words.loading : words.empty}
               </p>
             )}
-          {state.messages.map((message, index) => (
-            <article
-              key={message.id}
-              className={styles.message}
-              data-mine={message.role === role}
-              aria-label={message.role === role ? text.you : other}
-            >
-              <p>
-                {message.role !== role &&
-                  state.messages[index - 1]?.role !== message.role && (
-                    <span className={styles.author}>{other}</span>
-                  )}
-                <span>{message.body}</span>
-                {message.anchor && anchorButton(message.anchor)}
-              </p>
-            </article>
-          ))}
+          {state.messages.map((message, index) => {
+            const previous = state.messages[index - 1];
+            const time = new Date(message.createdAt);
+            const grouped =
+              previous?.role === message.role &&
+              +time - Date.parse(previous.createdAt) < 120_000;
+            return (
+              <article
+                key={message.id}
+                className={styles.message}
+                data-grouped={grouped}
+                aria-label={message.role === role ? text.you : other}
+              >
+                {!grouped && (
+                  <div className={styles.metadata}>
+                    <strong>{message.role === role ? text.you : other}</strong>
+                    <time dateTime={message.createdAt}>
+                      {clock.format(time)}
+                    </time>
+                  </div>
+                )}
+                <p>
+                  <span>{message.body}</span>
+                  {message.anchor && anchorButton(message.anchor)}
+                </p>
+              </article>
+            );
+          })}
           {state.pending.map((pending, index) => (
-            <article
-              key={pending.id}
-              className={styles.message}
-              data-mine="true"
-            >
+            <article key={pending.id} className={styles.message}>
               <p>
                 {pending.body}
                 {pending.anchor && anchorButton(pending.anchor)}

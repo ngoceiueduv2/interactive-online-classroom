@@ -5,10 +5,10 @@ ILW-051 đến ILW-055 bao gồm cấu hình, ghi hình, khôi phục, xem lại
 | Mốc | Thực hiện và nghiệm thu |
 | --- | --- |
 | ILW-051 | Giữ luồng tải WebM vào Downloads sau cờ cấu hình. Thêm broker OAuth `drive.file`, migration, cấu hình kho và bộ kiểm thử Drive giả lập. |
-| ILW-052 | Khi lớp đã được bật, cú bấm vào phòng của giáo viên mở hộp chọn toàn màn hình. Ghi theo chu kỳ OPFS hiện tại và tải từng khối 8 MiB từ trình duyệt đến Drive. Học sinh thấy trạng thái ghi. Hủy chọn nguồn hoặc lỗi lưu vẫn cho phép dạy. |
+| ILW-052 | Khi lớp đã được bật, cú bấm vào phòng của giáo viên mở hộp chọn toàn màn hình. Ứng dụng chờ đủ hai ghế mới ghi. Thiếu một ghế thì tạm dừng và tự tiếp tục khi kết nối lại. Ghi theo chu kỳ OPFS hiện tại và tải từng khối 8 MiB từ trình duyệt đến Drive. Học sinh thấy trạng thái ghi. Hủy chọn nguồn hoặc lỗi lưu vẫn cho phép dạy. |
 | ILW-053 | Giữ dữ liệu OPFS đến khi máy chủ xác minh tệp. Khi mở lại đúng lớp bằng cùng hồ sơ trình duyệt, thử tiếp từ số byte Drive xác nhận. Gom các đoạn phát độc lập trong cửa sổ 10 phút và trình phát lần lượt. |
 | ILW-054 | Xem lịch sử 30 ngày với quyền theo lớp và theo hạn. Chuyển tiếp Range có giới hạn bộ nhớ, thu hồi quyền xem ngay khi hết hạn và thử xóa tệp bằng tiến trình nền. |
-| ILW-055 | Hiện tình trạng lớp đang học và trạng thái kho Drive trên trang quản trị, có số liệu chỉ từ những sự kiện hệ thống quan sát được. |
+| ILW-055 | Hiện trạng thái từng buổi trong bảng lớp và đồng hồ thời gian hai người học cùng nhau. Khu tổng quan hiển thị lớp đang có người và trạng thái kho Drive. Khi cập nhật hiện diện lỗi, bảng hiển thị chưa rõ. |
 
 ## Ảnh hưởng và cách xử lý
 

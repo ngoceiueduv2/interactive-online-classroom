@@ -21,6 +21,8 @@ type Props = {
   lesson: LessonReference;
   role: Role;
   selfStudy: boolean;
+  followTeacher: boolean;
+  openSettings: () => void;
   studyMode?: string;
   language: Language;
   active: boolean;
@@ -51,6 +53,8 @@ export default function LearningDocument(props: Props) {
     lesson,
     role,
     selfStudy,
+    followTeacher,
+    openSettings,
     studyMode,
     language,
     active,
@@ -133,6 +137,7 @@ export default function LearningDocument(props: Props) {
       language={language}
       active={active}
       showTitle={showTitle}
+      followTeacher={followTeacher}
       canPrefetch={canPrefetch}
       pageId={pageId}
       onPage={onPage}
@@ -244,6 +249,7 @@ export default function LearningDocument(props: Props) {
               <TutorLauncher
                 key={frame.metadata.pageId + ":" + role + ":" + studyMode}
                 workspace={workspace}
+                openSettings={openSettings}
                 role={role}
                 pageId={frame.metadata.pageId}
                 exercises={frame.metadata.exercises ?? []}

@@ -907,9 +907,12 @@ test("delivers durable chat only within its classroom and keeps a retried messag
     await expect(
       chat(student).getByText(message, { exact: true }),
     ).toBeVisible();
-    await expect(
-      chat(teacher).getByRole("article", { name: "bạn", exact: true }),
-    ).toHaveText(message);
+    const sent = chat(teacher).getByRole("article", {
+      name: "bạn",
+      exact: true,
+    });
+    await expect(sent.getByText(message, { exact: true })).toBeVisible();
+    await expect(sent.locator("time")).toBeVisible();
     await expect(chat(student).locator("b")).toHaveCount(0);
     expect(
       await teacher.page.evaluate(() =>
@@ -1331,7 +1334,8 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
     await expect(zoom(teacher)).toHaveValue("2");
     await zoom(teacher).selectOption("1.5");
     await expect(zoom(student)).toHaveValue("1.5");
-    await contents(student).selectOption({ label: "Trang vector" });
+    await expect(contents(student)).toBeDisabled();
+    await pageChooser(student).selectOption("2");
     await expect(paper(student, "svg")).toBeVisible();
     await expect(contents(student)).toHaveValue("p003");
     await expect(paper(teacher, "pdf")).toBeVisible();
@@ -2008,6 +2012,11 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     );
     await composer.press("Enter");
     await expect(linkedPage(student)).toBeVisible();
+    await expect(linkedPage(student)).toHaveAttribute(
+      "title",
+      "Trang 8 · Câu 1",
+    );
+    await expect(linkedPage(student)).toHaveText("");
     await expect(
       chat(student).getByText(message, { exact: true }),
     ).toBeVisible();
@@ -2174,6 +2183,8 @@ test("switches books on one pair of links and restores separate answers and chat
   };
   try {
     await Promise.all([join(teacher), join(student)]);
+    await expect(select(student)).toBeDisabled();
+    await expect(select(teacher)).toBeEnabled();
     await save("Bài làm trong sách đầu");
     await select(teacher).selectOption({
       label: "Synthetic practice sheet · v1",
@@ -3763,15 +3774,18 @@ test("keeps a Tutor key on the device and falls back across synthetic Gemini res
       .selectOption("1");
     await page.getByRole("button", { name: "Tutor", exact: true }).click();
     const panel = page.getByRole("dialog", { name: "Tutor", exact: true });
-    await panel.getByRole("button", { name: "Hỏi Tutor AI" }).click();
-    await panel.getByLabel("3. Dán khóa").fill(key);
-    await panel.getByRole("button", { name: "Kiểm tra và lưu" }).click();
+    await panel.getByRole("button", { name: "Thiết lập Tutor AI" }).click();
+    const options = page.getByRole("dialog", { name: "Cài đặt lớp học" });
+    await options.getByLabel("Khóa API Gemini").fill(key);
+    await options.getByRole("button", { name: "Kiểm tra và lưu" }).click();
     await expect(
-      panel.getByText("Đã lưu khóa trên thiết bị này."),
+      options.getByText("Đã lưu khóa trên thiết bị này."),
     ).toBeVisible();
     expect(
       await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
     ).toBe(key);
+    await page.keyboard.press("Escape");
+    await expect(options).toHaveCount(0);
     await panel.getByRole("button", { name: "Hỏi Tutor AI" }).click();
     await expect(panel.getByText("Chỉ ra một chi tiết em thấy.")).toBeVisible();
     expect(providerCalls).toHaveLength(4);
@@ -3780,8 +3794,10 @@ test("keeps a Tutor key on the device and falls back across synthetic Gemini res
       true,
     );
     expect(signaling.every((frame) => !frame.includes(key))).toBe(true);
-    await panel.getByRole("button", { name: "Cài đặt kết nối" }).click();
-    await panel.getByRole("button", { name: "Xóa khóa khỏi thiết bị" }).click();
+    await page.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    await options
+      .getByRole("button", { name: "Xóa khóa khỏi thiết bị" })
+      .click();
     expect(
       await page.evaluate(() => localStorage.getItem("ilw.tutor.gemini")),
     ).toBeNull();
@@ -3982,12 +3998,14 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     let downloads = 0;
     from.on("download", () => downloads++);
     await Promise.all([from.goto(room.teacherPath), to.goto(room.studentPath)]);
-    await Promise.all([
-      from
-        .getByRole("button", { name: "Vào phòng & tự động ghi buổi dạy" })
-        .click(),
-      to.getByRole("button", { name: "Vào phòng", exact: true }).click(),
-    ]);
+    await from
+      .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+      .click();
+    await expect(
+      from.getByText("Đã chọn màn hình. Ghi tự động khi học sinh vào lớp."),
+    ).toBeVisible();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toHaveCount(0);
+    await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
     await expect(
       to.getByRole("button", { name: "Ghi hình", exact: true }),
     ).toHaveCount(0);
@@ -4010,6 +4028,10 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       .toBe(true);
     const dashboardPage = await operator.newPage();
     await dashboardPage.goto("/admin");
+    const savedRow = dashboardPage.getByRole("row").filter({
+      has: dashboardPage.getByText("Drive fixture", { exact: true }),
+    });
+    await expect(savedRow.getByText("Đang học", { exact: true })).toBeVisible();
     const overview = dashboardPage.getByRole("region", {
       name: "Lớp đang học ngay lúc này",
     });
@@ -4026,6 +4048,12 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       .filter({ hasText: "Drive fixture" });
     const earlierClock = await liveRow.innerText();
     await expect.poll(() => liveRow.innerText()).not.toBe(earlierClock);
+    await to.getByRole("button", { name: "Rời phòng" }).click();
+    await expect(
+      from.getByText("Đã tạm dừng ghi. Ghi tiếp khi cả hai kết nối lại."),
+    ).toBeVisible();
+    await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
     const checkpointedChunk = from.waitForResponse(
       (response) =>
         response.url().includes("upload_id=") &&
@@ -4145,6 +4173,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
     );
     console.log("Private playback range verified");
+    await to.getByRole("button", { name: "Cài đặt lớp học" }).click();
     await to.getByText("Các buổi học gần đây (30 ngày)").click();
     await to.getByRole("button", { name: "Xem lại buổi học" }).click();
     await to.getByRole("combobox", { name: "Phần bản ghi" }).selectOption("1");
@@ -4166,6 +4195,10 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       404,
     );
     await to.getByRole("button", { name: "Đóng bản ghi" }).click();
+    await to
+      .getByRole("dialog", { name: "Cài đặt lớp học" })
+      .getByRole("button", { name: "Đóng", exact: true })
+      .click();
     await to.getByRole("button", { name: "Rời phòng" }).click();
     await expect
       .poll(async () => {
@@ -4176,13 +4209,16 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
         );
       })
       .toBe(false);
+    await expect(savedRow.getByText("Đã dừng", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     await from.evaluate(() => {
       navigator.mediaDevices.getDisplayMedia = async () => {
         throw new DOMException("Picker cancelled", "AbortError");
       };
     });
     await from
-      .getByRole("button", { name: "Vào phòng & tự động ghi buổi dạy" })
+      .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
       .click();
     await expect(
       from.getByText("Buổi dạy chưa được ghi tự động."),

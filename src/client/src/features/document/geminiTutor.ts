@@ -3,6 +3,19 @@ import type { TutorPrompt, TutorReply } from "./tutorTypes";
 const storageKey = "ilw.tutor.gemini";
 const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/";
 const responseFields = ["replyVi", "exampleEn", "nextStepVi", "takeaway"];
+const keyListeners = new Set<() => void>();
+
+export function subscribeTutorKey(listener: () => void) {
+  keyListeners.add(listener);
+  const sync = (event: StorageEvent) => {
+    if (event.key === storageKey || event.key === null) listener();
+  };
+  window.addEventListener("storage", sync);
+  return () => {
+    keyListeners.delete(listener);
+    window.removeEventListener("storage", sync);
+  };
+}
 
 export function loadTutorKey() {
   try {
@@ -15,6 +28,7 @@ export function loadTutorKey() {
 export function storeTutorKey(key: string) {
   if (key) localStorage.setItem(storageKey, key);
   else localStorage.removeItem(storageKey);
+  keyListeners.forEach((listener) => listener());
 }
 
 function isReply(value: unknown): value is TutorReply {
