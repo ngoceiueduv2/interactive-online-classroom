@@ -227,7 +227,7 @@ export function evaluateSpoilerShield(
       maskWordFamilyDerivatives: true,
       gateFullSentenceTranslation: true,
       shieldBannerVi:
-        "🛡️ Khiên Chống Giải Hộ (Zone 1 · Phương án chưa nộp): Gia sư không dịch sẵn đáp án A/B/C! Em hãy dùng nút ⊘ gạch loại phương án nhiễu và tự chọn trước khi bấm Kiểm tra nhé.",
+        "🛡️ Chưa mở dịch sẵn đáp án (Zone 1): Gia sư giữ quyền tự suy nghĩ cho em! Hãy dùng nút ⊘ bên trái chữ a/b/c để gạch phương án sai, hoặc bấm '🧭 Mở gợi ý câu này' bên dưới.",
     };
   }
 
@@ -239,7 +239,7 @@ export function evaluateSpoilerShield(
       maskWordFamilyDerivatives: true,
       gateFullSentenceTranslation: false,
       shieldBannerVi:
-        "🛡️ Khiên Chống Giải Hộ (Zone 2 · Hộp từ Word Parts): Đã ẩn biến thể hậu tố (-ance / -ence) để em tự biến đổi từ loại và bấm Kiểm tra trước!",
+        "🛡️ Hộp từ gốc Phần C (Zone 2): Gia sư vẫn giải nghĩa gốc nhưng tạm ẩn đuôi danh từ (-ance / -ence) để em tự biến đổi và bấm Kiểm tra trước!",
     };
   }
 
@@ -251,7 +251,7 @@ export function evaluateSpoilerShield(
       maskWordFamilyDerivatives: true,
       gateFullSentenceTranslation: true,
       shieldBannerVi:
-        "🛡️ Khiên Chống Giải Hộ (Zone 3 · Từ khóa đề bài): Thay vì dịch hộ cả câu hỏi, Gia sư chỉ soi từ khóa điều kiện (VD: 'NOT' = tìm ý KHÔNG có trong bài)!",
+        "🛡️ Từ khóa đề bài (Zone 3): Thay vì dịch hộ cả câu hỏi, Gia sư chỉ làm rõ từ khóa điều kiện quan trọng nhất!",
     };
   }
 
@@ -263,7 +263,7 @@ export function evaluateSpoilerShield(
       maskWordFamilyDerivatives: true,
       gateFullSentenceTranslation: true,
       shieldBannerVi:
-        "🛡️ Khiên Chống Giải Hộ (Zone 4 · Dòng chứa đáp án chưa nộp): Đã ẩn biến thể hậu tố & giữ nhịp tách trục S–V–O để em tự rút ra đáp án!",
+        "🛡️ Dòng chứa đáp án bài tập chưa nộp (Zone 4): Đã tạm ẩn biến thể hậu tố & bản dịch trọn câu để em tự rút ra đáp án!",
     };
   }
 
@@ -486,11 +486,37 @@ const TRAP_LABELS_VI: Record<string, string> = {
   NEGATIVE_STEM_TRUE_DETAIL:
     "Bẫy câu hỏi phủ định 'NOT' (chọn nhầm chi tiết có thật)",
   LEXICAL_TRAP_EXACT_WORDS: "Bẫy trùng chữ bề mặt nhưng sai ý suy luận",
+  ANTECEDENT_ROLE_CONFUSION:
+    "Bẫy nhầm chủ thể thực hiện hành động trong cùng đoạn",
   OPPOSITE_MEANING: "Bẫy ngược nghĩa từ phủ định hoặc ngược chiều chủ động",
   WRONG_PARAGRAPH_MIX: "Bẫy trộn thông tin giữa hai đoạn văn khác nhau",
   NOT_MENTIONED: "Bẫy suy diễn thông tin ngoài bài đọc",
   VOCAB_SLOT_MISMATCH: "Chưa khớp từ loại hoặc hậu tố danh từ (-ance / -ence)",
 };
+
+export function formatSpatialFieldLabelVi(fieldId: string): string {
+  const m = /^p0(\d{2})-([abc])-0(\d)$/.exec(fieldId);
+  if (!m) return fieldId;
+  const pageNum = Number(m[1]);
+  const part = m[2].toUpperCase();
+  const idx = Number(m[3]);
+  if (pageNum === 9) return `Trang 9 · Ô nhãn #${idx}`;
+  if (pageNum === 10 && part === "A") return `Trang 10 · Câu ${idx}`;
+  if (pageNum === 10 && part === "B") return `Trang 10 · Bảng B Cột ${idx}`;
+  return `Trang ${pageNum} · Phần ${part} Ô ${idx}`;
+}
+
+export function formatSpatialExerciseLabelVi(exerciseId: string): string {
+  const map: Record<string, string> = {
+    "p009-a": "Bài A · Nhãn cá heo (Trang 9)",
+    "p010-a": "Phần A · Đọc hiểu 1–5 (Trang 10)",
+    "p010-b": "Bảng B · Phân loại (Trang 10)",
+    "p012-a": "Phần A · Nối nghĩa từ (Trang 12)",
+    "p012-b": "Phần B · Điền từ đoạn văn (Trang 12)",
+    "p012-c": "Phần C · Đổi đuôi danh từ (Trang 12)",
+  };
+  return map[exerciseId] ?? exerciseId.toUpperCase();
+}
 
 export function buildSpatialLearningHistory(params: {
   pagesFields: Readonly<Record<string, SpatialPageFields>>;
@@ -559,7 +585,7 @@ export function buildSpatialLearningHistory(params: {
     topActions.push({
       id: `fix-${firstItem.fieldId}`,
       badgeVi: "🔴 Gỡ bẫy ưu tiên",
-      titleVi: `${cluster.labelVi} (${firstItem.fieldId})`,
+      titleVi: `${cluster.labelVi} (${formatSpatialFieldLabelVi(firstItem.fieldId)})`,
       pageId: coachRef?.pageId ?? firstItem.fieldId.slice(0, 4),
       fieldId: firstItem.fieldId,
       controlId: coachRef?.controlId,
@@ -571,7 +597,7 @@ export function buildSpatialLearningHistory(params: {
     topActions.push({
       id: `check-draft-${d.exerciseId}`,
       badgeVi: "⚪ Đã điền nháp · Quên chấm",
-      titleVi: `Bấm Kiểm tra bài ${d.exerciseId.toUpperCase()} ở ${d.pageId.toUpperCase()}`,
+      titleVi: `Bấm Kiểm tra ${formatSpatialExerciseLabelVi(d.exerciseId)}`,
       pageId: d.pageId,
       fieldId: d.fieldId,
     });
@@ -582,7 +608,7 @@ export function buildSpatialLearningHistory(params: {
     topActions.push({
       id: `fill-blank-${b.fieldId}`,
       badgeVi: "⚪ Còn bỏ trống",
-      titleVi: `Nhảy tới hoàn thành ${b.fieldId} (${b.pageId.toUpperCase()})`,
+      titleVi: `Nhảy tới làm ${formatSpatialFieldLabelVi(b.fieldId)}`,
       pageId: b.pageId,
       fieldId: b.fieldId,
     });

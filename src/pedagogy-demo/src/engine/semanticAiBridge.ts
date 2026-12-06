@@ -407,7 +407,30 @@ export async function evaluateTransferSentence(
   const words = trimmed.split(/\s+/).filter(Boolean);
   const uniqueWords = new Set(words.map((w) => w.toLowerCase()));
 
-  // Step 2 (Deterministic Form & Anti-Spam Guard)
+  // Step 2 (Deterministic Negative-Before-Length & Negative-Before-Positive Law):
+  // Scan Auditor's l1InterferenceRules FIRST whenever >= 2 words are present so short L1 calques
+  // (e.g., 3-word "*Dolphins very intelligent" or "*I contact with...") get exact veteran-teacher coaching
+  // instead of a generic 4-word length prompt!
+  if (words.length >= 2 && uniqueWords.size >= 2) {
+    const matchedL1 = matchAuditorL1Interference(
+      trimmed,
+      options.lexicalItem?.tutorNotes?.l1InterferenceRules,
+    );
+    if (matchedL1) {
+      return {
+        source: "AUDITOR_RULE",
+        decisionMode: "SCRIPT_DETERMINISTIC",
+        latencyMs: Math.max(1, Math.round(performance.now() - started)),
+        accepted: false,
+        matchedL1Rule: true,
+        praiseVi: "Ý tưởng đặt câu của em rất sát thực tế!",
+        polishedSentenceEn: matchedL1.correctionExampleEn,
+        coachingNoteVi: matchedL1.diagnosticVi,
+      };
+    }
+  }
+
+  // Step 3 (Deterministic Form & Anti-Spam Guard)
   if (
     words.length < 4 ||
     uniqueWords.size < 3 ||
@@ -421,26 +444,6 @@ export async function evaluateTransferSentence(
       praiseVi: "Câu còn hơi ngắn hoặc chưa thành ý trọn vẹn nè!",
       polishedSentenceEn: sampleModelEn,
       coachingNoteVi: `Em thử viết 1 câu hoàn chỉnh (có chủ ngữ + động từ rõ nghĩa, từ 4 chữ trở lên) gắn với "${targetWordOrSkill}" nhé!`,
-    };
-  }
-
-  // Step 3 (Deterministic Negative-Before-Positive Law):
-  // Scan Auditor's l1InterferenceRules BEFORE acceptedWordForms & acceptedCollocationPatterns
-  // so misspellings/word-form traps (*powerfull, *can identity, *I assistance, *contact with) get exact veteran-teacher coaching!
-  const matchedL1 = matchAuditorL1Interference(
-    trimmed,
-    options.lexicalItem?.tutorNotes?.l1InterferenceRules,
-  );
-  if (matchedL1) {
-    return {
-      source: "AUDITOR_RULE",
-      decisionMode: "SCRIPT_DETERMINISTIC",
-      latencyMs: Math.max(1, Math.round(performance.now() - started)),
-      accepted: false,
-      matchedL1Rule: true,
-      praiseVi: "Ý tưởng đặt câu của em rất sát thực tế!",
-      polishedSentenceEn: matchedL1.correctionExampleEn,
-      coachingNoteVi: matchedL1.diagnosticVi,
     };
   }
 

@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Thực nghiệm 3 Học sinh Độc lập (Giỏi · Khá · Trung bình) trên Chromium `1366×768` & Tinh chỉnh UX Không che khuất | [Phát hiện từ 91 ảnh chụp thực tế, cắt ảnh dẫn chứng tại chỗ và kết quả kiểm thử](066-student-persona-trials-and-ux-refinement.md) |
 | Giao diện Không gian Tutor trên Trang Sách Thật (`0%` OCR), Auditor 9 Sách & Reviewer Độc lập | [Đặc tả kỹ thuật, bộ Schema/Skills, kết quả 4 Reviewer phiên sạch và demo trang thật Unit 1A](065-spatial-tutor-ui-and-multibook-auditor.md) |
 | Kiểm toán Đa tác nhân 4 vòng & Chuẩn hóa `Auditor → Tutor → AI` | [Đồng thuận 5 chuyên gia, dữ liệu RE1 chuẩn hóa, cổng P1–P8 và kết quả nghiệm thu](064-multi-agent-pedagogy-review.md) |
 | Demo Hệ thống Sư phạm Thích ứng có Kịch bản (Reading Explorer 1) | [Kiến trúc 3 tầng, Critic Gate và kết quả kiểm thử trình duyệt](063-scripted-adaptive-pedagogy-demo.md) |

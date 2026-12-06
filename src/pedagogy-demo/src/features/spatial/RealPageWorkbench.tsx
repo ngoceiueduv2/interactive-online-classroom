@@ -6,11 +6,17 @@ import {
   UNIT_1A_FIELDS,
   UNIT_1A_V2_PACK,
 } from "../../data/spatialCatalog.ts";
+import type {
+  ChoiceTrapType,
+  LearnerSnapshot,
+} from "../../engine/contracts.ts";
+import { toggleTeacherPinInMemory } from "../../engine/learnerMemoryStore.ts";
 import {
   buildSpatialLearningHistory,
   computeVoronoiHitRect,
   evaluateBehavioralSentinel,
   evaluateSpoilerShield,
+  formatSpatialFieldLabelVi,
   type BehavioralSentinelOutcome,
   type FieldGradeResult,
   type SpatialRect,
@@ -18,6 +24,11 @@ import {
   type TutorLensMode,
 } from "../../engine/spatialTutorEngine.ts";
 import styles from "./RealPageWorkbench.module.css";
+
+interface RealPageWorkbenchProps {
+  snapshot?: LearnerSnapshot;
+  onSnapshotChange?: (next: LearnerSnapshot) => void;
+}
 
 function rectStyle(r: SpatialRect): React.CSSProperties {
   return {
@@ -35,7 +46,81 @@ function centerInSvg(r: SpatialRect): { x: number; y: number } {
   };
 }
 
-export function RealPageWorkbench() {
+function buildCropSlices(regions: readonly SpatialRect[]): SpatialRect[] {
+  if (regions.length === 0) return [];
+  const minX = Math.min(...regions.map((r) => r.x));
+  const minY = Math.min(...regions.map((r) => r.y));
+  const maxRight = Math.max(...regions.map((r) => r.x + r.width));
+  const maxBottom = Math.max(...regions.map((r) => r.y + r.height));
+  const spanW = maxRight - minX;
+  const spanH = maxBottom - minY;
+
+  const padBox = (boxes: readonly SpatialRect[]): SpatialRect => {
+    const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - 0.014);
+    const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - 0.006);
+    const x1 = Math.min(
+      1,
+      Math.max(...boxes.map((b) => b.x + b.width)) + 0.014,
+    );
+    const y1 = Math.min(
+      1,
+      Math.max(...boxes.map((b) => b.y + b.height)) + 0.007,
+    );
+    return {
+      x: x0,
+      y: y0,
+      width: Math.max(0.05, x1 - x0),
+      height: Math.max(0.016, y1 - y0),
+    };
+  };
+
+  if (regions.length > 1 && (spanW > 0.54 || spanH > 0.2)) {
+    return regions.slice(0, 3).map((r) => padBox([r]));
+  }
+  return [padBox(regions)];
+}
+
+function RealPageCropPreview({
+  printedPage,
+  regions,
+  alt,
+}: {
+  printedPage: number;
+  regions: readonly SpatialRect[];
+  alt: string;
+}) {
+  const slices = useMemo(() => buildCropSlices(regions), [regions]);
+  if (slices.length === 0) return null;
+  return (
+    <div className={styles.evidenceCropList} data-testid="inline-evidence-crop">
+      {slices.map((u, idx) => (
+        <div
+          key={idx}
+          className={styles.evidenceCropFrame}
+          style={{
+            aspectRatio: `${(u.width * 1720).toFixed(1)} / ${(u.height * 2200).toFixed(1)}`,
+          }}
+        >
+          <img
+            className={styles.evidenceCropImg}
+            src={`/api/re1/page/${printedPage}`}
+            alt={`${alt} (${idx + 1})`}
+            style={{
+              width: `${(100 / u.width).toFixed(3)}%`,
+              height: `${(100 / u.height).toFixed(3)}%`,
+              transform: `translate(-${(u.x * 100).toFixed(3)}%, -${(u.y * 100).toFixed(3)}%)`,
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function RealPageWorkbench({
+  snapshot,
+  onSnapshotChange,
+}: RealPageWorkbenchProps = {}) {
   const [pageId, setPageId] = useState<"p009" | "p010" | "p012">("p009");
   const [lens, setLens] = useState<TutorLensMode>("word");
   const [zoomWide, setZoomWide] = useState(false);
@@ -49,6 +134,10 @@ export function RealPageWorkbench() {
   const [sentenceSvoSolved, setSentenceSvoSolved] = useState<
     Record<string, boolean>
   >({});
+  const [revealedExplanations, setRevealedExplanations] = useState<
+    Record<string, boolean>
+  >({});
+  const [wrongGuessHintVi, setWrongGuessHintVi] = useState<string | null>(null);
 
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [eliminatedOptions, setEliminatedOptions] = useState<
@@ -59,8 +148,15 @@ export function RealPageWorkbench() {
     {},
   );
   const [pinnedForTeacher, setPinnedForTeacher] = useState<
-    { id: string; pageId: string; label: string; region: SpatialRect }[]
+    {
+      id: string;
+      pageId: string;
+      label: string;
+      region: SpatialRect;
+      studentNote?: string;
+    }[]
   >([]);
+  const [pinNoteDraft, setPinNoteDraft] = useState("");
 
   const [sentinelOutcome, setSentinelOutcome] =
     useState<BehavioralSentinelOutcome | null>(null);
@@ -73,6 +169,7 @@ export function RealPageWorkbench() {
     fromPageId: "p010" | "p012";
     label: string;
     controlId: string;
+    highlightRegions: SpatialRect[];
   } | null>(null);
 
   const [shadowingStatusVi, setShadowingStatusVi] = useState<string | null>(
@@ -82,6 +179,9 @@ export function RealPageWorkbench() {
   const pageEnteredAtRef = useRef<number>(Date.now());
   const lastWrongCheckAtRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const sentinelCardRef = useRef<HTMLDivElement | null>(null);
 
   // Instant yield (<100ms) when Teacher enters 1-1 live mode!
   useEffect(() => {
@@ -104,6 +204,30 @@ export function RealPageWorkbench() {
     const id = window.setInterval(() => setNowMs(Date.now()), 500);
     return () => window.clearInterval(id);
   }, [cooldownUntilMs]);
+
+  // Escape key closes active Tutor Popover cleanly
+  useEffect(() => {
+    if (!activeControlId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveControlId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeControlId]);
+
+  // Ensure newly opened Popover header & close button are scrolled cleanly into view on 1366x768
+  useEffect(() => {
+    if (!activeControlId) return;
+    const timer = window.setTimeout(() => {
+      popoverRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [activeControlId]);
 
   const spatialPage = SPATIAL_PAGES[pageId];
   const pageFields = UNIT_1A_FIELDS[pageId];
@@ -166,11 +290,35 @@ export function RealPageWorkbench() {
     [drafts, grades, fieldToCoachControl],
   );
 
-  function selectPage(nextPage: "p009" | "p010" | "p012") {
+  function selectPage(
+    nextPage: "p009" | "p010" | "p012",
+    scrollTargetY?: number,
+  ) {
     setPageId(nextPage);
     setActiveControlId(null);
     setHoveredControlId(null);
+    setWrongGuessHintVi(null);
     pageEnteredAtRef.current = Date.now();
+    window.setTimeout(() => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+      if (scrollTargetY !== undefined) {
+        scroller.scrollTo({
+          top: Math.max(0, scrollTargetY * scroller.scrollHeight - 90),
+          behavior: "smooth",
+        });
+      } else {
+        scroller.scrollTo({ top: 0, behavior: "auto" });
+      }
+    }, 30);
+  }
+
+  function changeLens(nextLens: TutorLensMode) {
+    setLens(nextLens);
+    if (activeControl && activeControl.kind !== nextLens) {
+      setActiveControlId(null);
+      setWrongGuessHintVi(null);
+    }
   }
 
   function handleControlClick(ctrl: TutorControl) {
@@ -178,6 +326,9 @@ export function RealPageWorkbench() {
     setActiveControlId(ctrl.controlId);
     setStepIndex(1);
     setShadowingStatusVi(null);
+    setWrongGuessHintVi(null);
+    const existingPin = pinnedForTeacher.find((p) => p.id === ctrl.controlId);
+    setPinNoteDraft(existingPin?.studentNote ?? "");
     if (ctrl.relatedFieldIds?.length) {
       setUsedHintFields((prev) => {
         const next = { ...prev };
@@ -285,6 +436,10 @@ export function RealPageWorkbench() {
 
     if (outcome.kind === "INCOMPLETE_CHECK_INTERCEPT" && outcome.blockGrading) {
       setPendingIncompleteExId(exerciseId);
+      sentinelCardRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
       return;
     }
     setPendingIncompleteExId(null);
@@ -321,6 +476,28 @@ export function RealPageWorkbench() {
     if (accuracy < 1) {
       lastWrongCheckAtRef.current = Date.now();
     }
+    if (snapshot && onSnapshotChange) {
+      const nextFirstAttempts = { ...(snapshot.questionFirstAttempts ?? {}) };
+      for (const { fid, evalRes } of tentative) {
+        const val = (currentDrafts[fid] ?? "").trim();
+        if (!val || nextFirstAttempts[fid]) continue;
+        nextFirstAttempts[fid] = {
+          questionId: formatSpatialFieldLabelVi(fid),
+          firstOutcome: evalRes.correct
+            ? usedHintFields[fid]
+              ? "aided"
+              : "correct"
+            : "incorrect",
+          firstChoice: val,
+          firstTrapType: (evalRes.trapType ??
+            "VOCAB_SLOT_MISMATCH") as ChoiceTrapType,
+        };
+      }
+      onSnapshotChange({
+        ...snapshot,
+        questionFirstAttempts: nextFirstAttempts,
+      });
+    }
     if (
       outcome.kind === "EARNEST_STRUGGLE_RESCUE" &&
       outcome.recommendedControlId
@@ -332,19 +509,75 @@ export function RealPageWorkbench() {
   }
 
   function togglePinForTeacher(ctrl: TutorControl) {
-    setPinnedForTeacher((prev) => {
-      if (prev.some((p) => p.id === ctrl.controlId)) {
-        return prev.filter((p) => p.id !== ctrl.controlId);
+    const alreadyPinned = pinnedForTeacher.some((p) => p.id === ctrl.controlId);
+    const nextPins = alreadyPinned
+      ? pinnedForTeacher.filter((p) => p.id !== ctrl.controlId)
+      : [
+          ...pinnedForTeacher,
+          {
+            id: ctrl.controlId,
+            pageId,
+            label: ctrl.label,
+            region: ctrl.regions[0],
+            studentNote: pinNoteDraft.trim() || undefined,
+          },
+        ];
+    setPinnedForTeacher(nextPins);
+
+    if (snapshot && onSnapshotChange) {
+      let nextSnap: LearnerSnapshot = {
+        ...snapshot,
+        spatialTeacherPins: nextPins.map((p) => ({
+          id: p.id,
+          pageId: p.pageId,
+          label: p.label,
+          studentNote: p.studentNote,
+        })),
+      };
+      if (ctrl.kind === "word" && ctrl.targetRefId) {
+        const lexSense =
+          UNIT_1A_V2_PACK.lexicalItems.find(
+            (it) =>
+              it.controlId === ctrl.controlId || it.lemma === ctrl.targetRefId,
+          )?.privateReveal.senseVi ?? ctrl.label;
+        nextSnap = toggleTeacherPinInMemory(
+          nextSnap,
+          ctrl.targetRefId,
+          lexSense,
+          "1A",
+        );
+        nextSnap = {
+          ...nextSnap,
+          spatialTeacherPins: nextPins.map((p) => ({
+            id: p.id,
+            pageId: p.pageId,
+            label: p.label,
+            studentNote: p.studentNote,
+          })),
+        };
       }
-      return [
-        ...prev,
-        {
-          id: ctrl.controlId,
-          pageId,
-          label: ctrl.label,
-          region: ctrl.regions[0],
-        },
-      ];
+      onSnapshotChange(nextSnap);
+    }
+  }
+
+  function savePinNote(ctrlId: string, note: string) {
+    setPinNoteDraft(note);
+    setPinnedForTeacher((prev) => {
+      const updated = prev.map((p) =>
+        p.id === ctrlId ? { ...p, studentNote: note.trim() || undefined } : p,
+      );
+      if (snapshot && onSnapshotChange) {
+        onSnapshotChange({
+          ...snapshot,
+          spatialTeacherPins: updated.map((p) => ({
+            id: p.id,
+            pageId: p.pageId,
+            label: p.label,
+            studentNote: p.studentNote,
+          })),
+        });
+      }
+      return updated;
     });
   }
 
@@ -353,13 +586,15 @@ export function RealPageWorkbench() {
     Math.ceil((cooldownUntilMs - nowMs) / 1000),
   );
 
-  // Resolve content for active popover
+  // Resolve content for active popover (prefer exact controlId before lemma fallback!)
   const activeLexical = activeControl
     ? (UNIT_1A_V2_PACK.lexicalItems.find(
-        (it) =>
-          it.controlId === activeControl.controlId ||
-          it.lemma === activeControl.targetRefId,
-      ) ?? null)
+        (it) => it.controlId === activeControl.controlId,
+      ) ??
+      UNIT_1A_V2_PACK.lexicalItems.find(
+        (it) => it.lemma === activeControl.targetRefId,
+      ) ??
+      null)
     : null;
 
   const activeSentence = activeControl
@@ -374,23 +609,49 @@ export function RealPageWorkbench() {
       ) ?? null)
     : null;
 
-  // Compute viewport-clamped popover placement relative to sheet
+  // Compute non-occluding, top-safe popover placement relative to sheet ([0,1]^4 PDF geometry)
   const popoverStyle = useMemo((): React.CSSProperties | undefined => {
     if (!activeControl) return undefined;
     const r0 = activeControl.regions[0];
     const rLast = activeControl.regions[activeControl.regions.length - 1];
-    const placeAbove = r0.y > 0.54;
-    const clampedLeft = Math.max(3, Math.min(48, r0.x * 100));
-    if (placeAbove) {
-      const bottomPct = Math.min(94, (1 - r0.y) * 100 + 1.4);
+    const centerX = r0.x + r0.width / 2;
+
+    // 1. Page 9 (2-column passage + dolphin illustration): place in opposite column so active text & tethers stay 100% uncovered!
+    if (pageId === "p009") {
+      const leftPct = centerX < 0.5 ? 52 : 3;
+      const clampedTop = Math.max(2.5, Math.min(53, r0.y * 100 - 1.5));
       return {
-        left: `${clampedLeft.toFixed(1)}%`,
-        bottom: `${bottomPct.toFixed(1)}%`,
+        left: `${leftPct}%`,
+        width: "45%",
+        top: `${clampedTop.toFixed(1)}%`,
       };
     }
-    const topPct = Math.min(88, (rLast.y + rLast.height) * 100 + 1.2);
-    return { left: `${clampedLeft.toFixed(1)}%`, top: `${topPct.toFixed(1)}%` };
-  }, [activeControl]);
+
+    // 2. Page 10 (Reading Comprehension 1–5 + Categorizing Chart B): never cover options a/b/c or Chart B textareas!
+    if (pageId === "p010") {
+      if (r0.y > 0.6) {
+        return { left: "23%", width: "66%", top: "24%" };
+      }
+      let maxBottom = rLast.y + rLast.height;
+      for (const fid of activeControl.relatedFieldIds ?? []) {
+        const f = pageFields?.fields.find((item) => item.id === fid);
+        for (const opt of f?.options ?? []) {
+          maxBottom = Math.max(maxBottom, opt.region.y + opt.region.height);
+        }
+      }
+      const topPct = Math.max(3, Math.min(58, maxBottom * 100 + 1.4));
+      return { left: "24%", width: "68%", top: `${topPct.toFixed(1)}%` };
+    }
+
+    // 3. Page 12 (Vocabulary Practice A, B, C & Word Bank): place beside Part A inputs or cleanly above Part B / Part C!
+    if (r0.y < 0.36) {
+      return { left: "44%", width: "53%", top: "22%" };
+    }
+    if (r0.y < 0.72) {
+      return { left: "23%", width: "68%", top: "9%" };
+    }
+    return { left: "23%", width: "68%", top: "42%" };
+  }, [activeControl, pageFields, pageId]);
 
   return (
     <section
@@ -438,7 +699,7 @@ export function RealPageWorkbench() {
               className={`${styles.lensBtn} ${
                 lens === "off" ? styles.lensBtnActiveOff : ""
               }`}
-              onClick={() => setLens("off")}
+              onClick={() => changeLens("off")}
               data-testid="lens-off"
             >
               👁️ Đọc & Làm bài
@@ -448,7 +709,7 @@ export function RealPageWorkbench() {
               className={`${styles.lensBtn} ${
                 lens === "word" ? styles.lensBtnActiveWord : ""
               }`}
-              onClick={() => setLens("word")}
+              onClick={() => changeLens("word")}
               data-testid="lens-word"
             >
               🔍 Giải thích Từ
@@ -458,7 +719,7 @@ export function RealPageWorkbench() {
               className={`${styles.lensBtn} ${
                 lens === "sentence" ? styles.lensBtnActiveSentence : ""
               }`}
-              onClick={() => setLens("sentence")}
+              onClick={() => changeLens("sentence")}
               data-testid="lens-sentence"
             >
               📐 Giải thích Câu
@@ -468,7 +729,7 @@ export function RealPageWorkbench() {
               className={`${styles.lensBtn} ${
                 lens === "coach" ? styles.lensBtnActiveCoach : ""
               }`}
-              onClick={() => setLens("coach")}
+              onClick={() => changeLens("coach")}
               data-testid="lens-coach"
             >
               🧭 Dẫn bài & Sơ đồ
@@ -538,18 +799,18 @@ export function RealPageWorkbench() {
         <div className={styles.lensHintBanner}>
           <span>
             {teacherLiveMode
-              ? "👻 Chế độ Giáo viên 1–1: Gia sư tự học đã thu gọn tức thì (<100ms); hiển thị các huy hiệu chỗ học sinh sai lặp và ghim hỏi ngay trên mặt sách."
+              ? "👻 Chế độ Giáo viên 1–1: Gia sư tự học đã thu gọn tức thì; hiển thị ngay các vị trí học sinh sai lặp hoặc ghim hỏi trên mặt sách."
               : lens === "word"
-                ? "🔍 Đang bật Giải thích Từ (0% OCR · Tọa độ dựng sẵn [0,1]^4): Bấm vào từ tô vàng để xem dây nối manh mối; các ô đáp án A/B/C vẫn bấm làm bài bình thường!"
+                ? "🔍 Đang bật Giải thích Từ: Bấm vào từ tô vàng để xem dây nối manh mối; các ô đáp án A/B/C vẫn khoanh làm bài bình thường!"
                 : lens === "sentence"
-                  ? "📐 Đang bật Giải thích Câu: Rê chuột xem dải câu đa dòng (kể cả câu lượn quanh ảnh cá heo) sáng liền mạch; bấm để tách nhịp '/' và nối đại từ."
+                  ? "📐 Đang bật Giải thích Câu: Rê chuột xem dải câu đa dòng sáng liền mạch; bấm để tách ý chính và xem đại từ thay cho từ nào."
                   : lens === "coach"
-                    ? "🧭 Đang bật Dẫn bài & Sơ đồ: Bấm vào câu hỏi hoặc bảng phân loại để xem gợi ý từng bước và cửa sổ đối chiếu xuyên trang."
-                    : "👁️ Chế độ Đọc & Làm bài sạch: Vẫn có thể bấm nhanh vào từ mục tiêu gạch chấm mờ hoặc điền/khoanh đáp án trực tiếp."}
+                    ? "🧭 Đang bật Dẫn bài & Sơ đồ: Bấm vào câu hỏi hoặc bảng phân loại để xem gợi ý từng bước và đoạn trích dẫn chứng Trang 9."
+                    : "👁️ Chế độ Đọc & Làm bài sạch: Có thể bấm nhanh vào từ mục tiêu gạch chấm mờ hoặc điền/khoanh đáp án trực tiếp."}
           </span>
         </div>
 
-        <div className={styles.sheetScroller}>
+        <div className={styles.sheetScroller} ref={scrollerRef}>
           <div
             className={`${styles.sheet} ${
               zoomWide ? styles.sheetWide : styles.sheetFit
@@ -578,6 +839,19 @@ export function RealPageWorkbench() {
                 ))}
               </>
             )}
+
+            {/* Cross-page Evidence Bookmark Highlights on Page 9 when flipped from Page 10 */}
+            {returnBookmark &&
+              pageId === "p009" &&
+              !teacherLiveMode &&
+              returnBookmark.highlightRegions.map((reg, idx) => (
+                <div
+                  key={`bm-hl-${idx}`}
+                  className={`${styles.linkedHighlight} ${styles.linkedClue}`}
+                  style={rectStyle(reg)}
+                  data-testid="cross-page-source-highlight"
+                />
+              ))}
 
             {/* Same-page Linked Region Highlights (z-index 1) */}
             {activeControl &&
@@ -663,6 +937,9 @@ export function RealPageWorkbench() {
             {/* Layer z-index 3: AnswerFields & Exercise Check buttons (NEVER hijacked by TutorLens!) */}
             {pageFields?.fields.map((field) => {
               const grade = grades[field.id];
+              const isMissingInPendingCheck =
+                Boolean(pendingIncompleteExId) &&
+                Boolean(sentinelOutcome?.missingFieldIds.includes(field.id));
               if (field.type === "single-choice" && field.options) {
                 return field.options.map((opt) => {
                   const optKey = `${field.id}:${opt.id}`;
@@ -676,7 +953,22 @@ export function RealPageWorkbench() {
                     >
                       <button
                         type="button"
-                        aria-label={`${field.id} phương án ${opt.id.toUpperCase()}`}
+                        title="Gạch loại phương án nhiễu (hoặc bấm chuột phải)"
+                        aria-label={`Gạch loại ${formatSpatialFieldLabelVi(field.id)} phương án ${opt.id.toUpperCase()}`}
+                        data-testid={`strike-opt-${field.id}-${opt.id}`}
+                        className={styles.strikeToggleBtn}
+                        onClick={() =>
+                          setEliminatedOptions((prev) => ({
+                            ...prev,
+                            [optKey]: !prev[optKey],
+                          }))
+                        }
+                      >
+                        ⊘
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${formatSpatialFieldLabelVi(field.id)} phương án ${opt.id.toUpperCase()}`}
                         data-testid={`field-opt-${field.id}-${opt.id}`}
                         className={`${styles.optionCircleBtn} ${
                           selected ? styles.optionCircleSelected : ""
@@ -686,7 +978,11 @@ export function RealPageWorkbench() {
                               ? styles.optionCircleCorrect
                               : styles.optionCircleWrong
                             : ""
-                        } ${eliminated ? styles.optionEliminated : ""}`}
+                        } ${eliminated ? styles.optionEliminated : ""} ${
+                          isMissingInPendingCheck
+                            ? styles.optionPendingBlank
+                            : ""
+                        }`}
                         onContextMenu={(e) => {
                           e.preventDefault();
                           setEliminatedOptions((prev) => ({
@@ -701,21 +997,6 @@ export function RealPageWorkbench() {
                           }));
                         }}
                       />
-                      <button
-                        type="button"
-                        title="Gạch loại phương án nhiễu (hoặc bấm chuột phải)"
-                        aria-label={`Gạch loại ${field.id} ${opt.id}`}
-                        data-testid={`strike-opt-${field.id}-${opt.id}`}
-                        className={styles.strikeToggleBtn}
-                        onClick={() =>
-                          setEliminatedOptions((prev) => ({
-                            ...prev,
-                            [optKey]: !prev[optKey],
-                          }))
-                        }
-                      >
-                        ⊘
-                      </button>
                       {eliminated && (
                         <span
                           className={styles.strikeBannerLine}
@@ -736,17 +1017,19 @@ export function RealPageWorkbench() {
                   >
                     {field.multiline ? (
                       <textarea
-                        aria-label={field.id}
+                        aria-label={formatSpatialFieldLabelVi(field.id)}
                         data-testid={`field-input-${field.id}`}
                         className={`${styles.fieldTextarea} ${
                           grade
                             ? grade.correct
                               ? styles.fieldGradeCorrect
                               : styles.fieldGradeWrong
-                            : ""
+                            : isMissingInPendingCheck
+                              ? styles.fieldPendingBlank
+                              : ""
                         }`}
                         value={drafts[field.id] ?? ""}
-                        placeholder="VD: a, c"
+                        placeholder="Gõ ký hiệu (a–f)"
                         onCompositionStart={() => {
                           composingRef.current = true;
                         }}
@@ -763,7 +1046,7 @@ export function RealPageWorkbench() {
                     ) : (
                       <input
                         type="text"
-                        aria-label={field.id}
+                        aria-label={formatSpatialFieldLabelVi(field.id)}
                         data-testid={`field-input-${field.id}`}
                         maxLength={field.maxLength ?? 64}
                         className={`${styles.fieldInput} ${
@@ -771,7 +1054,9 @@ export function RealPageWorkbench() {
                             ? grade.correct
                               ? styles.fieldGradeCorrect
                               : styles.fieldGradeWrong
-                            : ""
+                            : isMissingInPendingCheck
+                              ? styles.fieldPendingBlank
+                              : ""
                         }`}
                         value={drafts[field.id] ?? ""}
                         onCompositionStart={() => {
@@ -802,27 +1087,41 @@ export function RealPageWorkbench() {
                 exGrades.length === ex.fieldIds.length
                   ? ` · ${exGrades.filter((g) => g.correct).length}/${ex.fieldIds.length}`
                   : "";
+              const isIncompleteHere =
+                pendingIncompleteExId === ex.id && Boolean(sentinelOutcome);
               return (
-                <button
+                <div
                   key={ex.id}
-                  type="button"
-                  data-testid={`check-exercise-${ex.id}`}
-                  disabled={remainingCooldownSec > 0}
+                  className={styles.exerciseCheckWrap}
                   style={{
                     left: `${(ex.region.x * 100).toFixed(2)}%`,
                     top: `${(ex.region.y * 100).toFixed(2)}%`,
                   }}
-                  className={`${styles.exerciseCheckBtn} ${
-                    remainingCooldownSec > 0
-                      ? styles.exerciseCheckBtnCooldown
-                      : ""
-                  }`}
-                  onClick={() => runExerciseCheck(ex.id)}
                 >
-                  {remainingCooldownSec > 0
-                    ? `⏳ Đọc kỹ ${remainingCooldownSec}s`
-                    : `✓ Kiểm tra${scoreLabel}`}
-                </button>
+                  <button
+                    type="button"
+                    data-testid={`check-exercise-${ex.id}`}
+                    disabled={remainingCooldownSec > 0}
+                    className={`${styles.exerciseCheckBtn} ${
+                      remainingCooldownSec > 0
+                        ? styles.exerciseCheckBtnCooldown
+                        : ""
+                    }`}
+                    onClick={() => runExerciseCheck(ex.id)}
+                  >
+                    {remainingCooldownSec > 0
+                      ? `⏳ Đọc kỹ ${remainingCooldownSec}s`
+                      : `✓ Kiểm tra${scoreLabel}`}
+                  </button>
+                  {isIncompleteHere && sentinelOutcome ? (
+                    <span
+                      className={styles.inlineIncompletePill}
+                      data-testid={`inline-incomplete-${ex.id}`}
+                    >
+                      ⚠️ Còn {sentinelOutcome.missingFieldIds.length} ô trống
+                    </span>
+                  ) : null}
+                </div>
               );
             })}
 
@@ -881,11 +1180,12 @@ export function RealPageWorkbench() {
                       className={`${styles.ghostBadge} ${styles.ghostBadgePin}`}
                       style={{
                         left: `${(pin.region.x * 100).toFixed(2)}%`,
-                        top: `${(pin.region.y * 100).toFixed(2)}%`,
+                        top: `${Math.max(1, pin.region.y * 100 - 0.6).toFixed(2)}%`,
                       }}
                       data-testid={`teacher-ghost-pin-${pin.id}`}
                     >
                       🙋 Học sinh ghim hỏi
+                      {pin.studentNote ? `: "${pin.studentNote}"` : ""}
                     </div>
                   ))}
                 {pageFields?.fields.map((f) => {
@@ -910,9 +1210,10 @@ export function RealPageWorkbench() {
               </>
             )}
 
-            {/* Layer z-index 6: Viewport-Clamped Anchored Tutor Popover */}
+            {/* Layer z-index 6: Viewport-Clamped Non-Occluding Anchored Tutor Popover */}
             {activeControl && !teacherLiveMode && popoverStyle && (
               <div
+                ref={popoverRef}
                 className={styles.anchoredPopover}
                 style={popoverStyle}
                 data-testid="spatial-anchored-popover"
@@ -942,14 +1243,62 @@ export function RealPageWorkbench() {
 
                 {/* Blocked Option/Stem handling */}
                 {shieldDecision?.blockedChoiceOrStem ? (
-                  <p className={styles.stepText}>
-                    {activeControl.targetRefId === "stem-not"
-                      ? "💡 Gợi ý Đề bài: Chữ 'NOT' in hoa yêu cầu em tìm 1 phương án KHÔNG ĐƯỢC NHẮC ĐẾN trong bài. Hãy đối chiếu từng đáp án với 3 tiêu đề phụ ở Trang 9!"
-                      : "💡 Mẹo phòng thi: Em hãy đọc kỹ từng phương án, bấm biểu tượng ⊘ cạnh chữ a/b/c để gạch bỏ phương án sai rõ ràng, rồi bấm '✓ Kiểm tra' để mở khóa giải phẫu chi tiết!"}
-                  </p>
+                  <>
+                    <p className={styles.stepText}>
+                      {activeControl.targetRefId === "stem-not"
+                        ? "💡 Gợi ý Đề bài: Chữ 'NOT' in hoa yêu cầu em tìm 1 phương án KHÔNG ĐƯỢC NHẮC ĐẾN trong bài. Hãy đối chiếu từng đáp án với 3 tiêu đề phụ ở Trang 9!"
+                        : "💡 Mẹo làm bài: Em có thể bấm nút ⊘ bên trái chữ a/b/c để gạch phương án sai, hoặc mở khung dẫn dắt của câu hỏi này để xem đoạn trích dẫn chứng Trang 9!"}
+                    </p>
+                    {activeControl.relatedFieldIds?.[0] &&
+                      fieldToCoachControl[activeControl.relatedFieldIds[0]] && (
+                        <div className={styles.popoverActions}>
+                          <button
+                            type="button"
+                            className={`${styles.actionPillBtn} ${styles.actionPillPrimary}`}
+                            data-testid="open-question-coach-from-shield"
+                            onClick={() => {
+                              const ref =
+                                fieldToCoachControl[
+                                  activeControl.relatedFieldIds![0]
+                                ];
+                              if (ref) {
+                                const coachCtrl = controlsById.get(
+                                  ref.controlId,
+                                );
+                                if (coachCtrl) {
+                                  setLens("coach");
+                                  handleControlClick(coachCtrl);
+                                }
+                              }
+                            }}
+                          >
+                            🧭 Mở gợi ý tìm dẫn chứng câu này
+                          </button>
+                        </div>
+                      )}
+                  </>
                 ) : activeControl.kind === "word" ? (
                   /* WORD POINTER FLOW */
                   <>
+                    {/* Inline footnote crop preview when footnote sits far down the page on 1366x768 */}
+                    {(activeControl.linkedRegions ?? [])
+                      .filter((lr) => lr.role === "footnote")
+                      .map((lr, idx) => (
+                        <div
+                          key={`fn-crop-${idx}`}
+                          className={styles.crossPagePeek}
+                        >
+                          <div>
+                            <strong>🔎 {lr.label} (xem nhanh tại chỗ):</strong>
+                          </div>
+                          <RealPageCropPreview
+                            printedPage={spatialPage.printedPageNumber}
+                            regions={lr.regions}
+                            alt={lr.label ?? "Chú thích chân trang"}
+                          />
+                        </div>
+                      ))}
+
                     {activeLexical ? (
                       <>
                         {activeLexical.gearTier === "GEAR_2_GUIDED_DISCOVERY" &&
@@ -958,10 +1307,18 @@ export function RealPageWorkbench() {
                           <>
                             <p className={styles.stepText}>
                               <strong>
-                                Bước 1 · Đoán nghĩa qua dây nối vàng:
+                                Bước 1 · Đoán nghĩa qua dây nối cam:
                               </strong>{" "}
                               {activeLexical.publicGuide.discoveryQuestionVi}
                             </p>
+                            {wrongGuessHintVi ? (
+                              <div
+                                className={styles.wrongGuessBanner}
+                                data-testid="spatial-wrong-guess-nudge"
+                              >
+                                🤔 {wrongGuessHintVi}
+                              </div>
+                            ) : null}
                             <div className={styles.choiceStack}>
                               {(
                                 activeLexical.publicGuide.guessOptionLabelsVi ??
@@ -978,13 +1335,16 @@ export function RealPageWorkbench() {
                                       activeLexical.privateReveal
                                         .correctGuessIndex
                                     ) {
+                                      setWrongGuessHintVi(null);
                                       setWordUnlocked((prev) => ({
                                         ...prev,
                                         [activeControl.controlId]: true,
                                       }));
                                     } else {
-                                      setShadowingStatusVi(
-                                        `💡 Gợi mở thêm: ${activeLexical.publicGuide.seriousnessFallbackHintVi ?? "Nhìn kỹ lại cụm từ được nối dây vàng nhé!"}`,
+                                      setWrongGuessHintVi(
+                                        activeLexical.publicGuide
+                                          .seriousnessFallbackHintVi ??
+                                          "Chưa sát manh mối trên trang sách — em thử phương án khác nhé!",
                                       );
                                     }
                                   }}
@@ -992,6 +1352,21 @@ export function RealPageWorkbench() {
                                   {optLabel}
                                 </button>
                               ))}
+                              <button
+                                type="button"
+                                className={styles.actionPillBtn}
+                                data-testid="spatial-fast-track-word-btn"
+                                onClick={() => {
+                                  setWrongGuessHintVi(null);
+                                  setWordUnlocked((prev) => ({
+                                    ...prev,
+                                    [activeControl.controlId]: true,
+                                  }));
+                                }}
+                              >
+                                ⚡ Em đã biết nghĩa — Mở nhanh Họ từ &amp; Cụm
+                                học thuật
+                              </button>
                             </div>
                           </>
                         ) : (
@@ -1020,7 +1395,7 @@ export function RealPageWorkbench() {
                             <div>{activeLexical.publicGuide.imageryCueVi}</div>
                             {activeLexical.privateReveal.wordFamilyNote && (
                               <div data-testid="spatial-word-family">
-                                <strong>Họ từ:</strong>{" "}
+                                <strong>Họ từ &amp; Cụm đi kèm:</strong>{" "}
                                 {shieldDecision?.maskWordFamilyDerivatives
                                   ? "🔒 Đang tạm khóa biến thể đuôi -ance/-ence cho tới khi em nộp Bài C Trang 12!"
                                   : activeLexical.privateReveal.wordFamilyNote}
@@ -1032,12 +1407,10 @@ export function RealPageWorkbench() {
                     ) : (
                       <div className={styles.revealCard}>
                         {activeControl.targetRefId === "whistle"
-                          ? "🔊 whistle (n): tiếng huýt sáo âm vực cao (đã nối dây xuống Chú thích¹ dưới chân trang)."
+                          ? "🔊 whistle (n): tiếng huýt sáo âm vực cao (xem ảnh cắt Chú thích¹ ngay phía trên)."
                           : activeControl.targetRefId === "back_and_forth"
-                            ? "🔄 back and forth (idiom): qua lại nhiều lần giữa hai phía (cá heo tung hứng rong biển cho nhau)."
-                            : activeControl.targetRefId === "different"
-                              ? "⚖️ different (adj): khác nhau (đi với giới từ 'different FROM'; biến thể danh từ đang khóa cho Bài C)."
-                              : "📘 Xem cụm manh mối được tô sáng bằng dây nối vàng ngay trên mặt sách."}
+                            ? "🔄 back and forth (cụm trạng ngữ): qua lại nhiều lần giữa hai phía (cá heo chuyền rong biển cho nhau)."
+                            : "📘 Xem cụm manh mối được nối dây ngay trên mặt sách."}
                       </div>
                     )}
 
@@ -1136,9 +1509,14 @@ export function RealPageWorkbench() {
                           )}
                         </div>
                         <p className={styles.stepText}>
-                          <strong>Bước 1 · Tìm trục chính (S–V–O):</strong>{" "}
+                          <strong>Bước 1 · Tìm ý chính của câu:</strong>{" "}
                           {activeSentence.publicGuide.coreSvoPromptVi}
                         </p>
+                        {wrongGuessHintVi ? (
+                          <div className={styles.wrongGuessBanner}>
+                            🤔 {wrongGuessHintVi}
+                          </div>
+                        ) : null}
                         {!sentenceSvoSolved[activeControl.controlId] &&
                         activeSentence.publicGuide.coreSvoOptionsVi ? (
                           <div className={styles.choiceStack}>
@@ -1155,11 +1533,16 @@ export function RealPageWorkbench() {
                                       activeSentence.privateReveal
                                         .coreSvoOptionIndex
                                     ) {
+                                      setWrongGuessHintVi(null);
                                       setSentenceSvoSolved((prev) => ({
                                         ...prev,
                                         [activeControl.controlId]: true,
                                       }));
                                       setStepIndex(2);
+                                    } else {
+                                      setWrongGuessHintVi(
+                                        "Chưa khớp với các cụm từ được tách nhịp '/' ở trên — em đọc lại mệnh đề chính rồi chọn lại nhé!",
+                                      );
                                     }
                                   }}
                                 >
@@ -1230,7 +1613,7 @@ export function RealPageWorkbench() {
                           {activeTask.publicGuide.socraticStep1Vi}
                         </p>
 
-                        {/* Cross-Page Evidence Peek when linkedRegions reference another page! */}
+                        {/* Cross-Page Evidence Peek with inline real-scan crop so students don't have to flip back and forth! */}
                         {(activeControl.linkedRegions ?? [])
                           .filter((lr) => lr.pageId && lr.pageId !== pageId)
                           .map((lr, idx) => (
@@ -1241,9 +1624,18 @@ export function RealPageWorkbench() {
                             >
                               <div>
                                 <strong>
-                                  🪟 Đối chiếu xuyên trang ({lr.label}):
+                                  🪟 Đối chiếu tại chỗ ({lr.label}):
                                 </strong>
                               </div>
+                              <RealPageCropPreview
+                                printedPage={
+                                  lr.pageId === "p009"
+                                    ? 9
+                                    : spatialPage.printedPageNumber
+                                }
+                                regions={lr.regions}
+                                alt={lr.label ?? "Đoạn dẫn chứng Trang 9"}
+                              />
                               {pageId !== "p009" && (
                                 <button
                                   type="button"
@@ -1254,12 +1646,13 @@ export function RealPageWorkbench() {
                                       fromPageId: pageId,
                                       label: activeControl.label,
                                       controlId: activeControl.controlId,
+                                      highlightRegions: lr.regions,
                                     });
-                                    selectPage("p009");
+                                    selectPage("p009", lr.regions[0]?.y);
                                   }}
                                 >
-                                  ↗ Lật sang Trang 9 soi toàn đoạn (có nút quay
-                                  lại)
+                                  ↗ Mở rộng trên Trang 9 (tô vàng dẫn chứng + có
+                                  nút quay lại)
                                 </button>
                               )}
                             </div>
@@ -1275,15 +1668,19 @@ export function RealPageWorkbench() {
                           </div>
                         )}
 
-                        {shieldDecision?.isSubmitted && (
-                          <div
-                            className={styles.revealCard}
-                            data-testid="coach-postcheck-explanation"
-                          >
-                            <strong>✅ Giải thích sau Kiểm tra:</strong>{" "}
-                            {activeTask.privateReveal.explanationAfterCheckVi}
-                          </div>
-                        )}
+                        {shieldDecision?.isSubmitted &&
+                          ((activeControl.relatedFieldIds ?? []).every(
+                            (fid) => grades[fid]?.correct,
+                          ) ||
+                            revealedExplanations[activeControl.controlId]) && (
+                            <div
+                              className={styles.revealCard}
+                              data-testid="coach-postcheck-explanation"
+                            >
+                              <strong>✅ Giải thích đáp án:</strong>{" "}
+                              {activeTask.privateReveal.explanationAfterCheckVi}
+                            </div>
+                          )}
 
                         <div className={styles.popoverActions}>
                           {stepIndex < 2 && (
@@ -1296,12 +1693,37 @@ export function RealPageWorkbench() {
                               👉 Mở Bước 2 dẫn dắt sâu hơn
                             </button>
                           )}
+                          {shieldDecision?.isSubmitted &&
+                            !(activeControl.relatedFieldIds ?? []).every(
+                              (fid) => grades[fid]?.correct,
+                            ) &&
+                            stepIndex >= 2 &&
+                            !revealedExplanations[activeControl.controlId] && (
+                              <button
+                                type="button"
+                                className={styles.actionPillBtn}
+                                data-testid="reveal-postcheck-answer-btn"
+                                onClick={() =>
+                                  setRevealedExplanations((prev) => ({
+                                    ...prev,
+                                    [activeControl.controlId]: true,
+                                  }))
+                                }
+                              >
+                                🔓 Xem đáp án &amp; giải thích sau khi tự đối
+                                chiếu
+                              </button>
+                            )}
                           <button
                             type="button"
                             className={styles.actionPillBtn}
                             onClick={() => togglePinForTeacher(activeControl)}
                           >
-                            🙋 Ghim hỏi Thầy/Cô
+                            {pinnedForTeacher.some(
+                              (p) => p.id === activeControl.controlId,
+                            )
+                              ? "✅ Đã ghim hỏi GV"
+                              : "🙋 Ghim hỏi Thầy/Cô"}
                           </button>
                         </div>
                       </>
@@ -1313,6 +1735,23 @@ export function RealPageWorkbench() {
                     )}
                   </>
                 )}
+                {pinnedForTeacher.some(
+                  (p) => p.id === activeControl.controlId,
+                ) && (
+                  <div className={styles.pinNoteBox}>
+                    <input
+                      type="text"
+                      className={styles.pinNoteInput}
+                      value={pinNoteDraft}
+                      onChange={(e) =>
+                        savePinNote(activeControl.controlId, e.target.value)
+                      }
+                      placeholder="Ghi câu hỏi ngắn gửi thầy/cô (VD: đại từ 'their' chỉ ai?)..."
+                      aria-label="Ghi chú câu hỏi gửi giáo viên 1–1"
+                      data-testid="student-pin-note-input"
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1321,9 +1760,9 @@ export function RealPageWorkbench() {
 
       {/* Right Rail: [🧭 Gia sư] Persistent Companion (0% 3-Column Squeeze!) */}
       <aside className={styles.rightRail} data-testid="right-rail-tutor-panel">
-        <div className={styles.railCard}>
+        <div className={styles.railCard} ref={sentinelCardRef}>
           <h3 className={styles.railTitle}>
-            🔔 Cảm biến Sự chú tâm & Kỷ luật (0 AI)
+            🔔 Nhịp Làm Bài &amp; Nhắc nhở Chú tâm
           </h3>
 
           {pendingIncompleteExId && sentinelOutcome && (
@@ -1339,7 +1778,11 @@ export function RealPageWorkbench() {
                   className={styles.actionPillBtn}
                   onClick={() => setPendingIncompleteExId(null)}
                 >
-                  Để em điền nốt ({sentinelOutcome.missingFieldIds.join(", ")})
+                  Để em điền nốt (
+                  {sentinelOutcome.missingFieldIds
+                    .map((fid) => formatSpatialFieldLabelVi(fid))
+                    .join(", ")}
+                  )
                 </button>
                 <button
                   type="button"
@@ -1373,6 +1816,9 @@ export function RealPageWorkbench() {
             </div>
           )}
 
+          <p className={styles.simCaption}>
+            Thử nhanh phản hồi Gia sư theo 3 tình huống học sinh:
+          </p>
           <div className={styles.simButtonsGrid}>
             <button
               type="button"
@@ -1527,7 +1973,9 @@ export function RealPageWorkbench() {
             <ul className={styles.pinList}>
               {pinnedForTeacher.map((p) => (
                 <li key={p.id}>
-                  [{p.pageId.toUpperCase()}] {p.label}
+                  <strong>[{p.pageId.replace("p0", "Trang ")}]</strong>{" "}
+                  {p.label}
+                  {p.studentNote ? ` — 💬 "${p.studentNote}"` : ""}
                 </li>
               ))}
             </ul>

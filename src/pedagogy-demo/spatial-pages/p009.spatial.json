@@ -22,6 +22,18 @@
       "height": 0.015
     },
     {
+      "x": 0.275,
+      "y": 0.265455,
+      "width": 0.208721,
+      "height": 0.015
+    },
+    {
+      "x": 0.12093,
+      "y": 0.284545,
+      "width": 0.345349,
+      "height": 0.015
+    },
+    {
       "x": 0.12093,
       "y": 0.313182,
       "width": 0.168023,
@@ -32,6 +44,12 @@
       "y": 0.343182,
       "width": 0.336628,
       "height": 0.015
+    },
+    {
+      "x": 0.12093,
+      "y": 0.362727,
+      "width": 0.064535,
+      "height": 0.010909
     },
     {
       "x": 0.542442,
@@ -47,6 +65,24 @@
     },
     {
       "x": 0.54186,
+      "y": 0.343182,
+      "width": 0.352326,
+      "height": 0.015
+    },
+    {
+      "x": 0.54186,
+      "y": 0.362273,
+      "width": 0.34186,
+      "height": 0.015
+    },
+    {
+      "x": 0.54186,
+      "y": 0.381364,
+      "width": 0.057558,
+      "height": 0.015
+    },
+    {
+      "x": 0.54186,
       "y": 0.486818,
       "width": 0.110465,
       "height": 0.013182
@@ -55,6 +91,18 @@
       "x": 0.54186,
       "y": 0.516818,
       "width": 0.361047,
+      "height": 0.015
+    },
+    {
+      "x": 0.575581,
+      "y": 0.535909,
+      "width": 0.312209,
+      "height": 0.015
+    },
+    {
+      "x": 0.60407,
+      "y": 0.555,
+      "width": 0.139535,
       "height": 0.015
     }
   ],
@@ -505,7 +553,7 @@
       ],
       "protectionZone": "PASSAGE",
       "isParagraphLead": true,
-      "tier": "ai1",
+      "tier": "scripted",
       "linkedRegions": [
         {
           "role": "antecedent",
@@ -627,7 +675,7 @@
       ],
       "protectionZone": "PASSAGE",
       "isParagraphLead": true,
-      "tier": "ai1",
+      "tier": "scripted",
       "linkedRegions": [
         {
           "role": "footnote",
@@ -684,7 +732,7 @@
         "p010-a-04"
       ],
       "protectionZone": "PASSAGE",
-      "tier": "ai1"
+      "tier": "scripted"
     },
     {
       "controlId": "p009-s-c02",
@@ -765,7 +813,7 @@
       ],
       "protectionZone": "PASSAGE",
       "isParagraphLead": true,
-      "tier": "ai1"
+      "tier": "scripted"
     },
     {
       "controlId": "p009-s-d03",

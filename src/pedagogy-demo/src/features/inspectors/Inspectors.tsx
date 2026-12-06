@@ -38,6 +38,7 @@ export function LearnerMemoryInspector({
   const firstTrapRows = Object.values(
     snapshot.questionFirstAttempts ?? {},
   ).filter((r) => r.firstOutcome !== "correct");
+  const spatialPins = snapshot.spatialTeacherPins ?? [];
 
   return (
     <div className={styles.container} data-testid="memory-inspector-view">
@@ -52,6 +53,27 @@ export function LearnerMemoryInspector({
             Khép kín Tự học ở nhà ↔ Lớp 1–1 trực tiếp
           </span>
         </div>
+
+        {spatialPins.length > 0 ? (
+          <div className={styles.triageBox} data-testid="spatial-pins-handoff">
+            <h3 className={styles.stepTitle}>
+              🙋 Mục học sinh ghim hỏi trên Trang Sách Tương Tác (
+              {spatialPins.length})
+            </h3>
+            <ul className={styles.triageList}>
+              {spatialPins.map((pin) => (
+                <li key={pin.id} className={styles.triageItem}>
+                  <span>
+                    <strong>
+                      [{pin.pageId.replace("p0", "Trang ")}] {pin.label}
+                    </strong>
+                    {pin.studentNote ? ` — 💬 "${pin.studentNote}"` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <div className={styles.triageGrid}>
           <div className={styles.triageBox}>

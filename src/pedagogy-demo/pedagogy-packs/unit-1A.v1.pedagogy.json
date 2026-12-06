@@ -128,9 +128,14 @@
         "parallelExampleSeed": "Mô tả loài quạ hoặc tinh tinh học cách dùng cành cây lấy thức ăn rất nhanh (dùng 'Crows are intelligent animals because...').",
         "l1InterferenceRules": [
           {
-            "pattern": "\\b(?:dolphins?|dogs?|cats?|animals?|people|humans?|he|she|they)\\s+very\\s+intelligent\\b",
-            "diagnosticVi": "Bẫy rơi động từ 'to be' từ tiếng Việt ('rất thông minh'): Trước 'very intelligent' bắt buộc có 'am/is/are'!",
+            "pattern": "^(?:dolphins?|dogs?|cats?|animals?|people|humans?|he|she|they)\\s+(?:very |so |really )?intelligent\\b",
+            "diagnosticVi": "Bẫy rơi động từ 'to be' từ tiếng Việt ('rất thông minh'): Trước '(very) intelligent' bắt buộc có 'am/is/are'!",
             "correctionExampleEn": "Dolphins are very intelligent sea animals."
+          },
+          {
+            "pattern": "(?:[.!?;,]|\\b(?:that|because|think|say))\\s+(?:dolphins?|dogs?|cats?|animals?|they)\\s+(?:very |so )?intelligent\\b",
+            "diagnosticVi": "Bẫy rơi động từ 'to be' ở mệnh đề phụ: Trước '(very) intelligent' bắt buộc có 'is/are'!",
+            "correctionExampleEn": "Many people say that dolphins are very intelligent."
           },
           {
             "pattern": "\\b(?:is|are)\\s+intelligence\\b",
@@ -173,7 +178,7 @@
       "simpleEnglish": "similar to each other in some ways",
       "imageryCueVi": "🪞 Hai tấm gương phản chiếu những thói quen rất gần gũi giữa người và cá heo.",
       "senseVi": "giống nhau, tương đồng",
-      "wordFamilyNote": "alike (tính từ vị ngữ: đứng sau 'be/seem/look', không đứng trực tiếp trước danh từ)",
+      "wordFamilyNote": "alike (đứng cuối vế sau 'are/look': 'dolphins and humans are alike'; trước danh từ phải dùng 'similar')",
       "reclickPolarityQuestionVi": "Đứng sau chữ 'But' ngược với 'differently', từ 'alike' mang nghĩa nào?",
       "reclickPolarityOptions": [
         { "label": "Có điểm tương đồng", "isCorrect": true },
@@ -744,10 +749,11 @@
       "acceptedWordForms": ["assist", "assists", "assisted", "assisting", "assistance"],
       "acceptedCollocationPatterns": [
         "\\bassist(?:s|ed|ing)?\\s+(?:my|our|the|his|her|people|parents|mom|dad|mother|father)\\b",
-        "\\bassist(?:s|ed|ing)?\\s+(?:brother|sister|friends?|teachers?|classmates?|fishermen|others|each other)\\b",
+        "\\bassist(?:s|ed|ing)?\\s+(?:brother|sister|friends?|teachers?|classmates?|fishermen|travelers|others|each other)\\b",
+        "\\b(?:have|has|had|can|could|will|would|also)\\s+assist(?:ed)?\\b",
         "\\b(?:give|gave|gives|need|needs|offer|offers)\\s+assistance\\b",
         "\\b(?:give|gave|gives|need|needs|offer|offers)\\s+\\w+\\s+assistance\\b",
-        "\\bare\\s+assisted\\s+by\\b"
+        "\\b(?:is|are|was|were)\\s+assisted\\s+by\\b"
       ],
       "microDrill": {
         "promptVi": "Chọn câu dùng đúng cấu trúc tự nhiên của động từ 'assist':",
@@ -766,8 +772,9 @@
       "sampleModelAnswerEn": "Dogs are intelligent animals because they understand human signals.",
       "acceptedWordForms": ["intelligent", "intelligence"],
       "acceptedCollocationPatterns": [
-        "\\b(?:is|are|was|were|seem|seems|very|most|an)\\s+intelligent\\b",
-        "\\bintelligent\\s+(?:animals?|person|people|students?|creatures?|life|beings?|methods?|system)\\b",
+        "\\b(?:is|are|was|were|seem|seems|very|most|an|highly)\\s+intelligent\\b",
+        "\\b(?:is|are|was|were)\\s+\\w+\\s+(?:very |so |really |highly )?intelligent\\b",
+        "\\bintelligent\\s+(?:animals?|person|people|students?|creatures?|life|beings?|methods?|system|species)\\b",
         "\\b(?:high|great|human|animal|artificial)\\s+intelligence\\b"
       ],
       "microDrill": {

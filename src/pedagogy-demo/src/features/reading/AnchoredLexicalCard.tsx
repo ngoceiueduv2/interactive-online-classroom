@@ -230,6 +230,16 @@ export function AnchoredLexicalCard({
     }
   };
 
+  const speakWord = (slow: boolean) => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(item.surfaceForm);
+      utter.lang = "en-US";
+      utter.rate = slow ? 0.82 : 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+  };
+
   return (
     <aside
       className={`${styles.card} ${meta.className}`}
@@ -244,6 +254,22 @@ export function AnchoredLexicalCard({
           {item.cefr ? (
             <span className={styles.cefrTag}>{item.cefr}</span>
           ) : null}
+          <button
+            type="button"
+            className={styles.ghostBtn}
+            onClick={() => speakWord(false)}
+            aria-label={`Nghe phát âm chuẩn ${item.surfaceForm}`}
+          >
+            🔊 1.0x
+          </button>
+          <button
+            type="button"
+            className={styles.ghostBtn}
+            onClick={() => speakWord(true)}
+            aria-label={`Nghe phát âm chậm ${item.surfaceForm}`}
+          >
+            🐢 0.85x
+          </button>
           {coachBadge ? (
             <span className={styles.warmTag}>{coachBadge}</span>
           ) : null}

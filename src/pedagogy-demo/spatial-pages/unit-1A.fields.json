@@ -6,8 +6,8 @@
         "id": "p009-a",
         "label": "Before You Read A · Dolphin labels",
         "region": {
-          "x": 0.473837,
-          "y": 0.491818,
+          "x": 0.295,
+          "y": 0.496,
           "width": 0.068605,
           "height": 0.018182
         },
@@ -323,10 +323,10 @@
         "id": "p012-a",
         "label": "Vocabulary Practice A",
         "region": {
-          "x": 0.861628,
-          "y": 0.106364,
-          "width": 0.039535,
-          "height": 0.017273
+          "x": 0.766,
+          "y": 0.075,
+          "width": 0.065116,
+          "height": 0.018182
         },
         "fieldIds": [
           "p012-a-01",
@@ -374,9 +374,9 @@
         "type": "text",
         "region": {
           "x": 0.251744,
-          "y": 0.260455,
+          "y": 0.258455,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -387,9 +387,9 @@
         "type": "text",
         "region": {
           "x": 0.251744,
-          "y": 0.283182,
+          "y": 0.281182,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -400,9 +400,9 @@
         "type": "text",
         "region": {
           "x": 0.251744,
-          "y": 0.306364,
+          "y": 0.304364,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -413,9 +413,9 @@
         "type": "text",
         "region": {
           "x": 0.251744,
-          "y": 0.329545,
+          "y": 0.327545,
           "width": 0.155814,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -426,9 +426,9 @@
         "type": "text",
         "region": {
           "x": 0.251744,
-          "y": 0.352273,
+          "y": 0.350273,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -439,9 +439,9 @@
         "type": "text",
         "region": {
           "x": 0.457558,
-          "y": 0.461818,
+          "y": 0.459818,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -452,9 +452,9 @@
         "type": "text",
         "region": {
           "x": 0.452907,
-          "y": 0.487273,
+          "y": 0.485273,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -465,9 +465,9 @@
         "type": "text",
         "region": {
           "x": 0.309884,
-          "y": 0.589545,
+          "y": 0.587545,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -478,9 +478,9 @@
         "type": "text",
         "region": {
           "x": 0.540116,
-          "y": 0.640455,
+          "y": 0.638455,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -491,9 +491,9 @@
         "type": "text",
         "region": {
           "x": 0.234302,
-          "y": 0.691364,
+          "y": 0.689364,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -504,9 +504,9 @@
         "type": "text",
         "region": {
           "x": 0.344186,
-          "y": 0.855,
+          "y": 0.853,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -517,9 +517,9 @@
         "type": "text",
         "region": {
           "x": 0.643023,
-          "y": 0.878182,
+          "y": 0.876182,
           "width": 0.15814,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,
@@ -530,9 +530,9 @@
         "type": "text",
         "region": {
           "x": 0.425581,
-          "y": 0.900909,
+          "y": 0.898909,
           "width": 0.156977,
-          "height": 0.018182
+          "height": 0.0225
         },
         "multiline": false,
         "maxLength": 80,

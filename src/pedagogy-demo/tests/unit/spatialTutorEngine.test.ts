@@ -8,9 +8,12 @@ import {
   computeVoronoiHitRect,
   evaluateBehavioralSentinel,
   evaluateSpoilerShield,
+  formatSpatialFieldLabelVi,
   type SpatialPageFields,
   type TutorControl,
 } from "../../src/engine/spatialTutorEngine.ts";
+import { PEDAGOGY_PACKS } from "../../src/data/pedagogyCatalog.ts";
+import { evaluateTransferSentence } from "../../src/engine/semanticAiBridge.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const unit1AFields = JSON.parse(
@@ -187,4 +190,57 @@ void test("4-State Learning History separates drafted-unchecked from truly blank
   assert.ok(summary.draftedUnchecked.some((d) => d.fieldId === "p010-b-01"));
   assert.equal(summary.trapClusters[0].clusterKey, "NEGATIVE_STEM_TRUE_DETAIL");
   assert.equal(summary.topActions[0].controlId, "p010-coach-q1");
+  assert.ok(summary.topActions[0].titleVi.includes("Trang 10 · Câu 1"));
+  assert.equal(formatSpatialFieldLabelVi("p010-a-03"), "Trang 10 · Câu 3");
+});
+
+void test("Transfer sentence grader handles 3-word L1 errors, inverted questions, and 'make contact with' noun collocation", async () => {
+  const pack1A = PEDAGOGY_PACKS["1A"];
+  const pack4A = PEDAGOGY_PACKS["4A"];
+  const intLex = pack1A.lexicalBlueprint.find((x) => x.lemma === "intelligent");
+  const intGc = pack1A.endOfLessonGoldenCandidates.find(
+    (x) => x.lemmaOrSkill === "intelligent",
+  );
+  const contactLex = pack4A.lexicalBlueprint.find((x) => x.lemma === "contact");
+  const contactGc = pack4A.endOfLessonGoldenCandidates.find(
+    (x) => x.lemmaOrSkill === "contact",
+  );
+
+  // 1. Average student 3-word L1 calque ("Dolphins very intelligent") gets exact missing-to-be L1 coaching
+  const shortL1 = await evaluateTransferSentence(
+    "intelligent",
+    "prompt",
+    "Dolphins very intelligent",
+    { lexicalItem: intLex, goldenCandidate: intGc },
+  );
+  assert.equal(shortL1.accepted, false);
+  assert.equal(shortL1.matchedL1Rule, true);
+
+  // 2. Strong student inverted question ("Are dolphins very intelligent?") passes without false-positive L1 flag
+  const invertedOk = await evaluateTransferSentence(
+    "intelligent",
+    "prompt",
+    "Are dolphins very intelligent?",
+    { lexicalItem: intLex, goldenCandidate: intGc },
+  );
+  assert.equal(invertedOk.accepted, true);
+
+  // 3. Strong student noun collocation ("Scientists want to make contact with life in space.") passes
+  const nounContactOk = await evaluateTransferSentence(
+    "contact",
+    "prompt",
+    "Scientists want to make contact with life in space.",
+    { lexicalItem: contactLex, goldenCandidate: contactGc },
+  );
+  assert.equal(nounContactOk.accepted, true);
+
+  // 4. Verb calque ("*I usually contact with my teacher") is still caught by L1 rule
+  const verbContactBad = await evaluateTransferSentence(
+    "contact",
+    "prompt",
+    "I usually contact with my teacher.",
+    { lexicalItem: contactLex, goldenCandidate: contactGc },
+  );
+  assert.equal(verbContactBad.accepted, false);
+  assert.equal(verbContactBad.matchedL1Rule, true);
 });

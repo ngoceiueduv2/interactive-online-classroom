@@ -285,7 +285,7 @@ def compile_p009(p8_lines: list[dict]) -> dict:
             ],
             "protectionZone": "PASSAGE",
             "isParagraphLead": True,
-            "tier": "ai1",
+            "tier": "scripted",
             "linkedRegions": [
                 {
                     "role": "antecedent",
@@ -336,7 +336,7 @@ def compile_p009(p8_lines: list[dict]) -> dict:
             "relatedFieldIds": ["p010-a-03"],
             "protectionZone": "PASSAGE",
             "isParagraphLead": True,
-            "tier": "ai1",
+            "tier": "scripted",
             "linkedRegions": [
                 {"role": "footnote", "label": "Chú thích¹ giải thích từ whistle", "regions": footnote_whistle}
             ],
@@ -354,7 +354,7 @@ def compile_p009(p8_lines: list[dict]) -> dict:
             ],
             "relatedFieldIds": ["p010-a-04"],
             "protectionZone": "PASSAGE",
-            "tier": "ai1",
+            "tier": "scripted",
         },
         {
             "controlId": "p009-s-c02",
@@ -391,7 +391,7 @@ def compile_p009(p8_lines: list[dict]) -> dict:
             ],
             "protectionZone": "PASSAGE",
             "isParagraphLead": True,
-            "tier": "ai1",
+            "tier": "scripted",
         },
         {
             "controlId": "p009-s-d03",
@@ -466,12 +466,20 @@ def compile_p009(p8_lines: list[dict]) -> dict:
     skim_regions = [
         norm_rect(350, 98, 1020, 240),
         line_rect(p8_lines, 3),
+        phrase_rect(p8_lines, 8, "But", "dolphins"),
+        line_rect(p8_lines, 9),
         line_rect(p8_lines, 10),
         line_rect(p8_lines, 11),
+        phrase_rect(p8_lines, 12, "name", "name"),
         line_rect(p8_lines, 25),
         line_rect(p8_lines, 26),
+        line_rect(p8_lines, 27),
+        line_rect(p8_lines, 28),
+        phrase_rect(p8_lines, 29, "people", "people"),
         line_rect(p8_lines, 34),
         line_rect(p8_lines, 35),
+        line_rect(p8_lines, 36),
+        phrase_rect(p8_lines, 37, "things", "want"),
     ]
 
     return {
@@ -822,7 +830,7 @@ def build_unit1a_v2_pack() -> dict:
                     "senseVi": "thông minh, có trí tuệ cao",
                     "negativeL1ContrastVi": "Tránh nhầm với 'chăm chỉ/ngoan ngoãn'; 'intelligent' nhấn mạnh năng lực suy nghĩ, hiểu và giải quyết vấn đề.",
                     "simpleEnglish": "good at thinking, understanding, and learning quickly",
-                    "wordFamilyNote": "intelligent (adj) → intelligence (n: trí thông minh)",
+                    "wordFamilyNote": "intelligent (adj, trang trọng hơn 'smart') → intelligence (n: trí thông minh) · cụm: highly intelligent species",
                     "lockedDerivativeForms": ["intelligence"],
                     "l1InterferenceRules": [
                         {
@@ -871,7 +879,7 @@ def build_unit1a_v2_pack() -> dict:
                     "senseVi": "giúp đỡ, hỗ trợ",
                     "negativeL1ContrastVi": "Không dịch là 'tham dự' (nhầm mặt chữ với 'attend'); 'assist someone with something' = giúp ai làm việc gì.",
                     "simpleEnglish": "to help someone do a job or task",
-                    "wordFamilyNote": "assist (v) → assistance (n: sự hỗ trợ) / assistant (n: người trợ lý)",
+                    "wordFamilyNote": "assist (v: assist sb with sth) → assistance (n: sự hỗ trợ, give assistance to) / assistant (n: người trợ lý)",
                     "lockedDerivativeForms": ["assistance"],
                     "l1InterferenceRules": [
                         {
@@ -922,7 +930,7 @@ def build_unit1a_v2_pack() -> dict:
                     "senseVi": "giống nhau, tương đồng",
                     "negativeL1ContrastVi": "Cảnh giác vị trí từ: 'alike' CHỈ đứng sau động từ nối (are alike), tuyệt đối không đặt trước danh từ (*alike animals)!",
                     "simpleEnglish": "similar to each other in some ways",
-                    "wordFamilyNote": "alike (predicative adj/adv) ↔ similar to + noun",
+                    "wordFamilyNote": "alike (đứng cuối vế sau 'are/look': 'are alike') ↔ similar to + danh từ",
                     "lockedDerivativeForms": [],
                     "l1InterferenceRules": [
                         {
@@ -941,7 +949,7 @@ def build_unit1a_v2_pack() -> dict:
                 "isTargetVocab": False,
                 "gearTier": "GEAR_2_GUIDED_DISCOVERY",
                 "publicGuide": {
-                    "discoveryQuestionVi": "Dò theo dây nối tím xuống Chú thích số 2 ở cuối cột phải Trang 9: động từ 'signal' mô tả hành động gì?",
+                    "discoveryQuestionVi": "Dò theo dây nối cam xuống khung chú thích số 2 ở cuối cột phải Trang 9: động từ 'signal' mô tả hành động gì?",
                     "guessOptionLabelsVi": [
                         "Ra hiệu để truyền thông tin",
                         "Lặn sâu xuống dưới đáy thuyền",
@@ -975,9 +983,123 @@ def build_unit1a_v2_pack() -> dict:
                     "lockedDerivativeForms": ["difference"],
                     "parallelExampleSeed": "Sea lions are quite different from seals in how they walk on land."
                 }
+            },
+            {
+                "controlId": "p012-w-bank-assist",
+                "lemma": "assist",
+                "surfaceForm": "assist",
+                "isTargetVocab": True,
+                "gearTier": "GEAR_1_INSTANT_FLOW",
+                "publicGuide": {
+                    "imageryCueVi": "🤝 Động từ gốc chỉ hành động hỗ trợ, tiếp sức — hãy soi cụm 'give ___ to' ở Câu 3 Phần C để tự biến đổi sang danh từ nhé!"
+                },
+                "privateReveal": {
+                    "senseVi": "giúp đỡ, hỗ trợ (động từ gốc trong hộp Word Parts)",
+                    "negativeL1ContrastVi": "Sau động từ 'give' ở Câu 3 Phần C cần DANH TỪ chỉ sự hỗ trợ, không điền nguyên mẫu 'assist'!",
+                    "simpleEnglish": "to help someone do a job or task",
+                    "wordFamilyNote": "assist (v) → assistance (n: sự hỗ trợ, give assistance to someone)",
+                    "lockedDerivativeForms": ["assistance"],
+                    "parallelExampleSeed": "Rescue boats gave quick assistance to the whales near the beach."
+                }
+            },
+            {
+                "controlId": "p012-w-bank-intelligent",
+                "lemma": "intelligent",
+                "surfaceForm": "intelligent",
+                "isTargetVocab": True,
+                "gearTier": "GEAR_1_INSTANT_FLOW",
+                "publicGuide": {
+                    "imageryCueVi": "🧠 Tính từ gốc kết thúc bằng đuôi '-ent' — hãy soi cụm 'have great ___' ở Câu 2 Phần C để đổi sang danh từ nhé!"
+                },
+                "privateReveal": {
+                    "senseVi": "thông minh, có trí tuệ cao (tính từ gốc trong hộp Word Parts)",
+                    "negativeL1ContrastVi": "Sau tính từ 'great' ở Câu 2 Phần C cần một DANH TỪ không đếm được, không điền tính từ 'intelligent'!",
+                    "simpleEnglish": "able to think, understand, and learn things quickly",
+                    "wordFamilyNote": "intelligent (adj) → intelligence (n: trí thông minh, have great intelligence)",
+                    "lockedDerivativeForms": ["intelligence"],
+                    "parallelExampleSeed": "Using tools is a clear sign of high animal intelligence."
+                }
+            },
+            {
+                "controlId": "p009-w-system",
+                "lemma": "system",
+                "surfaceForm": "system",
+                "isTargetVocab": True,
+                "gearTier": "GEAR_1_INSTANT_FLOW",
+                "publicGuide": {
+                    "imageryCueVi": "⚙️ Một tổ hợp có quy tắc gồm nhiều tín hiệu kết hợp lại ('a system of sounds and body language')."
+                },
+                "privateReveal": {
+                    "senseVi": "hệ thống (tập hợp các tín hiệu/bộ phận phối hợp với nhau)",
+                    "simpleEnglish": "a set of connected parts or signals working together",
+                    "wordFamilyNote": "system (n) → systematic (adj: có hệ thống) · cụm: a communication system",
+                    "lockedDerivativeForms": [],
+                    "parallelExampleSeed": "Honeybees use a clever dance system to show where flowers are."
+                }
+            },
+            {
+                "controlId": "p009-w-conversation",
+                "lemma": "conversation",
+                "surfaceForm": "conversation",
+                "isTargetVocab": True,
+                "gearTier": "GEAR_1_INSTANT_FLOW",
+                "publicGuide": {
+                    "imageryCueVi": "💬 Cuộc trò chuyện hai chiều ('have a conversation with someone')."
+                },
+                "privateReveal": {
+                    "senseVi": "cuộc trò chuyện, cuộc hội thoại",
+                    "simpleEnglish": "a talk between two or more people or animals",
+                    "wordFamilyNote": "converse (v) → conversation (n) · cụm: carry on / understand a conversation",
+                    "lockedDerivativeForms": [],
+                    "parallelExampleSeed": "Scientists recorded a long whistle conversation between two dolphins."
+                }
+            },
+            {
+                "controlId": "p009-w-method",
+                "lemma": "method",
+                "surfaceForm": "method",
+                "isTargetVocab": True,
+                "gearTier": "GEAR_1_INSTANT_FLOW",
+                "publicGuide": {
+                    "imageryCueVi": "🧭 Phương pháp, cách thức có tính toán để làm được việc ('an intelligent method to get food')."
+                },
+                "privateReveal": {
+                    "senseVi": "phương pháp, cách làm",
+                    "negativeL1ContrastVi": "Khác với 'advantage' (lợi ích thu được); 'method' là CÁCH LÀM từng bước để đạt mục tiêu.",
+                    "simpleEnglish": "a planned way of doing something",
+                    "wordFamilyNote": "method (n) · cụm học thuật: an effective method for/of doing sth",
+                    "lockedDerivativeForms": [],
+                    "parallelExampleSeed": "Sea otters have a clever method for cracking open hard shells."
+                }
             }
         ],
         "sentenceBlueprints": [
+            {
+                "controlId": "p009-s-a01",
+                "pageId": "p009",
+                "paragraphId": "A",
+                "sentenceEn": "Many people say dolphins are intelligent. They seem to be able to think, understand, and learn things quickly.",
+                "publicGuide": {
+                    "chunksEn": [
+                        "Many people say / dolphins are intelligent.",
+                        "They seem to be able",
+                        "to think, understand, and learn things quickly."
+                    ],
+                    "coreSvoPromptVi": "Đọc hai câu mở đầu đoạn [A]: câu thứ hai nêu ba hoạt động trí óc nào để chứng minh cá heo 'intelligent'?",
+                    "coreSvoOptionsVi": [
+                        "Bơi xa, lặn sâu và nhảy cao khỏi mặt biển",
+                        "Suy nghĩ, hiểu vấn đề và học cái mới nhanh chóng",
+                        "Săn mồi ban đêm và tự vệ theo đàn lớn"
+                    ],
+                    "pronounAntecedentNoteVi": "Cung xanh nối 'They' ở đầu câu 2 ngược về 'dolphins' ở câu 1.",
+                    "grammarHingeVi": "Cấu trúc 'seem to be able to + V1, V2, and V3' (dường như có khả năng...) liệt kê 3 động từ song song giải nghĩa trực tiếp cho tính từ 'intelligent'."
+                },
+                "privateReveal": {
+                    "coreSvoOptionIndex": 1,
+                    "coreSvoAnswerVi": "Trục giải thích: 'They [dolphins] + seem to be able to + think, understand, and learn things quickly'.",
+                    "contextualSynthesisVi": "Tác giả định nghĩa từ học thuật 'intelligent' ngay bằng 3 động từ quen thuộc ở câu kế tiếp — mẹo vàng khi gặp từ mới trong bài đọc!"
+                }
+            },
             {
                 "controlId": "p009-s-a03",
                 "pageId": "p009",
@@ -1029,6 +1151,56 @@ def build_unit1a_v2_pack() -> dict:
                 }
             },
             {
+                "controlId": "p009-s-b02",
+                "pageId": "p009",
+                "paragraphId": "B",
+                "sentenceEn": "The name is a special whistle. Each dolphin chooses a whistle for itself, usually by its first birthday.",
+                "publicGuide": {
+                    "chunksEn": [
+                        "The name is a special whistle.",
+                        "Each dolphin chooses a whistle for itself,",
+                        "usually by its first birthday."
+                    ],
+                    "coreSvoPromptVi": "Đọc dòng 12–14 ở đầu đoạn [B]: mỗi chú cá heo có được tiếng huýt sáo tên riêng bằng cách nào?",
+                    "coreSvoOptionsVi": [
+                        "Do cá heo mẹ đặt cho ngay lúc mới sinh",
+                        "Do các nhà khoa học gắn thẻ âm thanh",
+                        "Mỗi chú cá heo tự chọn cho chính mình trước khi tròn 1 tuổi"
+                    ],
+                    "grammarHingeVi": "Đại từ phản thân 'for itself' (cho chính nó) khẳng định chủ thể tự thực hiện hành động, kèm mốc thời gian 'by its first birthday'."
+                },
+                "privateReveal": {
+                    "coreSvoOptionIndex": 2,
+                    "coreSvoAnswerVi": "Trục chính: 'Each dolphin (Chủ ngữ) + chooses (Động từ) + a whistle (Tân ngữ) + for itself'.",
+                    "contextualSynthesisVi": "Chứng minh trực tiếp đáp án Câu 3 trang 10 và loại bỏ bẫy nhầm vai trò sang cá heo mẹ hay nhà khoa học."
+                }
+            },
+            {
+                "controlId": "p009-s-b05",
+                "pageId": "p009",
+                "paragraphId": "B",
+                "sentenceEn": "They also use a system of sounds and body language to communicate. Understanding dolphin conversation is not easy for humans.",
+                "publicGuide": {
+                    "chunksEn": [
+                        "They also use / a system of sounds and body language / to communicate.",
+                        "Understanding dolphin conversation",
+                        "is not easy for humans."
+                    ],
+                    "coreSvoPromptVi": "Đọc hai câu dòng 19–22 đoạn [B]: việc con người hiểu được cuộc trò chuyện của cá heo được nhận xét thế nào?",
+                    "coreSvoOptionsVi": [
+                        "Rất dễ dàng nhờ máy thu âm hiện đại",
+                        "Không hề dễ dàng đối với con người ('is not easy for humans')",
+                        "Chỉ ngư dân Brazil mới hiểu hết mọi câu"
+                    ],
+                    "grammarHingeVi": "Ở câu thứ hai, cả cụm danh động từ 'Understanding dolphin conversation' đóng vai trò làm Chủ ngữ số ít đi với 'is not easy'!"
+                },
+                "privateReveal": {
+                    "coreSvoOptionIndex": 1,
+                    "coreSvoAnswerVi": "Câu 1: 'They + use + a system...'; Câu 2: 'Understanding dolphin conversation (Chủ ngữ) + is not easy (Vị ngữ)'.",
+                    "contextualSynthesisVi": "Chữ phủ định 'not easy' giúp em gạch bỏ ngay phương án bẫy ngược nghĩa 4b ('easy for humans to understand') trên trang 10!"
+                }
+            },
+            {
                 "controlId": "p009-s-c02",
                 "pageId": "p009",
                 "paragraphId": "C",
@@ -1052,6 +1224,31 @@ def build_unit1a_v2_pack() -> dict:
                     "coreSvoOptionIndex": 1,
                     "coreSvoAnswerVi": "Trục chính: 'they (Chủ ngữ) + chase ... and throw ... (2 động từ chính)'.",
                     "contextualSynthesisVi": "Mô tả trò chơi đồng đội sinh động của cá heo: rượt đuổi nhau và chuyền rong biển qua lại (khớp mục f của bảng phân loại trang 10)."
+                }
+            },
+            {
+                "controlId": "p009-s-d02",
+                "pageId": "p009",
+                "paragraphId": "D",
+                "sentenceEn": "In the seas of southern Brazil, for example, dolphins use an intelligent method to get food.",
+                "publicGuide": {
+                    "chunksEn": [
+                        "In the seas of southern Brazil,",
+                        "for example,",
+                        "dolphins use an intelligent method / to get food."
+                    ],
+                    "coreSvoPromptVi": "Đọc câu nêu ví dụ ở vùng biển nam Brazil trong đoạn [D]: đàn cá heo dùng phương pháp thông minh nhằm mục đích gì?",
+                    "coreSvoOptionsVi": [
+                        "Để tìm đường di cư qua vùng biển lạnh",
+                        "Để kiếm thức ăn ('to get food')",
+                        "Để thi bơi nhanh cùng thuyền đánh cá"
+                    ],
+                    "grammarHingeVi": "Cụm nơi chốn 'In the seas...' và 'for example' mở đầu câu, dẫn vào trục chính 'dolphins use an intelligent method' + mục đích 'to get food'."
+                },
+                "privateReveal": {
+                    "coreSvoOptionIndex": 1,
+                    "coreSvoAnswerVi": "Trục chính: 'dolphins (Chủ ngữ) + use (Động từ) + an intelligent method (Tân ngữ) + to get food (Mục đích)'.",
+                    "contextualSynthesisVi": "Mở đầu ví dụ thực tế về tinh thần phối hợp (Teamwork) giữa cá heo và ngư dân ở các câu tiếp theo."
                 }
             },
             {
@@ -1329,7 +1526,7 @@ def build_unit1a_v2_pack() -> dict:
                     "promptKeywordsEn": ["alike", "communicate", "feelings", "intelligent", "system"],
                     "slotDiscriminator": "COLLOCATION_PREPOSITION",
                     "socraticStep1Vi": "Hộp từ có 2 tính từ, 2 danh từ và 1 động từ: hãy soi từ đứng sát trước và sau cả 5 ô trống để khoanh vùng từng cặp!",
-                    "step2RescueBridgeVi": "Ô 1 cuối vế 'are ___' cần tính từ vị ngữ; ô 2 trước 'animals' cần tính từ định ngữ; ô 3 sau 'a' cần danh từ số ít; ô 4 sau 'thoughts and' cần số nhiều!"
+                    "step2RescueBridgeVi": "Ô 1 đứng cuối vế sau 'are'; ô 2 đứng trước 'animals' để tả loài vật; ô 3 sau 'a' cần danh từ số ít; ô 4 đi cặp 'thoughts and' cần số nhiều; ô 5 sau 'can' cần động từ!"
                 },
                 "privateReveal": {
                     "skillTag": "VOCAB_IN_CONTEXT",
@@ -1374,9 +1571,18 @@ def build_unit1a_review_report(unit_bytes: bytes, p009_bytes: bytes) -> dict:
         "p009-w-alike",
         "p009-w-signal",
         "p012-w-bank-different",
+        "p012-w-bank-assist",
+        "p012-w-bank-intelligent",
+        "p009-w-system",
+        "p009-w-conversation",
+        "p009-w-method",
+        "p009-s-a01",
         "p009-s-a03",
         "p009-s-a05",
+        "p009-s-b02",
+        "p009-s-b05",
         "p009-s-c02",
+        "p009-s-d02",
         "p009-s-d03",
         "p009-s-d05",
         "task-p009-labels",
@@ -1559,10 +1765,25 @@ def extract_public_fields() -> dict:
         src = V7_DIR / f"{page_id}.json"
         if src.is_file():
             md = json.loads(src.read_text(encoding="utf-8"))
+            exercises = md.get("exercises", [])
+            fields = md.get("fields", [])
+            # Student-trial geometry polish: keep Check buttons in clean whitespace (0 text overlap)
+            # and give single-line vocab inputs comfortable vertical room for descenders (g, p, y).
+            for ex in exercises:
+                if ex.get("id") == "p009-a":
+                    ex["region"] = {"x": 0.295, "y": 0.496, "width": 0.068605, "height": 0.018182}
+                elif ex.get("id") == "p012-a":
+                    ex["region"] = {"x": 0.766, "y": 0.075, "width": 0.065116, "height": 0.018182}
+            if page_id == "p012":
+                for f in fields:
+                    reg = f.get("region")
+                    if reg and f.get("type") == "text" and not f.get("multiline"):
+                        reg["y"] = round(max(0.0, reg["y"] - 0.002), 6)
+                        reg["height"] = 0.0225
             pages[page_id] = {
                 "pageId": page_id,
-                "exercises": md.get("exercises", []),
-                "fields": md.get("fields", []),
+                "exercises": exercises,
+                "fields": fields,
             }
     return pages
 

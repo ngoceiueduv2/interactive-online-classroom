@@ -342,6 +342,13 @@ export interface TelemetryCounters {
   lastDecisionMode: TutorDecisionMode;
 }
 
+export interface SpatialTeacherPinRecord {
+  id: string;
+  pageId: string;
+  label: string;
+  studentNote?: string;
+}
+
 export interface LearnerSnapshot {
   studentId: string;
   personaId: "new-1a" | "continuing-1b" | "journey-4a";
@@ -351,5 +358,6 @@ export interface LearnerSnapshot {
   attemptedQuestionIds?: string[];
   aidedQuestionIds?: string[];
   questionFirstAttempts?: Record<string, QuestionFirstAttemptRecord>;
+  spatialTeacherPins?: SpatialTeacherPinRecord[];
   telemetry: TelemetryCounters;
 }

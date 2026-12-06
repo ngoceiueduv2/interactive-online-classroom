@@ -392,7 +392,7 @@ export function App() {
             onClick={() => setActiveTab("spatial")}
             data-testid="tab-spatial"
           >
-            🖼️ Trang Sách Thật (Spatial Tutor · 0% OCR)
+            🖼️ Trang Sách Thật
           </button>
           <button
             type="button"
@@ -400,7 +400,7 @@ export function App() {
             onClick={() => setActiveTab("memory")}
             data-testid="tab-memory"
           >
-            👩‍🏫 Giáo viên 1–1 &amp; Ký ức SQL (011)
+            👩‍🏫 Lớp 1–1 &amp; Ký ức
           </button>
           <button
             type="button"
@@ -408,7 +408,7 @@ export function App() {
             onClick={() => setActiveTab("index")}
             data-testid="tab-index"
           >
-            📚 Sổ tay Toàn sách (24 Bài · 240 Từ)
+            📚 Sổ tay 24 Bài
           </button>
           <button
             type="button"
@@ -416,7 +416,7 @@ export function App() {
             onClick={() => setActiveTab("critic")}
             data-testid="tab-critic"
           >
-            🛡️ Auditor &amp; Critic Gate (P1–P8)
+            🛡️ Kiểm định Gói bài
           </button>
           <button
             type="button"
@@ -424,7 +424,7 @@ export function App() {
             onClick={() => setActiveTab("reviewer")}
             data-testid="tab-reviewer"
           >
-            ⚖️ Hội đồng 4 Reviewer AI (9 Sách)
+            ⚖️ Hội đồng Duyệt bài
           </button>
         </nav>
       </header>
@@ -459,7 +459,12 @@ export function App() {
       ) : null}
 
       <main className={styles.mainContainer}>
-        {activeTab === "spatial" ? <RealPageWorkbench /> : null}
+        {activeTab === "spatial" ? (
+          <RealPageWorkbench
+            snapshot={snapshot}
+            onSnapshotChange={setSnapshot}
+          />
+        ) : null}
 
         {activeTab === "reviewer" ? <ReviewerScorecardView /> : null}
 

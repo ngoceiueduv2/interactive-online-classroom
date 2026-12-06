@@ -24,8 +24,11 @@ test("Real-Page Spatial Tutor: O(1) [0,1]^4 Word/Sentence/Coach pointers, SVG te
     "Đang tạm khóa biến thể đuôi -ance/-ence",
   );
 
-  // Pin word for Teacher 1-1 class
+  // Pin word for Teacher 1-1 class with custom student question note
   await page.getByTestId("pin-for-teacher-btn").click();
+  await page
+    .getByTestId("student-pin-note-input")
+    .fill("Cô ơi cho em hỏi cách dùng assist with ạ");
 
   // 2. 1-click Escalation from Word Popover -> Sentence Pointer ('p009-s-d05')
   await page.getByTestId("escalate-to-sentence-btn").click();
@@ -62,10 +65,25 @@ test("Real-Page Spatial Tutor: O(1) [0,1]^4 Word/Sentence/Coach pointers, SVG te
   // Zero AnswerField Hijack: even with 'lens-word' active, clicking AnswerField circle 1b selects it!
   await page.getByTestId("field-opt-p010-a-01-b").click();
 
-  // Clicking Check while Q2..Q5 are blank triggers Incomplete Check Intercept (not silent grading!)
+  // Clicking Check while Q2..Q5 are blank triggers Incomplete Check Intercept + inline badge!
   await page.getByTestId("check-exercise-p010-a").click();
   await expect(page.getByTestId("incomplete-check-banner")).toContainText(
     "Còn 4 ô chưa điền",
+  );
+  await expect(page.getByTestId("inline-incomplete-p010-a")).toBeVisible();
+
+  // Page 12 Word Bank 'assist' uses Page-12 Word-Parts guidance (never Page 9 Paragraph D prompt!)
+  await page.getByTestId("spatial-page-p012").click();
+  await page.getByTestId("lens-word").click();
+  await page.getByTestId("spatial-ctrl-p012-w-bank-assist").click();
+  await expect(page.getByTestId("spatial-word-meaning")).toContainText(
+    "Word Parts",
+  );
+
+  // Student pin + note synced cleanly into Teacher 1-1 & Memory tab
+  await page.getByTestId("tab-memory").click();
+  await expect(page.getByTestId("spatial-pins-handoff")).toContainText(
+    "assist with",
   );
 });
 
@@ -74,14 +92,18 @@ test("Cross-Page Evidence Peek, Behavioral Sentinel (Rushed vs Paper-First vs St
 }) => {
   await page.goto("/?tab=spatial");
 
-  // 1. Cross-Page Evidence Peek on Page 10 Question 5 -> Jump to Page 9 -> Return Bookmark back to Q5!
+  // 1. Cross-Page Evidence Peek on Page 10 Question 5 -> inline crop visible -> Jump to Page 9 highlights source -> Return Bookmark!
   await page.getByTestId("spatial-page-p010").click();
   await page.getByTestId("lens-coach").click();
   await page.getByTestId("spatial-ctrl-p010-coach-q5").click();
   await expect(page.getByTestId("cross-page-evidence-peek")).toBeVisible();
+  await expect(page.getByTestId("inline-evidence-crop")).toBeVisible();
 
   await page.getByTestId("jump-to-source-page-btn").click();
   await expect(page.getByTestId("cross-page-return-bar")).toBeVisible();
+  await expect(
+    page.getByTestId("cross-page-source-highlight").first(),
+  ).toBeVisible();
   await page.getByTestId("cross-page-return-btn").click();
   await expect(page.getByTestId("spatial-anchored-popover")).toContainText(
     "Câu 5",

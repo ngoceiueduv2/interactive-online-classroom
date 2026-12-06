@@ -197,9 +197,14 @@
         "parallelExampleSeed": "Tình huống phi hành gia liên lạc với trạm điều khiển trên Trái Đất hoặc học sinh liên lạc với giáo viên qua email.",
         "l1InterferenceRules": [
           {
-            "pattern": "\\bcontact(?:s|ed|ing)?\\s+with\\b",
+            "pattern": "\\b(?:contacts|contacted|contacting)\\s+with\\b",
             "diagnosticVi": "Bẫy dịch từng chữ tiếng Việt ('liên lạc với'): Khi 'contact' làm ĐỘNG TỪ, tuyệt đối KHÔNG dùng 'with' (viết thẳng 'contact my teacher', hoặc đổi sang cụm danh từ 'make contact with')!",
             "correctionExampleEn": "I usually contact my teacher by email."
+          },
+          {
+            "pattern": "\\b(?:i|we|you|they|people|scientists|students|will|can|could|should|please|usually|often|to)\\s+contact\\s+with\\b",
+            "diagnosticVi": "Bẫy dịch từng chữ tiếng Việt ('liên lạc với'): Động từ 'contact' đi trực tiếp với tân ngữ (không có 'with'); chỉ cụm danh từ 'make contact with' mới dùng 'with'!",
+            "correctionExampleEn": "Scientists want to make contact with life in space."
           }
         ]
       }
@@ -856,7 +861,7 @@
       "acceptedWordForms": ["contact", "contacts", "contacted", "contacting"],
       "acceptedCollocationPatterns": [
         "\\b(?:contact|contacts|contacted)\\s+(?:my|our|the|us|them|me|him|her|friends?|teachers?|parents|people|beings)\\b",
-        "\\bmake\\s+contact\\s+with\\b"
+        "\\b(?:make|made|making|in|first|direct|close)\\s+(?:direct |first |close )?contact\\s+with\\b"
       ],
       "microDrill": {
         "promptVi": "Chú ý bẫy giới từ tiếng Việt sang tiếng Anh: câu nào dùng ĐỘNG TỪ 'contact' ĐÚNG ngữ pháp?",

@@ -7,8 +7,8 @@
 .topHeader {
   background: var(--bg-forest);
   color: #ffffff;
-  padding: 0.65rem clamp(1rem, 3vw, 2.2rem);
-  border-bottom: 3px solid var(--accent-gold);
+  padding: 0.42rem clamp(0.85rem, 2.2vw, 1.8rem);
+  border-bottom: 2px solid var(--accent-gold);
 }
 
 .headerInner {
@@ -18,25 +18,26 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.65rem 1.1rem;
+  gap: 0.45rem 0.9rem;
 }
 
 .brandBlock {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }
 
 .brandTitle {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .brandSub {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #d1fae5;
 }
 
@@ -68,10 +69,10 @@
 
 .navTabs {
   max-width: 86rem;
-  margin: 0.55rem auto 0;
+  margin: 0.35rem auto 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.32rem;
 }
 
 .tabBtn {
@@ -79,8 +80,8 @@
   color: #e2e8f0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 0.34rem 0.78rem;
-  font-size: 0.82rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
   font-weight: 650;
 }
 
@@ -119,7 +120,7 @@
   width: 100%;
   max-width: 86rem;
   margin: 0 auto;
-  padding: 0.85rem clamp(1rem, 2.5vw, 2.2rem) 2.5rem;
+  padding: 0.55rem clamp(0.85rem, 2vw, 1.8rem) 1.8rem;
   flex: 1;
 }
 

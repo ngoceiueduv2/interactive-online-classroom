@@ -3,8 +3,8 @@
   "lessonId": "reading-explorer-1",
   "unitCode": "1A",
   "audienceProfileBand": "TEEN_KET_RE1",
-  "unitSha256": "14fc9f486fa8986bc024089afbabf5df534b4442a70369bb17cf2c19ba786880",
-  "spatialSha256": "5d48886f960d4c649c7f2d6854cee0f3f123a21d111ebd49517d198d39f30d0b",
+  "unitSha256": "1ab187897f95212339100ac07fe63a05bb4c8242d0dfa1e0506958d9c9d9275a",
+  "spatialSha256": "e713270ce64f0a11e87691148095b019cfe1f122b2db367953d228828d242e72",
   "revisionRound": 1,
   "deterministicGatePassed": true,
   "trojanHoneypot": {
@@ -226,6 +226,78 @@
       }
     },
     {
+      "itemId": "p012-w-bank-assist",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p012-w-bank-intelligent",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-system",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-conversation",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-method",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-a01",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
       "itemId": "p009-s-a03",
       "scores": {
         "C1": 2,
@@ -250,7 +322,43 @@
       }
     },
     {
+      "itemId": "p009-s-b02",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-b05",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
       "itemId": "p009-s-c02",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-d02",
       "scores": {
         "C1": 2,
         "C2": 2,
@@ -406,7 +514,7 @@
       }
     }
   ],
-  "packQualityScore": 0.987,
+  "packQualityScore": 0.9908,
   "verdict": "PASS",
   "scopedPatchTargets": []
 }
