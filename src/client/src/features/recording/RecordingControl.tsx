@@ -39,6 +39,44 @@ export function RecordButton({ recorder, text }: Props) {
   );
 }
 
+export function CloudRecordButton({
+  recorder,
+  text,
+  enabled,
+}: Props & { enabled: boolean }) {
+  const { phase, available, recovering, checkpoint } = useRecording(recorder);
+  const recording = phase === "recording";
+  const canSave = recording || phase === "paused";
+  const busy =
+    recovering ||
+    phase === "starting" ||
+    phase === "waiting" ||
+    phase === "saving" ||
+    checkpoint === "saving";
+  const label = canSave ? "Lưu tạm" : text.recording.title;
+  const title = !enabled
+    ? "Lớp chưa bật ghi Drive"
+    : canSave
+      ? "Lưu phần đã ghi trên máy và tiếp tục buổi học"
+      : "Chọn Toàn màn hình để ghi tự động";
+  return (
+    <button
+      type="button"
+      title={title}
+      className={styles.button}
+      data-cloud="true"
+      data-recording={recording}
+      disabled={!enabled || busy || (!available && !canSave)}
+      onClick={() =>
+        canSave ? recorder.saveCheckpoint() : void recorder.record()
+      }
+    >
+      <span className={styles.glyph} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
 export function PeerRecording({
   recorder,
   text,
@@ -71,6 +109,7 @@ export function RecordingResult({ recorder, text }: Props) {
     available,
     cloudBytes,
     driveRetrying,
+    checkpoint,
   } = useRecording(recorder);
   if (cloud) {
     const active = phase === "recording" || phase === "paused";
@@ -104,21 +143,15 @@ export function RecordingResult({ recorder, text }: Props) {
             Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.
           </span>
         )}{" "}
-        {active && (
-          <button type="button" onClick={() => recorder.stop()}>
-            Dừng và lưu
-          </button>
+        {active && checkpoint && (
+          <span role="status">
+            {checkpoint === "saving"
+              ? "Đang lưu tạm trên máy…"
+              : checkpoint === "saved"
+                ? "Đã lưu tạm trên máy. Drive chốt bản ghi khi giáo viên rời phòng."
+                : "Chưa lưu được mốc này. Có thể bấm Lưu tạm để thử lại."}
+          </span>
         )}
-        {!active &&
-          available &&
-          !recovering &&
-          phase !== "starting" &&
-          phase !== "waiting" &&
-          phase !== "saving" && (
-            <button type="button" onClick={() => void recorder.record()}>
-              Bật lại tự động ghi
-            </button>
-          )}
         {error && available && !recovering && (
           <button type="button" onClick={() => void recorder.recoverOnJoin()}>
             Thử tải bản ghi dở

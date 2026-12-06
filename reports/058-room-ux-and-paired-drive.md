@@ -6,7 +6,7 @@ Tin nhắn trình bày theo tên người gửi và giờ, gom những lời li�
 
 Bảng lớp trong quản trị dùng cùng nguồn hiện diện với khu tổng quan. Mỗi hàng có chỉ báo Đang học, Giáo viên đang chờ, Đang tự học hoặc Đã dừng. Đồng hồ cộng thời gian hai ghế học cùng nhau, đã tách khỏi trạng thái bật hay khóa link. Khi yêu cầu hiện diện lỗi, giao diện hiển thị Chưa rõ.
 
-Với lớp đã bật ghi, cú bấm vào phòng trên Chrome của giáo viên mở hộp chọn Toàn màn hình. MediaRecorder chờ đủ hai người rồi mới chạy. Khi một ghế rời, bộ ghi tạm dừng và tự tiếp tục với nguồn đã được chọn khi hai người kết nối lại. Nút Dừng và lưu chốt tệp khi giáo viên còn trong lớp. Thời lượng ghi bỏ thời gian tạm dừng. Sau tải lại trang, Chrome yêu cầu thao tác mới để chọn lại màn hình. [Kế hoạch Drive](../docs/cloud-recording-plan.md) · [Quyền chọn màn hình của trình duyệt](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia#security)
+Với lớp đã bật ghi, cú bấm vào phòng trên Chrome của giáo viên mở hộp chọn Toàn màn hình. MediaRecorder chờ đủ hai người rồi mới chạy. Khi một ghế rời, bộ ghi tạm dừng và tự tiếp tục với nguồn đã được chọn khi hai người kết nối lại. Thanh điều khiển của giáo viên có nút Ghi hình khi cần chọn lại màn hình và nút Lưu tạm trong lúc ghi. Lưu tạm chốt phần mới trên máy, việc ghi tiếp tục và ứng dụng chốt tệp Drive khi giáo viên rời phòng. Thời lượng ghi bỏ thời gian tạm dừng. Chrome yêu cầu thao tác mới để chọn lại màn hình sau khi tải lại trang. [Kế hoạch Drive](../docs/cloud-recording-plan.md) · [Quyền chọn màn hình của trình duyệt](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia#security)
 
 ## Đích Drive và kiểm thử
 
@@ -19,3 +19,5 @@ Với lớp đã bật ghi, cú bấm vào phòng trên Chrome của giáo viên
 Trạng thái quản trị phân biệt lớp chưa bật ghi, lớp chờ đủ hai ghế và lớp đang chờ máy giáo viên bắt đầu ghi. Quản trị bật trực tiếp trên dòng lớp. Máy giáo viên nhận trạng thái mới và có thể chọn màn hình tại chỗ. Gói Plesk thử bật mặc định cho lớp mới, giữ các lựa chọn đã lưu của lớp hiện hữu và đóng kèm `web.config` của đúng bản build.
 
 Bản ZIP giải nén đạt hai ca Chrome trong 24,5 giây. Ca đầu xác nhận bật sẵn cho lớp mới, bật rồi tắt ghi trong lớp đang có hai người và kiểm tra ứng dụng gọi hộp chọn màn hình. Ca sau lưu hai đoạn trên Drive thật, khôi phục sau F5 và phát qua Range. Dùng tài khoản và nguồn hình tổng hợp trong MariaDB thử riêng. Schema dùng migration hiện hành.
+
+Đợt kiểm tra thanh điều khiển giáo viên đạt hai ca Chrome trong 25 giây trên ZIP giải nén. Ca Drive xác nhận giáo viên bấm Lưu tạm, nhận xác nhận sau khi OPFS chốt dữ liệu và vẫn tiếp tục ghi. Sau F5, nút Ghi hình mở lại bộ chọn màn hình. Hai đoạn lên đúng Drive và phát lại qua Range.

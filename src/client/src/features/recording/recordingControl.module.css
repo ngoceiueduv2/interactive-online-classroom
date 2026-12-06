@@ -23,7 +23,7 @@
   background: #ffe5e8;
   border-color: #d2929a;
 }
-.button[data-recording="true"] .glyph::after {
+.button[data-recording="true"]:not([data-cloud="true"]) .glyph::after {
   border-radius: 0.08rem;
 }
 .peerStatus:empty {

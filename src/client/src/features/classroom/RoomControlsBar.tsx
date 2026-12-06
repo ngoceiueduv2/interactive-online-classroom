@@ -4,7 +4,11 @@ import styles from "../../classroom.module.css";
 import { ControlIcon } from "./ControlIcon";
 import { AudioMeter } from "../media/AudioMeter";
 import { DeviceControl } from "../media/DeviceControl";
-import { RecordButton, RecordingResult } from "../recording/RecordingControl";
+import {
+  CloudRecordButton,
+  RecordButton,
+  RecordingResult,
+} from "../recording/RecordingControl";
 export function RoomControlsBar({
   classroom,
   view,
@@ -87,6 +91,13 @@ export function RoomControlsBar({
         )}
         {view.recordingPolicy?.legacyLocal && (
           <RecordButton recorder={classroom.recording} text={text} />
+        )}
+        {view.recordingPolicy?.configured && view.room?.role === "teacher" && (
+          <CloudRecordButton
+            recorder={classroom.recording}
+            text={text}
+            enabled={view.recordingPolicy.cloud}
+          />
         )}
         <button
           type="button"

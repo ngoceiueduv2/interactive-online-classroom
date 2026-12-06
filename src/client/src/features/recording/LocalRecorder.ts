@@ -42,6 +42,7 @@ type Status = {
   cloud?: boolean;
   cloudBytes?: number;
   driveRetrying?: boolean;
+  checkpoint?: "saving" | "saved" | "failed";
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
@@ -106,6 +107,7 @@ type Run = {
   uploading?: Promise<boolean | undefined>;
   retryAt?: number;
   retries?: number;
+  saveCheckpoint?: { boundary?: number };
 };
 
 function filePart(label: string, limit: number) {
@@ -319,6 +321,7 @@ export class LocalRecorder {
       error: undefined,
       cloudBytes: undefined,
       driveRetrying: false,
+      checkpoint: undefined,
     });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
@@ -460,6 +463,25 @@ export class LocalRecorder {
     }
   }
 
+  saveCheckpoint() {
+    const run = this.run;
+    if (
+      !run?.uploader ||
+      run.saveCheckpoint ||
+      run.error ||
+      (this.view.phase !== "recording" && this.view.phase !== "paused")
+    )
+      return;
+    run.saveCheckpoint = {};
+    this.update({ checkpoint: "saving" });
+    try {
+      run.recorder.requestData();
+    } catch {
+      run.saveCheckpoint = undefined;
+      this.update({ checkpoint: "failed" });
+    }
+  }
+
   stop(notifyPeer = true) {
     const run = this.run;
     if (!run || this.view.phase === "saving") return;
@@ -489,7 +511,11 @@ export class LocalRecorder {
   }
 
   private write(run: Run, data: Blob) {
-    if (!data.size || run.error) return;
+    if (run.error) return;
+    if (!data.size) {
+      this.markCheckpoint(run);
+      return;
+    }
     if (
       run.maxBytes &&
       run.written + run.waitingBytes + run.writingBytes + data.size >
@@ -507,7 +533,22 @@ export class LocalRecorder {
     }
     run.waiting.push(data);
     run.waitingBytes += data.size;
+    this.markCheckpoint(run);
     run.draining ??= Promise.resolve().then(() => this.drain(run));
+  }
+
+  private markCheckpoint(run: Run) {
+    if (!run.saveCheckpoint) return;
+    run.saveCheckpoint.boundary ??=
+      run.written + run.writingBytes + run.waitingBytes;
+    this.completeCheckpoint(run);
+  }
+
+  private completeCheckpoint(run: Run) {
+    const boundary = run.saveCheckpoint?.boundary;
+    if (boundary === undefined || run.written < boundary) return;
+    run.saveCheckpoint = undefined;
+    this.update({ checkpoint: boundary > 0 ? "saved" : "failed" });
   }
 
   private async drain(run: Run) {
@@ -517,6 +558,7 @@ export class LocalRecorder {
         run.writingBytes = data.size;
         await run.draftWriter.send({ kind: "append", data });
         run.written += data.size;
+        this.completeCheckpoint(run);
         this.upload(run);
       }
     } catch {
@@ -531,6 +573,10 @@ export class LocalRecorder {
     run.error ??= error;
     run.waiting.length = 0;
     run.waitingBytes = 0;
+    if (run.saveCheckpoint) {
+      run.saveCheckpoint = undefined;
+      this.update({ checkpoint: "failed" });
+    }
     this.stop();
   }
 
@@ -609,6 +655,7 @@ export class LocalRecorder {
     } finally {
       window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
+      if (this.view.checkpoint) this.update({ checkpoint: undefined });
       if (!this.cloudCredentials) this.update({ cloud: false });
       if (run.uploader && this.view.phase === "failed") {
         const draft = await this.drafts

@@ -3958,9 +3958,10 @@ test("enables automatic recording for an open class without rejoining", async ({
     await Promise.all([join(teacher), join(student)]);
     await connected(teacher, student);
     const activate = teacher.page.getByRole("button", {
-      name: "Bật lại tự động ghi",
+      name: "Ghi hình",
+      exact: true,
     });
-    await expect(activate).toHaveCount(0);
+    await expect(activate).toBeDisabled();
     const dashboard = await operator.newPage();
     await dashboard.goto("/admin");
     const row = dashboard.getByRole("listitem").filter({ hasText: label });
@@ -3980,7 +3981,7 @@ test("enables automatic recording for an open class without rejoining", async ({
     );
     expect((await (await admin.get(settings)).json()).enabled).toBe(true);
     await admin.post(settings, { data: { enabled: false } });
-    await expect(activate).toHaveCount(0);
+    await expect(activate).toBeDisabled();
     await connected(teacher, student);
   } finally {
     await Promise.all([
@@ -4164,12 +4165,20 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       ).fixturePadRecording?.(),
     );
     await checkpointedChunk;
+    const save = from.getByRole("button", { name: "Lưu tạm", exact: true });
+    await expect(save).toBeEnabled();
+    await expect(from.getByRole("button", { name: "Dừng và lưu" })).toHaveCount(
+      0,
+    );
+    await save.click();
+    await expect(from.getByText(/Đã lưu tạm trên máy/)).toBeVisible();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
     from.once("dialog", (dialog) => void dialog.accept());
     await from.reload();
     await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
       timeout: liveDrive ? 40_000 : 20_000,
     });
-    await from.getByRole("button", { name: "Bật lại tự động ghi" }).click();
+    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
     await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
     const seat = await from.evaluate(() =>
       sessionStorage.getItem(
@@ -4321,7 +4330,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       from.getByText("Chọn Toàn màn hình trên Chrome để ghi tự động."),
     ).toBeVisible();
     await expect(
-      from.getByRole("button", { name: "Bật lại tự động ghi" }),
+      from.getByRole("button", { name: "Ghi hình", exact: true }),
     ).toBeEnabled();
     if (!liveDrive) {
       const fullSessionParts = [crypto.randomUUID(), crypto.randomUUID()];
