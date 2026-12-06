@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using MySqlConnector;
 
-if (args is ["migrate-db"] or ["create-admin", _])
+if (args is ["migrate-db"] or ["create-admin", _] or ["list-admins"])
     return await Maintenance.RunAsync(args);
 
 var builder = WebApplication.CreateBuilder(args);
@@ -109,6 +109,24 @@ if (app.Environment.IsDevelopment())
         await app.Services.GetRequiredService<ClassroomStore>().InitializeAsync(app.Lifetime.ApplicationStopping);
     if (app.Configuration.GetValue<bool>("Seed:Enabled"))
         await app.Services.GetRequiredService<AccountStore>().SeedAsync(app.Configuration.GetSection("Seed"), app.Lifetime.ApplicationStopping);
+}
+
+var hostTest = app.Configuration.GetSection("HostTest");
+if (hostTest.GetValue<bool>("CreateAdmin"))
+{
+    var username = AccountStore.NormalizeUsername(hostTest["AdminUsername"]);
+    var password = hostTest["AdminPassword"];
+    if (username is null || !AccountStore.IsValidPassword(password))
+        throw new InvalidOperationException("Check the host test admin settings.");
+    try
+    {
+        await app.Services.GetRequiredService<AccountStore>()
+            .EnsureAccountAsync(username, "admin", password, app.Lifetime.ApplicationStopping);
+    }
+    catch (MySqlException)
+    {
+        app.Logger.LogWarning("Could not provision the host test admin. Check database readiness and restart the app.");
+    }
 }
 
 app.MapGet("/health/live", () => Results.Ok());

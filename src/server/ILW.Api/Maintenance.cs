@@ -5,7 +5,10 @@ internal static class Maintenance
 {
     public static async Task<int> RunAsync(string[] args)
     {
-        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.Production.json", optional: true)
+            .AddEnvironmentVariables().Build();
         var store = new ClassroomStore(configuration);
         using var stopping = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
@@ -20,6 +23,16 @@ internal static class Maintenance
             {
                 await store.InitializeAsync(stopping.Token);
                 Console.WriteLine("Database migrations applied.");
+                return 0;
+            }
+
+            if (args[0] == "list-admins")
+            {
+                await using var connection = await store.OpenAsync(stopping.Token);
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT username FROM accounts WHERE role = 'admin' ORDER BY username";
+                await using var rows = await command.ExecuteReaderAsync(stopping.Token);
+                while (await rows.ReadAsync(stopping.Token)) Console.WriteLine(rows.GetString(0));
                 return 0;
             }
 

@@ -3,6 +3,7 @@ param(
     [string] $SettingsPath,
     [switch] $IgnoreLocalSettings,
     [string] $ServerTestConfigPath,
+    [string] $ServerTestContentPath,
     [switch] $EnableStartupLog
 )
 
@@ -14,6 +15,15 @@ $output = Join-Path $repo '.local/releases'
 $bundle = Join-Path $output $name
 $site = Join-Path $bundle 'app'
 $localSettings = Join-Path $repo '.local/english.mathbook.vn/settings.local.json'
+if ($ServerTestContentPath) {
+    if (!$ServerTestConfigPath) { throw 'Provide a private configuration for the full server test package.' }
+    $testContent = (Get-Item -LiteralPath $ServerTestContentPath).FullName
+    foreach ($folder in 'lesson-content', 'private-rubrics') {
+        if (!(Test-Path -LiteralPath (Join-Path $testContent $folder) -PathType Container)) {
+            throw "Missing test content folder: $folder"
+        }
+    }
+}
 if ($ServerTestConfigPath) {
     if ($SettingsPath) { throw 'Provide the server test configuration or the installer settings separately.' }
     $serverTestConfig = Get-Item -LiteralPath $ServerTestConfigPath
@@ -100,14 +110,36 @@ try {
     Write-Output "Website root ZIP: $siteArchive"
     Write-Output "Website update ZIP: $updateArchive"
     if ($ServerTestConfigPath) {
-        $testArchive = Join-Path $serverTestConfig.DirectoryName ($name + '-plesk-test.zip')
-        Copy-Item -LiteralPath $updateArchive -Destination $testArchive
-        $privateZip = [IO.Compression.ZipFile]::Open($testArchive, [IO.Compression.ZipArchiveMode]::Update)
+        $archiveSuffix = if ($ServerTestContentPath) { '-plesk-full-test.zip' } else { '-plesk-test.zip' }
+        $testArchive = Join-Path $serverTestConfig.DirectoryName ($name + $archiveSuffix)
+        $privateZip = [IO.Compression.ZipFile]::Open($testArchive, [IO.Compression.ZipArchiveMode]::Create)
         try {
+            $entries = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($file in Get-ChildItem -LiteralPath $site -File -Recurse) {
+                $entry = [IO.Path]::GetRelativePath($site, $file.FullName).Replace('\', '/')
+                if ($entry -eq 'appsettings.Production.json') { continue }
+                if (!$ServerTestContentPath -and $entry -match '^(?:App_Data/|web\.config$|appsettings(?:\.[^/]+)?\.json$)') { continue }
+                $entries.Add($entry) | Out-Null
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                    $privateZip, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal
+                ) | Out-Null
+            }
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                 $privateZip, $serverTestConfig.FullName, 'appsettings.Production.json',
                 [IO.Compression.CompressionLevel]::Optimal
             ) | Out-Null
+            if ($ServerTestContentPath) {
+                $privateZip.CreateEntry('App_Data/ilw-keys/') | Out-Null
+                foreach ($folder in 'lesson-content', 'private-rubrics') {
+                    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $testContent $folder) -File -Recurse) {
+                        $entry = [IO.Path]::GetRelativePath($testContent, $file.FullName).Replace('\', '/')
+                        if (!$entries.Add($entry)) { throw "Duplicate lesson package entry: $entry" }
+                        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                            $privateZip, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Fastest
+                        ) | Out-Null
+                    }
+                }
+            }
         } finally {
             $privateZip.Dispose()
         }
