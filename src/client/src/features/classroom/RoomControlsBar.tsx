@@ -96,7 +96,11 @@ export function RoomControlsBar({
           <CloudRecordButton
             recorder={classroom.recording}
             text={text}
-            enabled={view.recordingPolicy.cloud}
+            enabled={
+              view.recordingPolicy.cloud ||
+              view.recordingPolicy.teacherCanEnable === true
+            }
+            onStart={() => void classroom.startCloudRecording()}
           />
         )}
         <button

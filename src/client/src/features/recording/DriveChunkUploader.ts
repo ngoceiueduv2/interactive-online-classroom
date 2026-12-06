@@ -7,6 +7,7 @@ export type RecordingPolicy = {
   cloud: boolean;
   autoStart: boolean;
   autoStartEnabled?: boolean;
+  teacherCanEnable?: boolean;
   maxBytes?: number;
 };
 

@@ -3,6 +3,7 @@ internal sealed class RecordingPolicy(IConfiguration configuration)
     public const string Mime = "video/webm";
     public bool LegacyLocal => configuration.GetValue<bool>("Recording:LegacyLocalFileSaveEnabled");
     public bool AutoStart => configuration.GetValue("Recording:AutoStartOnTeacherJoin", true);
+    public bool AllowTeacherActivation => Enabled && configuration.GetValue("Recording:AllowTeacherActivation", true);
     public bool EnableOnNewWorkspaces => Enabled && configuration.GetValue<bool>("Recording:EnableOnNewWorkspaces");
     public int MergeMinutes => Math.Clamp(configuration.GetValue("Recording:SessionMergeGapMinutes", 10), 1, 30);
     public int RetentionDays => Math.Clamp(configuration.GetValue("Recording:RetentionDays", 30), 1, 30);

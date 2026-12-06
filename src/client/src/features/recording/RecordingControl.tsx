@@ -43,8 +43,10 @@ export function CloudRecordButton({
   recorder,
   text,
   enabled,
-}: Props & { enabled: boolean }) {
-  const { phase, available, recovering, checkpoint } = useRecording(recorder);
+  onStart,
+}: Props & { enabled: boolean; onStart: () => void }) {
+  const { phase, available, canEnableCloud, recovering, checkpoint } =
+    useRecording(recorder);
   const recording = phase === "recording";
   const canSave = recording || phase === "paused";
   const busy =
@@ -58,7 +60,9 @@ export function CloudRecordButton({
     ? "Lớp chưa bật ghi Drive"
     : canSave
       ? "Lưu phần đã ghi trên máy và tiếp tục buổi học"
-      : "Chọn Toàn màn hình để ghi tự động";
+      : canEnableCloud && !available
+        ? "Bật ghi cho lớp và chọn Toàn màn hình"
+        : "Chọn Toàn màn hình để ghi tự động";
   return (
     <button
       type="button"
@@ -66,10 +70,8 @@ export function CloudRecordButton({
       className={styles.button}
       data-cloud="true"
       data-recording={recording}
-      disabled={!enabled || busy || (!available && !canSave)}
-      onClick={() =>
-        canSave ? recorder.saveCheckpoint() : void recorder.record()
-      }
+      disabled={!enabled || busy || (!available && !canEnableCloud && !canSave)}
+      onClick={() => (canSave ? recorder.saveCheckpoint() : onStart())}
     >
       <span className={styles.glyph} aria-hidden="true" />
       {label}
@@ -106,12 +108,13 @@ export function RecordingResult({ recorder, text }: Props) {
     recovering,
     backupLink,
     cloud,
+    canEnableCloud,
     available,
     cloudBytes,
     driveRetrying,
     checkpoint,
   } = useRecording(recorder);
-  if (cloud) {
+  if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
     const message = recovering
       ? "Đang khôi phục bản ghi…"
@@ -127,11 +130,13 @@ export function RecordingResult({ recorder, text }: Props) {
                 ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
                 : phase === "requested" || phase === "recovered"
                   ? "Đã lưu bản ghi lên Drive."
-                  : error === "screen" || error === "capture"
+                  : error === "screen" ||
+                      error === "capture" ||
+                      error === "activation"
                     ? text.recording.errors[error]
                     : error
                       ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
-                      : available
+                      : available || canEnableCloud
                         ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
                         : undefined;
     if (!message) return null;

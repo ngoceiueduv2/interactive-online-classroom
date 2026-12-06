@@ -184,7 +184,8 @@ export class Classroom {
   snapshot = () => this.view;
 
   private policyLoad?: Promise<void>;
-  private loadRecordingPolicy() {
+  private loadRecordingPolicy(refresh = false) {
+    if (refresh) this.policyLoad = undefined;
     return (this.policyLoad ??= (async () => {
       let policy: RecordingPolicy | null = null;
       try {
@@ -200,6 +201,19 @@ export class Classroom {
 
   recordingHistoryToken() {
     return this.token;
+  }
+
+  startCloudRecording(source?: ReturnType<LocalRecorder["requestSource"]>) {
+    const policy = this.view.recordingPolicy;
+    const enable =
+      !policy?.cloud && policy?.teacherCanEnable
+        ? async () => {
+            await this.hub.invoke("EnableTeacherRecording");
+            if (!this.view.recordingPolicy?.cloud)
+              await this.loadRecordingPolicy(true);
+          }
+        : undefined;
+    return this.recording.record(source, enable);
   }
 
   resume() {
@@ -235,7 +249,7 @@ export class Classroom {
       void this.startJoinInput("camera", generation, resuming);
       if (source) {
         usedSource = true;
-        await this.recording.record(source);
+        await this.startCloudRecording(source);
       }
       if (!resuming || this.view.recordingPolicy?.cloud)
         void this.recording.recoverOnJoin();
@@ -650,7 +664,7 @@ export class Classroom {
         ...policy,
         cloud: state.cloudRecordingEnabled,
         autoStart:
-          state.cloudRecordingEnabled &&
+          (state.cloudRecordingEnabled || policy.teacherCanEnable === true) &&
           policy.role === "teacher" &&
           (policy.autoStartEnabled ?? true),
       };

@@ -25,6 +25,13 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
 
     public Task RestartMedia(long epoch) => rooms.RestartMediaAsync(Context.ConnectionId, epoch, Context.ConnectionAborted);
 
+    public async Task EnableTeacherRecording()
+    {
+        if (!recordingPolicy.AllowTeacherActivation)
+            throw new HubException("Teacher recording activation is unavailable.");
+        await rooms.EnableTeacherRecordingAsync(Context.ConnectionId, Context.ConnectionAborted);
+    }
+
     public async Task StartRecording(Guid id)
     {
         var cancellation = Context.ConnectionAborted;

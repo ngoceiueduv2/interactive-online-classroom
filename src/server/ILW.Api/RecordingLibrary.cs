@@ -23,12 +23,19 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         return Convert.ToBoolean(await command.ExecuteScalarAsync(cancellation));
     }
 
-    public async Task SetAllowedAsync(Guid workspace, bool enabled, CancellationToken cancellation)
+    public async Task<bool> SetAllowedAsync(Guid workspace, bool enabled, CancellationToken cancellation, bool requireLink = false)
     {
         await using var connection = await database.OpenAsync(cancellation);
-        using var command = Query(connection, null, "UPDATE workspaces SET cloud_recording_enabled = @enabled WHERE workspace_id = @workspace",
-            ("@enabled", enabled), ("@workspace", workspace.ToString("D")));
-        await command.ExecuteNonQueryAsync(cancellation);
+        using var command = Query(connection, null, """
+            UPDATE workspaces SET cloud_recording_enabled = @enabled
+            WHERE workspace_id = @workspace AND (@requireLink = FALSE OR link_enabled)
+            """, ("@enabled", enabled), ("@workspace", workspace.ToString("D")), ("@requireLink", requireLink));
+        if (await command.ExecuteNonQueryAsync(cancellation) > 0) return true;
+        if (!requireLink) return false;
+        using var current = Query(connection, null,
+            "SELECT cloud_recording_enabled FROM workspaces WHERE workspace_id = @workspace AND link_enabled",
+            ("@workspace", workspace.ToString("D")));
+        return Convert.ToBoolean(await current.ExecuteScalarAsync(cancellation));
     }
 
     public async Task<RecordingTicket?> StartAsync(Guid workspace, Guid segment, bool renew, CancellationToken cancellation)

@@ -298,13 +298,31 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         try
         {
             await recordings.SetAllowedAsync(workspace, enabled, cancellation);
-            if (rooms.TryGetValue(workspace.ToString("D"), out var room) && room.CloudRecordingEnabled != enabled)
-            {
-                room.CloudRecordingEnabled = enabled;
-                await PublishAsync(room);
-            }
+            if (rooms.TryGetValue(workspace.ToString("D"), out var room))
+                await UpdateRecordingStateAsync(room, enabled);
         }
         finally { gate.Release(); }
+    }
+
+    public async Task EnableTeacherRecordingAsync(string connection, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            var (room, seat) = RequireJoined(connection);
+            if (seat.Role != "teacher" ||
+                !await recordings.SetAllowedAsync(Guid.Parse(room.WorkspaceId), true, cancellation, requireLink: true))
+                throw new HubException("Recording cannot be enabled for this seat.");
+            await UpdateRecordingStateAsync(room, true);
+        }
+        finally { gate.Release(); }
+    }
+
+    private async Task UpdateRecordingStateAsync(Room room, bool enabled)
+    {
+        if (room.CloudRecordingEnabled == enabled) return;
+        room.CloudRecordingEnabled = enabled;
+        await PublishAsync(room);
     }
 
     public async Task SetStudyPlaceAsync(string connection, Guid? documentId, string pageId, string? questionId, CancellationToken cancellationToken)

@@ -29,7 +29,8 @@ type Phase =
   | "requested"
   | "recovered"
   | "failed";
-type ErrorCode = "screen" | "capture" | "write" | "encoding" | "download";
+type ErrorCode =
+  "screen" | "capture" | "activation" | "write" | "encoding" | "download";
 type Status = {
   phase: Phase;
   peerRecording?: boolean;
@@ -40,6 +41,7 @@ type Status = {
   backupLink?: { url: string; name: string };
   recovering?: boolean;
   cloud?: boolean;
+  canEnableCloud?: boolean;
   cloudBytes?: number;
   driveRetrying?: boolean;
   checkpoint?: "saving" | "saved" | "failed";
@@ -165,7 +167,9 @@ export class LocalRecorder {
       if (this.run?.uploader) this.stop();
       else this.cancelPendingSource();
     }
-    this.update({ cloud: !!this.cloudCredentials || !!this.run?.uploader });
+    this.update({
+      cloud: !!this.cloudCredentials || !!this.run?.uploader,
+    });
     if (policy.legacyLocal && this.canCapture) void this.refreshDraft();
   }
 
@@ -212,6 +216,11 @@ export class LocalRecorder {
         this.canCapture &&
         (!!this.policy?.legacyLocal ||
           (!!this.cloudCredentials && role === "teacher")),
+      canEnableCloud:
+        independentRecording &&
+        this.canCapture &&
+        role === "teacher" &&
+        this.policy?.teacherCanEnable === true,
       legacyServer: !independentRecording,
     });
     this.announce();
@@ -229,6 +238,7 @@ export class LocalRecorder {
     this.role = undefined;
     this.update({
       available: false,
+      canEnableCloud: false,
       legacyServer: false,
     });
     if (this.run) this.stop(false);
@@ -296,9 +306,12 @@ export class LocalRecorder {
     }
   }
 
-  async record(source?: ReturnType<LocalRecorder["requestSource"]>) {
+  async record(
+    source?: ReturnType<LocalRecorder["requestSource"]>,
+    enableCloud?: () => Promise<void>,
+  ) {
     if (
-      !this.view.available ||
+      (!this.view.available && !(this.view.canEnableCloud && enableCloud)) ||
       !this.role ||
       !this.scope ||
       this.run ||
@@ -315,7 +328,6 @@ export class LocalRecorder {
     const revision = ++this.revision;
     const scope = this.scope;
     const role = this.role;
-    const cloud = this.cloudCredentials;
     this.update({
       phase: "starting",
       error: undefined,
@@ -341,6 +353,17 @@ export class LocalRecorder {
       stream = capture.stream;
       if (revision !== this.revision) return;
       if (!(await ready)) throw new Error("Audio mixer unavailable");
+      if (video.readyState !== "live")
+        throw new Error("Recording source ended");
+      if (enableCloud && !this.cloudCredentials) {
+        failure = "activation";
+        await enableCloud();
+        if (revision !== this.revision) return;
+        if (!this.cloudCredentials)
+          throw new Error("Drive recording is unavailable");
+      }
+      const cloud = this.cloudCredentials;
+      failure = "capture";
       if (cloud && !this.paired) await this.waitForPair(video, revision);
       if (revision !== this.revision) return;
       if (video.readyState !== "live")

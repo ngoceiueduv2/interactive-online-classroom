@@ -97,6 +97,7 @@ internal static class RecordingEndpoints
         var member = await MemberAsync(context, database, cancellation);
         if (member is null) return Results.Unauthorized();
         var enabled = policy.Enabled && await recordings.AllowedAsync(Guid.Parse(member.WorkspaceId), cancellation);
+        var teacherCanEnable = policy.AllowTeacherActivation && member.Role == "teacher" && member.LinkEnabled;
         return Results.Ok(new
         {
             member.Role,
@@ -105,7 +106,8 @@ internal static class RecordingEndpoints
             cloud = enabled,
             maxBytes = policy.MaxBytes,
             autoStartEnabled = policy.AutoStart,
-            autoStart = enabled && policy.AutoStart && member.Role == "teacher"
+            teacherCanEnable,
+            autoStart = (enabled || teacherCanEnable) && policy.AutoStart && member.Role == "teacher"
         });
     }
 

@@ -3948,6 +3948,25 @@ test("enables automatic recording for an open class without rejoining", async ({
     process.env.ILW_TEST_NEW_WORKSPACE_RECORDING === "1",
   );
   await admin.post(settings, { data: { enabled: false } });
+  const studentHub = new HubConnectionBuilder()
+    .withUrl(new URL("/hubs/classroom", baseURL).href, {
+      transport: HttpTransportType.WebSockets,
+      skipNegotiation: true,
+    })
+    .build();
+  await studentHub.start();
+  try {
+    await studentHub.invoke(
+      "Join",
+      links.studentPath.split("#")[1],
+      crypto.randomUUID(),
+      null,
+    );
+    await expect(studentHub.invoke("EnableTeacherRecording")).rejects.toThrow();
+    await studentHub.invoke("Leave");
+  } finally {
+    await studentHub.stop();
+  }
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ea3030");
   const student = await seat(browser, baseURL!, links.studentPath, "#34a853");
   const operator = await browser.newContext({
@@ -3955,13 +3974,24 @@ test("enables automatic recording for an open class without rejoining", async ({
     storageState: await admin.storageState(),
   });
   try {
-    await Promise.all([join(teacher), join(student)]);
+    await teacher.page.evaluate(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        throw new DOMException("Picker cancelled", "AbortError");
+      };
+    });
+    await Promise.all([
+      teacher.page
+        .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+        .click(),
+      join(student),
+    ]);
     await connected(teacher, student);
     const activate = teacher.page.getByRole("button", {
       name: "Ghi hình",
       exact: true,
     });
-    await expect(activate).toBeDisabled();
+    await expect(activate).toBeEnabled();
+    expect((await (await admin.get(settings)).json()).enabled).toBe(false);
     const dashboard = await operator.newPage();
     await dashboard.goto("/admin");
     const row = dashboard.getByRole("listitem").filter({ hasText: label });
@@ -3981,7 +4011,10 @@ test("enables automatic recording for an open class without rejoining", async ({
     );
     expect((await (await admin.get(settings)).json()).enabled).toBe(true);
     await admin.post(settings, { data: { enabled: false } });
-    await expect(activate).toBeDisabled();
+    await expect(
+      row.getByRole("button", { name: "Bật ghi tự động" }),
+    ).toBeVisible({ timeout: 12_000 });
+    await expect(activate).toBeEnabled();
     await connected(teacher, student);
   } finally {
     await Promise.all([
@@ -4008,7 +4041,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
   const other = await createRoom(admin, "Other Drive fixture");
   const settings = await admin.post(
     `${index}/admin/workspaces/${room.workspaceId}/settings`,
-    { data: { enabled: true } },
+    { data: { enabled: false } },
   );
   expect(settings.status()).toBe(204);
   const teacher = await browser.newContext({ baseURL });
@@ -4083,6 +4116,15 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     await expect(
       from.getByText("Đã chọn màn hình. Ghi tự động khi học sinh vào lớp."),
     ).toBeVisible();
+    expect(
+      (
+        await (
+          await admin.get(
+            `${index}/admin/workspaces/${room.workspaceId}/settings`,
+          )
+        ).json()
+      ).enabled,
+    ).toBe(true);
     await expect(from.getByText(/Đang ghi buổi dạy/)).toHaveCount(0);
     await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
     await expect(
@@ -4178,8 +4220,28 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
       timeout: liveDrive ? 40_000 : 20_000,
     });
-    await from.getByRole("button", { name: "Ghi hình", exact: true }).click();
+    await admin.post(`${index}/admin/workspaces/${room.workspaceId}/settings`, {
+      data: { enabled: false },
+    });
+    const recordAgain = from.getByRole("button", {
+      name: "Ghi hình",
+      exact: true,
+    });
+    await expect(recordAgain).toHaveAttribute(
+      "title",
+      "Bật ghi cho lớp và chọn Toàn màn hình",
+    );
+    await recordAgain.click();
     await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+    expect(
+      (
+        await (
+          await admin.get(
+            `${index}/admin/workspaces/${room.workspaceId}/settings`,
+          )
+        ).json()
+      ).enabled,
+    ).toBe(true);
     const seat = await from.evaluate(() =>
       sessionStorage.getItem(
         "ilw.seat." + sessionStorage.getItem("ilw.invite"),

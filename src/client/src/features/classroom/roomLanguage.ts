@@ -55,6 +55,7 @@ export const roomText = {
       errors: {
         screen: "Hãy chọn một màn hình trong mục Toàn màn hình của Chrome.",
         capture: "Không thể bắt đầu ghi màn hình và âm thanh.",
+        activation: "Chưa bật được ghi Drive. Hãy thử lại khi lớp đã kết nối.",
         write:
           "Không thể ghi tiếp. Hãy kiểm tra dung lượng trống và thử tải bản tạm nếu có.",
         encoding: "Chrome không thể hoàn tất bản ghi.",
@@ -168,6 +169,8 @@ export const roomText = {
       errors: {
         screen: "Select a screen under Entire Screen in Chrome.",
         capture: "Could not capture the screen and audio.",
+        activation:
+          "Could not enable Drive recording. Try again when the classroom is connected.",
         write:
           "Could not continue writing. Check free space and download the backup if available.",
         encoding: "Chrome could not finish the recording.",
