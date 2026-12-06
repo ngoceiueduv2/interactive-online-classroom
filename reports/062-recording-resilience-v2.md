@@ -29,8 +29,14 @@ Mất SignalR trong lúc WebRTC còn kết nối vẫn giữ nhịp ưu tiên â
 
 - Chrome từ chối tab và cửa sổ khi chọn nguồn ghi toàn màn hình. Nếu picker bị đóng hoặc quyền hệ điều hành chưa được cấp, giáo viên vẫn có thể bấm **Ghi hình** để chọn lại. Nút giữ nguyên nhãn và khóa khi đang ghi. Picker Chrome thật đã từ chối tab tổng hợp trong ca Shared Screen.
 - Ca giả lập encoder không phát byte đã thử flush rồi tạo lại đúng một lần, giữ cùng mã lượt ghi và chỉ gửi một tệp. Ca giả lập đầu vào có tiếng nhưng bộ trộn ghi im lặng đã báo đúng và hết báo sau thao tác kết nối lại tiếng. Kiểm thử bản ghi có mic, tiếng hệ thống và tiếng lớp theo các cấu hình có sẵn.
-- Khi quota chặn trước phiên tải, trình duyệt vẫn ghi OPFS, lớp vẫn có WebRTC, và Admin thấy lỗi trên đúng lớp. Sau phục hồi, lượt ghi đó tạo và chốt một tệp. OAuth hết hiệu lực trả mã nghiệp vụ cho Admin, và học sinh vẫn vào lớp được. Các lỗi kho tạm thời có thể tự thử lại. Nếu giáo viên rời phòng khi chưa có phiên tải, bản trên máy sẽ chờ vào lại cùng hồ sơ Chrome.
+- Khi quota chặn trước phiên tải, trình duyệt vẫn ghi OPFS, lớp vẫn có WebRTC, và Admin thấy lỗi trên đúng lớp. Sau phục hồi, lượt ghi đó tạo và chốt một tệp. Ca F5 khi chưa từng nhận phiên tải cũng lấy lại bản nháp trên OPFS và chốt đúng một tệp sau khi kho phục hồi. OAuth hết hiệu lực trả mã nghiệp vụ cho Admin, và học sinh vẫn vào lớp được. Nếu giáo viên rời phòng khi chưa có phiên tải, bản trên máy sẽ chờ vào lại cùng hồ sơ Chrome.
 - Bản publish HTTPS cô lập qua 3/3 ca với Google Drive thật và thư mục gốc đã cấu hình, gồm đóng tab, mất mạng đột ngột và tải lại. Các ca đọc riêng tư bằng Range từ ghế học sinh đều qua. Dữ liệu thử gồm hình và tiếng tổng hợp. MariaDB thử nghiệm dùng schema hiện tại.
+
+## Phát hiện từ lượt 50 phút
+
+Lượt đầu giữ âm thanh liên tục và ghi được 294.873.149 byte trên máy, nhưng khi bấm rời phòng Drive mới nhận 33 MiB. Tệp Drive do tiến trình nền cứu được 81 MiB. Ca này không đạt điều kiện chốt đầy đủ.
+
+Trace trên Chrome cho thấy Drive đã trả `308`, trong khi `fetch` với chuyển hướng thủ công cung cấp `opaqueredirect` và mã 0. Trình duyệt gắn nhầm đây là lỗi tạm thời và tăng thời gian thử lại tới 48 giây. Đã chuyển trường hợp này sang đọc offset Drive qua máy chủ. Chỉ tiến offset theo byte Drive báo. Ca hồi quy yêu cầu ít nhất năm PUT liên tiếp trong cửa sổ kiểm tra, thất bại trên bản trước sửa với ba PUT và qua trên bản sửa.
 
 ## Kiểm thử và phạm vi phát hành
 
@@ -45,5 +51,10 @@ Mất SignalR trong lúc WebRTC còn kết nối vẫn giữ nhịp ưu tiên â
 | Lượt dài 50 phút | Đang chạy trên bản publish cô lập, cập nhật số đo sau khi chốt và đối chiếu lịch sử |
 
 Thử nghiệm loopback và mẫu RTT tiêm vào không đại diện cho shared uplink vật lý. Nghiệm thu với hai máy thật Windows/macOS, uplink 0,5–10 Mbps, TURN xác thực và IIS/Plesk theo ILW-062 còn chờ môi trường đích. Pilot chỉ ghi tab lớp và dùng chung nguồn Share giữ nguyên điều kiện thử riêng trong kế hoạch. Bản mặc định yêu cầu Toàn màn hình.
+
+Agent review có thể dùng hai câu hỏi sau khi đối chiếu số đo thực tế.
+
+1. Trên uplink chung thực tế, khoảng nghỉ 400 ms, 4 giây và 12 giây có giữ được tiếng và độ rõ chữ, đồng thời tránh để tồn quá nhiều video trước khi rời phòng?
+2. Khi giáo viên gặp lỗi Drive trước phiên tải hoặc Chrome dừng giữa buổi, thông báo trên lớp và Admin có đủ rõ để biết phần nào đã chốt và nên dùng lại hồ sơ Chrome nào?
 
 [Kế hoạch V2](../docs/recording-resilience-v2-plan.md) · [Quy trình chốt WebM](../docs/drive-recording-finalization.md)

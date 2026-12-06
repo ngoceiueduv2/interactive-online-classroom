@@ -283,6 +283,7 @@ for (const exit of [
   "capture-guard",
   "storage-recovery",
   "storage-reload",
+  "opaque-checkpoint",
 ] as const) {
   test(`recovers a continuous Drive recording after ${exit}`, async ({
     browser,
@@ -299,8 +300,9 @@ for (const exit of [
     const injectQuotaFailure =
       exit === "storage-recovery" || exit === "storage-reload";
     test.skip(
-      injectQuotaFailure && !process.env.ILW_TEST_DRIVE_MOCK,
-      "Inject the ticket failure only on the isolated Drive double.",
+      (injectQuotaFailure || exit === "opaque-checkpoint") &&
+        !process.env.ILW_TEST_DRIVE_MOCK,
+      "Inject the ticket or checkpoint fault only on the isolated Drive double.",
     );
     const room = await createRoom(admin, "Continuous recording fixture");
     const teacher = await browser.newContext({ baseURL });
@@ -460,6 +462,11 @@ for (const exit of [
         };
       };
       await from.addInitScript(useSyntheticScreen, exit === "capture-guard");
+      if (exit === "opaque-checkpoint") {
+        await from.addInitScript(() => {
+          (window as RecordingFixture).recordingNetwork = { rtt: 60, loss: 0 };
+        });
+      }
       await Promise.all([
         from.goto(room.teacherPath),
         to.goto(room.studentPath),
@@ -563,6 +570,14 @@ for (const exit of [
       });
       const driveProgress = from.getByText(/Drive đã nhận/);
       await expect(driveProgress).toBeVisible({ timeout: 42_000 });
+      if (exit === "opaque-checkpoint") {
+        // The provider commits the first PUT before returning 503. Chrome can
+        // surface each later 308 as status 0. Neither should stall the next PUTs.
+        await expect
+          .poll(() => ranges.length, { timeout: 16_000 })
+          .toBeGreaterThanOrEqual(5);
+        await expect(from.getByText(/Chưa tải được lên Drive/)).toHaveCount(0);
+      }
       if (exit === "storage-recovery")
         await expect(from.getByText(/Kho Drive đã đầy/)).toHaveCount(0);
       if (exit === "capture-guard")
@@ -606,13 +621,17 @@ for (const exit of [
         expect((await history())[0].parts).toHaveLength(1);
       }
       await expect(record).toBeDisabled();
-      if (exit === "drive-offline" || exit === "media-priority") {
+      if (
+        exit === "drive-offline" ||
+        exit === "media-priority" ||
+        exit === "opaque-checkpoint"
+      ) {
         const localProgress = from.getByText(/Đang ghi buổi dạy · Máy /);
         const localBytes = async () =>
           (await localProgress.innerText()).split(" · ")[1];
         let previous = await localBytes();
         if (exit === "drive-offline") blockDrive = true;
-        else {
+        else if (exit === "media-priority") {
           await from.evaluate(() => {
             (window as RecordingFixture).recordingNetwork = {
               rtt: 380,
@@ -632,7 +651,7 @@ for (const exit of [
           await expect(from.getByText(/Chưa tải được lên Drive/)).toBeVisible({
             timeout: 35_000,
           });
-        else {
+        else if (exit === "media-priority") {
           expect(ranges).toHaveLength(countBefore);
           await from.evaluate(() => {
             (window as RecordingFixture).recordingNetwork = {
@@ -693,7 +712,11 @@ for (const exit of [
       const ready = (await history())[0].parts;
       expect(ready).toHaveLength(1);
       expect(ready[0].bytes).toBeGreaterThan(0);
-      if (exit === "drive-offline" || exit === "media-priority")
+      if (
+        exit === "drive-offline" ||
+        exit === "media-priority" ||
+        exit === "opaque-checkpoint"
+      )
         expect(ready[0].bytes).toBe(
           Number(
             ranges

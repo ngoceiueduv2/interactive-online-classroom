@@ -229,7 +229,9 @@ export class DriveChunkUploader {
       this.accepted = true;
       return;
     }
-    if (response.status !== 308)
+    // Chrome can hide a resumable 308 behind its manual redirect response.
+    // Keep redirects disabled and let the broker verify how many bytes Drive kept.
+    if (response.status !== 308 && response.type !== "opaqueredirect")
       throw new RecordingTransferError(await uploadStorageIssue(response));
     const range = response.headers.get("Range");
     if (!range) {
