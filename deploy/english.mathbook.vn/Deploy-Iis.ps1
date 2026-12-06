@@ -96,7 +96,7 @@ foreach ($name in 'Name','OperatorName','HomeUrl','SupportEmail') {
 if ($settings.Recording) {
     $values.Recording__PublicOrigin = $PublicOrigin
     foreach ($name in 'Mode','LegacyLocalFileSaveEnabled','AutoStartOnTeacherJoin','SessionMergeGapMinutes',
-        'RetentionDays','MaxSegmentMegabytes','MaxSessionMegabytes','MaxSessionSegments') {
+        'RetentionDays','MaxSegmentMegabytes','MaxSessionMegabytes','MaxSessionSegments','FinalizeIdleSeconds') {
         if ($null -ne $settings.Recording.$name) {
             $values["Recording__${name}"] = $settings.Recording.$name
         }

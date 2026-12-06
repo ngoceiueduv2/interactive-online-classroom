@@ -32,7 +32,7 @@ Starting defaults (targets, not measurements):
 
 ## Recording to Google Drive
 
-The teacher selects the entire screen on Join or with the Record button. Capture starts when both seats are present. Each 15 seconds of paired capture ends a WebM part and starts the next recorder with the same screen and audio mix. A worker journals each part to OPFS, then Chrome uploads directly to Drive. The application makes each verified part playable as soon as its upload finishes. Record stays disabled while a monitor is selected. See [the Drive recording plan](cloud-recording-plan.md).
+The teacher selects the entire screen on Join or with the Record button. Capture starts when both seats are present. The worker journals encoded data about every 15 seconds. Chrome sends aligned blocks directly to Drive as one WebM per continuous capture. On page close or loss of the recorder, the server can finalize the last byte Drive confirmed. The application makes the record playable after verifying the completed file. Record stays disabled while a monitor is selected. See [finalization and recovery](drive-recording-finalization.md).
 
 ## Emergency local export
 Record opens Chrome's Entire Screen picker directly, with a 15 FPS target. Stop, Leave or ending the capture finishes the WebM and requests a Chrome download. The suggested filename includes class, participant names, local date/time and seat. Chrome uses its configured download location or asks the user to choose one when that preference is enabled. [Screen Capture specification](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia) · [Chrome download settings](https://support.google.com/chrome/answer/95759)

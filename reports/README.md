@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Ghi nối tiếp một tệp và tự chốt Drive | [Nghiệm thu đóng Chrome, mất mạng và đổi máy](060-continuous-drive-finalization.md) |
 | Ghi hình và xem lại theo từng đoạn 15 giây | [Kiểm thử tắt Chrome giáo viên và phát từ máy học sinh](059-fifteen-second-drive-recording.md) |
 | Giao diện lớp học và ghi Drive khi đủ hai ghế | [Kiểm thử Chrome và gói Plesk](058-room-ux-and-paired-drive.md) |
 | Gói ZIP đầy đủ và SQL cho shared host Plesk | [Kiểm thử gói Plesk](057-plesk-full-test-package.md) |

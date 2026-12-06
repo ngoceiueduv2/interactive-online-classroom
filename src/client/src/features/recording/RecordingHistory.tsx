@@ -102,9 +102,11 @@ export function RecordingHistory({
                   })}
                 </time>{" "}
                 <small>
-                  {seconds < 60
-                    ? `${seconds} giây`
-                    : `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}{" "}
+                  {!seconds && ready.length > 0
+                    ? "Chưa xác định thời lượng"
+                    : seconds < 60
+                      ? `${seconds} giây`
+                      : `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}{" "}
                   · còn {days} ngày
                   {workspace &&
                     ` · ${ready.length} phần · ${Math.round(bytes / 1048576)} MiB`}

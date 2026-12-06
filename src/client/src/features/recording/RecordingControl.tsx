@@ -117,8 +117,8 @@ export function RecordingResult({
     cloudBytes,
     localBytes,
     driveRetrying,
-    savedParts,
     pendingParts,
+    partial,
   } = useRecording(recorder);
   if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
@@ -133,18 +133,20 @@ export function RecordingResult({
             : phase === "saving"
               ? "Đang đồng bộ bản ghi lên Drive…"
               : active
-                ? `Đang ghi buổi dạy · ${localBytes ? "Máy " + formatRecordingSize(localBytes) : "chờ dữ liệu từ Chrome"} · ${savedParts ? `Drive đã lưu ${savedParts} đoạn` : cloudBytes ? "Drive " + formatRecordingSize(cloudBytes) : "Drive đang chờ đoạn đầu"}`
-                : phase === "requested" || phase === "recovered"
-                  ? "Đã lưu bản ghi lên Drive."
-                  : error === "screen" ||
-                      error === "capture" ||
-                      error === "activation"
-                    ? text.recording.errors[error]
-                    : error
-                      ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
-                      : available || canEnableCloud
-                        ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
-                        : undefined;
+                ? `Đang ghi buổi dạy · ${localBytes ? "Máy " + formatRecordingSize(localBytes) : "chờ dữ liệu từ Chrome"} · ${cloudBytes ? "Drive đã nhận " + formatRecordingSize(cloudBytes) : "Drive đang chờ dữ liệu đầu tiên"}`
+                : partial
+                  ? "Drive đã chốt phần nhận được. Bản trên máy có thể chứa thêm phần cuối."
+                  : phase === "requested" || phase === "recovered"
+                    ? "Đã lưu bản ghi lên Drive."
+                    : error === "screen" ||
+                        error === "capture" ||
+                        error === "activation"
+                      ? text.recording.errors[error]
+                      : error
+                        ? "Chưa lưu xong bản ghi. Có thể thử lại khi kết nối ổn định."
+                        : available || canEnableCloud
+                          ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
+                          : undefined;
     if (!message) return null;
     return (
       <div className={styles.result}>
@@ -154,7 +156,7 @@ export function RecordingResult({
             {pendingParts} đoạn đang chờ Drive xác nhận.{" "}
           </span>
         )}
-        {active && driveRetrying && (
+        {(active || phase === "saving") && driveRetrying && (
           <span role="status">
             Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.
           </span>
@@ -167,7 +169,12 @@ export function RecordingResult({
             Thử tải bản ghi dở
           </button>
         )}
-        {error && draft && !recovering && (
+        {partial && backupLink && (
+          <a href={backupLink.url} download={backupLink.name}>
+            Tải bản ghi trên máy
+          </a>
+        )}{" "}
+        {(error || partial) && draft && !recovering && (
           <button
             type="button"
             onClick={() => {

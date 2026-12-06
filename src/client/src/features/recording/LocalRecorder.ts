@@ -1,6 +1,10 @@
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
-import { DriveChunkUploader, type RecordingPolicy } from "./DriveChunkUploader";
+import {
+  DriveChunkUploader,
+  PublishedRecording,
+  type RecordingPolicy,
+} from "./DriveChunkUploader";
 import {
   RecordingDownloads,
   RecordingDrafts,
@@ -45,9 +49,8 @@ type Status = {
   cloudBytes?: number;
   localBytes?: number;
   driveRetrying?: boolean;
-  savedParts?: number;
-  savedBytes?: number;
   pendingParts?: number;
+  partial?: boolean;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
@@ -112,11 +115,11 @@ type Run = {
   uploading?: Promise<boolean | undefined>;
   retryAt?: number;
   retries?: number;
-  rotated?: boolean;
   finishedAt?: number;
 };
 type ClosedPart = {
   draftKey: string;
+  name: string;
   bytes: number;
   seconds: number;
   uploader: DriveChunkUploader;
@@ -148,7 +151,7 @@ export class LocalRecorder {
   private cloudCredentials?: CloudCredentials;
   private paired = false;
   private pairChanged?: () => void;
-  private partTimer?: number;
+  private heartbeatTimer?: number;
   private pendingParts: ClosedPart[] = [];
   private publishingParts = false;
   private retryPartsTimer?: number;
@@ -166,6 +169,16 @@ export class LocalRecorder {
       MediaRecorder.isTypeSupported(mimeType)
     );
     window.addEventListener("focus", () => void this.refreshDraft());
+    window.addEventListener("beforeunload", this.requestPageClose);
+    window.addEventListener("pagehide", this.closePage);
+    document.addEventListener("visibilitychange", () => {
+      if (
+        document.hidden &&
+        this.run?.uploader &&
+        this.run.recorder.state === "recording"
+      )
+        this.run.recorder.requestData();
+    });
     window.addEventListener("online", () => {
       this.resumeUploads();
       if (this.cloudCredentials && this.role && !this.run)
@@ -282,7 +295,6 @@ export class LocalRecorder {
       run.recorder.requestData();
       run.recorder.pause();
       run.pausedAt = Date.now();
-      window.clearTimeout(this.partTimer);
       if (this.announced?.run.source === run.source) {
         const announcedId = this.announced.run.id;
         this.announced = undefined;
@@ -301,8 +313,7 @@ export class LocalRecorder {
       this.update({ phase: "recording" });
       this.synchronizeAudio();
       this.announce();
-      this.scheduleRotation(run);
-      void this.publishParts();
+      this.resumeUploads();
     }
   }
 
@@ -354,8 +365,9 @@ export class LocalRecorder {
       cloudBytes: undefined,
       localBytes: undefined,
       driveRetrying: false,
-      savedParts: 0,
-      savedBytes: 0,
+      partial: false,
+      draft: undefined,
+      backupLink: undefined,
     });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
@@ -400,7 +412,7 @@ export class LocalRecorder {
           throw new Error("Recording source ended");
         failure = "encoding";
         mixer.update(this.recordingInputs(run));
-        this.startPart(run);
+        this.startRun(run);
         started = true;
       } finally {
         if (!started) await this.discardEmptyPart(run);
@@ -414,7 +426,7 @@ export class LocalRecorder {
         });
       }
       void navigator.storage.persist().catch(() => undefined);
-      window.addEventListener("beforeunload", this.confirmLeaving);
+      if (!cloud) window.addEventListener("beforeunload", this.confirmLeaving);
       this.update({ phase: "recording" });
       this.announce();
       this.upload(run);
@@ -505,53 +517,17 @@ export class LocalRecorder {
     return run;
   }
 
-  private startPart(run: Run) {
+  private startRun(run: Run) {
     run.recorder.start(timesliceMs);
     run.startedAt = Date.now();
     this.run = run;
-    if (run.uploader) this.scheduleRotation(run);
-  }
-
-  private scheduleRotation(run: Run) {
-    window.clearTimeout(this.partTimer);
-    const elapsed = Date.now() - run.startedAt - (run.pausedMillis ?? 0);
-    this.partTimer = window.setTimeout(
-      () => void this.rotatePart(run),
-      Math.max(100, timesliceMs - elapsed),
-    );
-  }
-
-  private async rotatePart(run: Run) {
-    const { scope, role, cloudCredentials } = this;
-    if (this.run !== run || !scope || !role || !cloudCredentials) return;
-    if (!this.paired || this.view.phase !== "recording") return;
-    let next: Run | undefined;
-    try {
-      next = await this.preparePart(
-        run.source,
-        run.mixer,
-        scope,
-        role,
-        cloudCredentials,
-      );
-      if (this.run !== run || !this.paired || this.view.phase !== "recording")
-        return;
-      this.startPart(next);
-      run.rotated = true;
-      run.finishedAt = Date.now();
-      run.recorder.stop();
-      this.upload(next);
-    } catch {
-      if (this.run === run && this.view.phase === "recording") {
-        this.update({ driveRetrying: true });
-        this.partTimer = window.setTimeout(
-          () => void this.rotatePart(run),
-          timesliceMs,
-        );
+    if (!run.uploader) return;
+    this.heartbeatTimer = window.setInterval(() => {
+      if (this.run === run && navigator.onLine) {
+        void run.uploader?.heartbeat().catch(() => undefined);
+        this.upload(run);
       }
-    } finally {
-      if (next && this.run !== next) await this.discardEmptyPart(next);
-    }
+    }, timesliceMs);
   }
 
   private async discardEmptyPart(run: Run) {
@@ -586,7 +562,7 @@ export class LocalRecorder {
   stop(notifyPeer = true) {
     const run = this.run;
     if (!run || this.view.phase === "saving") return;
-    window.clearTimeout(this.partTimer);
+    window.clearInterval(this.heartbeatTimer);
     run.finishedAt = Date.now();
     this.update({ phase: "saving" });
     if (run.recorder.state !== "inactive") run.recorder.stop();
@@ -597,6 +573,19 @@ export class LocalRecorder {
       if (notifyPeer) void this.release(announcedId);
     }
   }
+
+  private readonly closePage = () => {
+    // Page teardown may cancel the last media request. Keep the small close
+    // signal independent of the encoder and let the server commit Drive's prefix.
+    const run = this.run;
+    this.requestPageClose();
+    if (run?.uploader) this.stop(false);
+  };
+
+  private readonly requestPageClose = () => {
+    this.run?.uploader?.requestClose();
+    for (const part of this.pendingParts) part.uploader.requestClose();
+  };
 
   private announce() {
     const run = this.run;
@@ -662,26 +651,32 @@ export class LocalRecorder {
     if (this.run === run) this.stop();
   }
 
-  private upload(run: Run, onlineEvent = false) {
+  private upload(run: Run) {
     if (
       !run.uploader ||
-      run.rotated ||
       run.uploading ||
       (this.publishingParts && run.written > 0) ||
       (this.view.phase !== "recording" && this.view.phase !== "paused") ||
-      (!onlineEvent && (!navigator.onLine || (run.retryAt ?? 0) > Date.now()))
+      !navigator.onLine ||
+      (run.retryAt ?? 0) > Date.now()
     )
       return;
     run.uploading = run.uploader
-      .sync(run.written, false, 0, this.canUpload)
+      .sync(run.written, false, this.duration(run), this.canUpload)
       .then((value) => {
         run.retries = 0;
         run.retryAt = undefined;
+        if (this.view.phase !== "saving")
+          void run.uploader?.heartbeat().catch(() => undefined);
         if (this.run === run && this.view.driveRetrying)
           this.update({ driveRetrying: false });
         return value;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (error instanceof PublishedRecording) {
+          if (this.run === run) this.stop();
+          return undefined;
+        }
         run.retries = Math.min(5, (run.retries ?? 0) + 1);
         run.retryAt = Date.now() + 1500 * 2 ** run.retries;
         if (this.run === run && !this.view.driveRetrying)
@@ -694,11 +689,9 @@ export class LocalRecorder {
   }
 
   private async finish(run: Run) {
-    if (!run.rotated && this.run !== run) return;
-    if (!run.rotated) {
-      this.stop();
-      run.mixer.dispose();
-    }
+    if (this.run !== run) return;
+    this.stop();
+    run.mixer.dispose();
     await run.draining;
     try {
       await run.draftWriter.send({ kind: "close" });
@@ -712,20 +705,17 @@ export class LocalRecorder {
       if (run.written)
         this.pendingParts.push({
           draftKey: run.draftKey,
+          name: run.name,
           bytes: run.written,
           seconds: this.duration(run),
           uploader: run.uploader,
         });
       else await removeDraft(run.draftKey).catch(() => undefined);
       this.update({ pendingParts: this.pendingParts.length });
-      if (!run.rotated) this.run = undefined;
+      this.run = undefined;
       if (!this.run && !this.pendingParts.length) {
         window.removeEventListener("beforeunload", this.confirmLeaving);
-        this.update(
-          run.error || !this.view.savedParts
-            ? { phase: "failed", error: run.error ?? "encoding" }
-            : { phase: "requested" },
-        );
+        this.update({ phase: "failed", error: run.error ?? "encoding" });
       }
       void this.publishParts();
       return;
@@ -765,16 +755,26 @@ export class LocalRecorder {
         (!this.paired || this.canUpload())
       ) {
         const part = this.pendingParts[0];
-        const saved = await navigator.locks.request(
-          "ilw-drive:" + part.draftKey,
-          () => part.uploader.sync(part.bytes, true, part.seconds),
-        );
+        let saved: boolean;
+        try {
+          saved = await navigator.locks.request(
+            "ilw-drive:" + part.draftKey,
+            () => part.uploader.sync(part.bytes, true, part.seconds),
+          );
+        } catch (error) {
+          if (!(error instanceof PublishedRecording)) throw error;
+          this.pendingParts.shift();
+          await this.offerLocalBackup({
+            key: part.draftKey,
+            name: part.name,
+            size: part.bytes,
+          });
+          continue;
+        }
         if (!saved) throw new Error("Drive did not confirm the segment");
         await removeDraft(part.draftKey).catch(() => undefined);
         this.pendingParts.shift();
         this.update({
-          savedParts: (this.view.savedParts ?? 0) + 1,
-          savedBytes: (this.view.savedBytes ?? 0) + part.bytes,
           pendingParts: this.pendingParts.length,
           driveRetrying: false,
         });
@@ -796,6 +796,22 @@ export class LocalRecorder {
           });
       }
     }
+  }
+
+  private async offerLocalBackup(draft: Draft) {
+    const url = await this.downloads.prepare(draft).catch(() => undefined);
+    this.update({
+      phase: "recovered",
+      partial: true,
+      draft,
+      backupLink: url
+        ? { url, name: this.downloads.recoveryName(draft) }
+        : undefined,
+      pendingParts: this.pendingParts.length,
+      recovering: false,
+      driveRetrying: false,
+      error: undefined,
+    });
   }
 
   private duration(run: Run) {
@@ -922,7 +938,11 @@ export class LocalRecorder {
         if (!uploaded) throw new Error("Pending recording unavailable");
         this.update({ phase: "recovered", draft: undefined });
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof PublishedRecording && this.view.draft) {
+        await this.offerLocalBackup(this.view.draft);
+        return;
+      }
       this.update({ phase: "failed", error: "download" });
     } finally {
       this.update({ recovering: false });
@@ -946,7 +966,12 @@ export class LocalRecorder {
           removeDraft(draft.key),
         );
       else await this.downloads.discard(draft);
-      this.update({ phase: "idle", draft: undefined, backupLink: undefined });
+      this.update({
+        phase: "idle",
+        draft: undefined,
+        backupLink: undefined,
+        partial: false,
+      });
     } catch {
       this.update({ phase: "failed", error: "write" });
     } finally {

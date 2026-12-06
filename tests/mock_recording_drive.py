@@ -138,6 +138,10 @@ class DriveMock(BaseHTTPRequestHandler):
             content_range = self.headers.get("Content-Range", "")
             if re.fullmatch(r"bytes \*/(?:\*|\d+)", content_range):
                 DriveMock.probes += 1
+                if contents and content_range == f"bytes */{len(contents)}":
+                    self.files[file] = bytes(contents)
+                    self.uploads.pop(ticket)
+                    return self.reply(200, {"id": file})
                 return self.reply(308, headers={"Range": f"bytes=0-{len(contents)-1}"} if contents else None)
             matched = re.fullmatch(r"bytes (\d+)-(\d+)/(\*|\d+)", content_range)
             if not matched:

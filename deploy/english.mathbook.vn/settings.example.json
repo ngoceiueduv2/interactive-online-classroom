@@ -20,6 +20,7 @@
     "MaxSegmentMegabytes": 600,
     "MaxSessionMegabytes": 800,
     "MaxSessionSegments": 240,
+    "FinalizeIdleSeconds": 90,
     "PublicOrigin": "https://english.mathbook.vn",
     "GoogleDrive": {
       "ClientId": "",

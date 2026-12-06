@@ -4025,119 +4025,197 @@ test("enables automatic recording for an open class without rejoining", async ({
   }
 });
 
-test("publishes a playable fifteen-second Drive segment before the teacher closes Chrome", async ({
-  browser,
-  baseURL,
-  admin,
-}) => {
-  test.skip(
-    !process.env.ILW_TEST_DRIVE_MOCK && process.env.ILW_TEST_LIVE_DRIVE !== "1",
-    "Requires isolated Drive.",
-  );
-  test.setTimeout(85_000);
-  const route = "/api/v1/recordings";
-  const room = await createRoom(admin, "Periodic Drive fixture");
-  const teacher = await browser.newContext({ baseURL });
-  const student = await browser.newContext({ baseURL });
-  const from = await teacher.newPage();
-  const to = await student.newPage();
-  let recordedSession: string | undefined;
-  try {
-    await from.addInitScript(() => {
-      navigator.mediaDevices.getDisplayMedia = async () => {
-        if (!navigator.userActivation.isActive)
-          throw new Error("Expected a teacher gesture.");
-        const canvas = document.createElement("canvas");
-        canvas.width = 320;
-        canvas.height = 180;
-        const context = canvas.getContext("2d")!;
-        const stream = canvas.captureStream(10);
-        const video = stream.getVideoTracks()[0];
-        const settings = video.getSettings.bind(video);
-        video.getSettings = () => ({
-          ...settings(),
-          displaySurface: "monitor",
-        });
-        let frame = 0;
-        const draw = () => {
-          context.fillStyle = "#12304b";
-          context.fillRect(0, 0, 320, 180);
-          context.fillStyle = "#acf3dd";
-          context.fillRect((frame++ * 4) % 270, 40, 50, 80);
-        };
-        draw();
-        const timer = window.setInterval(() => {
-          if (video.readyState === "ended") window.clearInterval(timer);
-          else draw();
-        }, 100);
-        return stream;
-      };
-    });
-    await Promise.all([from.goto(room.teacherPath), to.goto(room.studentPath)]);
-    await from
-      .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
-      .click();
-    const record = from.getByRole("button", { name: "Ghi hình", exact: true });
-    await expect(record).toBeDisabled();
-    await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
-    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
-    await expect(from.getByText(/Drive đã lưu 1 đoạn/)).toBeVisible({
-      timeout: 35_000,
-    });
-    await expect(from.getByText(/Drive đã lưu 2 đoạn/)).toBeVisible({
-      timeout: 25_000,
-    });
-    const live = await (await admin.get(route + "/admin/live")).json();
-    expect(live.savedParts[room.workspaceId]).toBeGreaterThanOrEqual(2);
-    await expect(record).toBeDisabled();
-    await teacher.close();
-    const history = await student.request.get(route + "/history", {
-      headers: { Authorization: "Bearer " + room.studentPath.split("#")[1] },
-    });
-    expect(history.status()).toBe(200);
-    const entries = (await history.json()) as {
+for (const exit of ["close-tab", "power-loss"] as const) {
+  test(`recovers a continuous Drive recording after ${exit}`, async ({
+    browser,
+    baseURL,
+    admin,
+  }) => {
+    test.skip(
+      !process.env.ILW_TEST_DRIVE_MOCK &&
+        process.env.ILW_TEST_LIVE_DRIVE !== "1",
+      "Requires isolated Drive.",
+    );
+    test.setTimeout(145_000);
+    const route = "/api/v1/recordings";
+    const room = await createRoom(admin, "Continuous recording fixture");
+    const teacher = await browser.newContext({ baseURL });
+    const student = await browser.newContext({ baseURL });
+    const from = await teacher.newPage();
+    const to = await student.newPage();
+    const headers = {
+      Authorization: "Bearer " + room.studentPath.split("#")[1],
+    };
+    type Entry = {
       id: string;
-      parts: { status: string; seconds: number; bytes: number }[];
-    }[];
-    recordedSession = entries[0].id;
-    const ready = entries[0].parts.filter((part) => part.status === "ready");
-    expect(ready).toHaveLength(2);
-    for (const part of ready) {
-      expect(part.seconds).toBeGreaterThanOrEqual(14);
-      expect(part.seconds).toBeLessThanOrEqual(17);
-      expect(part.bytes).toBeGreaterThan(0);
+      parts: { id: string; status: string; bytes: number }[];
+    };
+    const history = async () => {
+      const response = await student.request.get(route + "/history", {
+        headers,
+      });
+      expect(response.status()).toBe(200);
+      return (await response.json()) as Entry[];
+    };
+    let recordedSession: string | undefined;
+    try {
+      const useSyntheticScreen = () => {
+        navigator.mediaDevices.getDisplayMedia = async () => {
+          if (!navigator.userActivation.isActive)
+            throw new Error("Expected a teacher gesture.");
+          const canvas = document.createElement("canvas");
+          canvas.width = 480;
+          canvas.height = 270;
+          const context = canvas.getContext("2d")!;
+          const stream = canvas.captureStream(10);
+          const video = stream.getVideoTracks()[0];
+          const settings = video.getSettings.bind(video);
+          video.getSettings = () => ({
+            ...settings(),
+            displaySurface: "monitor",
+          });
+          const pixels = context.createImageData(canvas.width, canvas.height);
+          const colors = new Uint32Array(pixels.data.buffer);
+          const seed = new Uint32Array(4096);
+          const draw = () => {
+            crypto.getRandomValues(seed);
+            for (let i = 0; i < colors.length; i++)
+              colors[i] = seed[i % seed.length] | 0xff000000;
+            context.putImageData(pixels, 0, 0);
+          };
+          draw();
+          const timer = window.setInterval(() => {
+            if (video.readyState === "ended") window.clearInterval(timer);
+            else draw();
+          }, 100);
+          return stream;
+        };
+      };
+      await from.addInitScript(useSyntheticScreen);
+      await Promise.all([
+        from.goto(room.teacherPath),
+        to.goto(room.studentPath),
+      ]);
+      await from
+        .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+        .click();
+      const record = from.getByRole("button", {
+        name: "Ghi hình",
+        exact: true,
+      });
+      await expect(record).toBeDisabled();
+      await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
+      await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+      const driveProgress = from.getByText(/Drive đã nhận/);
+      await expect(driveProgress).toBeVisible({ timeout: 42_000 });
+      const first = (await history())[0];
+      recordedSession = first.id;
+      expect(first.parts).toHaveLength(1);
+      expect(first.parts[0].status).toBe("uploading");
+      expect(
+        (
+          await student.request.post(
+            `${route}/segments/${first.parts[0].id}/close`,
+            {
+              headers,
+              data: { bytes: 0, seconds: 0 },
+            },
+          )
+        ).status(),
+      ).toBe(403);
+      if (exit === "close-tab") {
+        // A second local checkpoint must not reserve another file, even if
+        // connection adaptation temporarily delays the next Drive upload.
+        const localProgress = from.getByText(/Đang ghi buổi dạy · Máy /);
+        const localBytes = async () =>
+          (await localProgress.innerText()).split(" · ")[1];
+        const initialBytes = await localBytes();
+        await expect
+          .poll(localBytes, { timeout: 35_000 })
+          .not.toBe(initialBytes);
+        expect((await history())[0].parts).toHaveLength(1);
+      }
+      await expect(record).toBeDisabled();
+      if (exit === "power-loss") {
+        await teacher.setOffline(true);
+        await teacher.close();
+      } else {
+        await from.close({ runBeforeUnload: true });
+        // Browser tools can detach from a closing tab before reporting its
+        // beacon. Observe the state change committed by the server.
+        await expect
+          .poll(async () => (await history())[0].parts[0]?.status, {
+            timeout: 9_000,
+          })
+          .toBe("closing");
+      }
+      await expect
+        .poll(async () => (await history())[0].parts[0]?.status, {
+          timeout: exit === "close-tab" ? 30_000 : 105_000,
+        })
+        .toBe("ready");
+      const ready = (await history())[0].parts;
+      expect(ready).toHaveLength(1);
+      expect(ready[0].bytes).toBeGreaterThan(0);
+      await to.getByRole("button", { name: "Cài đặt lớp học" }).click();
+      await to.getByText("Các buổi học gần đây (30 ngày)").click();
+      await to.getByRole("button", { name: "Xem lại buổi học" }).click();
+      const player = to.locator("video[src*='/stream']:visible");
+      await player.evaluate(async (video: HTMLVideoElement) => {
+        video.muted = true;
+        await video.play();
+      });
+      await expect
+        .poll(() =>
+          player.evaluate((video: HTMLVideoElement) => video.currentTime),
+        )
+        .toBeGreaterThan(0);
+      await expect
+        .poll(() =>
+          player.evaluate((video: HTMLVideoElement) => video.videoWidth),
+        )
+        .toBe(480);
+      if (exit === "power-loss") {
+        const nextTeacher = await browser.newContext({ baseURL });
+        try {
+          const next = await nextTeacher.newPage();
+          await next.addInitScript(useSyntheticScreen);
+          await next.goto(room.teacherPath);
+          await next
+            .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+            .click();
+          await expect(next.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+          await expect
+            .poll(async () => (await history())[0].parts.length)
+            .toBe(2);
+          // Leave before the next periodic flush so the browser sends the tail.
+          await next.getByRole("button", { name: "Rời phòng" }).click();
+          await expect(next.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible(
+            {
+              timeout: 25_000,
+            },
+          );
+          const entries = await history();
+          expect(entries).toHaveLength(1);
+          expect(entries[0].id).toBe(recordedSession);
+          expect(entries[0].parts.map((part) => part.status)).toEqual([
+            "ready",
+            "ready",
+          ]);
+        } finally {
+          await nextTeacher.close();
+        }
+      }
+    } finally {
+      recordedSession ??= (await history().catch(() => []))[0]?.id;
+      await Promise.all([teacher.close(), student.close()]);
+      if (recordedSession)
+        await admin.delete(
+          `${route}/admin/workspaces/${room.workspaceId}/history/${recordedSession}`,
+        );
     }
-    await to.getByRole("button", { name: "Cài đặt lớp học" }).click();
-    await to.getByText("Các buổi học gần đây (30 ngày)").click();
-    await to.getByRole("button", { name: "Xem lại buổi học" }).click();
-    const player = to.locator("video[src*='/stream']:visible");
-    await player.evaluate(async (video: HTMLVideoElement) => {
-      video.muted = true;
-      await video.play();
-    });
-    await expect
-      .poll(() =>
-        player.evaluate((video: HTMLVideoElement) => video.currentTime),
-      )
-      .toBeGreaterThan(0);
-    await expect
-      .poll(() =>
-        player.evaluate((video: HTMLVideoElement) => video.videoWidth),
-      )
-      .toBe(320);
-    // MediaRecorder WebM can report an indefinite duration until playback ends.
-    await to.getByRole("combobox", { name: "Tốc độ phát" }).selectOption("2");
-    await expect(
-      to.getByRole("combobox", { name: "Phần bản ghi" }),
-    ).toHaveValue("1", { timeout: 20_000 });
-  } finally {
-    await Promise.all([teacher.close(), student.close()]);
-    if (recordedSession)
-      await admin.delete(
-        `${route}/admin/workspaces/${room.workspaceId}/history/${recordedSession}`,
-      );
-  }
-});
+  });
+}
 
 test("uploads a teacher recording directly and recovers its Drive checkpoint after reload", async ({
   browser,
@@ -4297,9 +4375,9 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
           process.env.ILW_EXPECT_DRIVE_ROOT,
       );
     }
-    const liveRow = overview
-      .getByRole("listitem")
-      .filter({ hasText: "Drive fixture" });
+    const liveRow = overview.getByRole("listitem").filter({
+      has: dashboardPage.getByText("Drive fixture", { exact: true }),
+    });
     const earlierClock = await liveRow.innerText();
     await expect.poll(() => liveRow.innerText()).not.toBe(earlierClock);
     await to.getByRole("button", { name: "Rời phòng" }).click();

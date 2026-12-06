@@ -240,6 +240,17 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         finally { gate.Release(); }
     }
 
+    public async Task<bool> IsRecordingActiveAsync(Guid workspace, Guid segment, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            return rooms.TryGetValue(workspace.ToString("D"), out var room) &&
+                room.Recordings.TryGetValue("teacher", out var activity) && activity.Id == segment;
+        }
+        finally { gate.Release(); }
+    }
+
     public async Task<IReadOnlyList<ActiveClassroom>> ActiveAsync(CancellationToken cancellation)
     {
         await gate.WaitAsync(cancellation);

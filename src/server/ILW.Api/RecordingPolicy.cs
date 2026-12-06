@@ -7,6 +7,8 @@ internal sealed class RecordingPolicy(IConfiguration configuration)
     public bool EnableOnNewWorkspaces => Enabled && configuration.GetValue<bool>("Recording:EnableOnNewWorkspaces");
     public int MergeMinutes => Math.Clamp(configuration.GetValue("Recording:SessionMergeGapMinutes", 10), 1, 30);
     public int RetentionDays => Math.Clamp(configuration.GetValue("Recording:RetentionDays", 30), 1, 30);
+    public int FinalizeIdleSeconds => Math.Clamp(configuration.GetValue("Recording:FinalizeIdleSeconds", 90), 25, 300);
+    public const int CloseGraceSeconds = 12;
     public int MaxParts => Math.Clamp(configuration.GetValue("Recording:MaxSessionSegments", 240), 1, 250);
     public int MaxDailyParts => Math.Clamp(configuration.GetValue("Recording:MaxDailySegments", 1920), MaxParts, 2400);
     public long MaxBytes => Math.Clamp(configuration.GetValue("Recording:MaxSegmentMegabytes", 600), 8, 600) * 1_048_576L;

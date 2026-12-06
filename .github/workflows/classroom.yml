@@ -123,6 +123,7 @@ jobs:
           Recording__GoogleDrive__RefreshToken: fixture-refresh
           Recording__GoogleDrive__RootFolderId: fixture-root
           Recording__GoogleDrive__TestEndpoint: http://127.0.0.1:5156
+          Recording__FinalizeIdleSeconds: "30"
           ILW_TEST_DRIVE_MOCK: "1"
           ILW_TEST_URL: http://localhost:5155
           Logging__LogLevel__Microsoft: Warning
@@ -136,7 +137,7 @@ jobs:
           app_pid=$!
           trap 'kill "$app_pid" "$drive_pid"' EXIT
           curl --fail --silent --retry 15 --retry-all-errors --retry-delay 1 "$ILW_TEST_URL/health/ready"
-          npm --prefix src/client test -- --grep "Drive checkpoint|enables automatic recording for an open class|playable fifteen-second Drive segment" || { cat "$RUNNER_TEMP/ilw-drive.log" "$RUNNER_TEMP/drive-fixture.log"; exit 1; }
+          npm --prefix src/client test -- --grep "Drive checkpoint|enables automatic recording for an open class|continuous Drive recording" || { cat "$RUNNER_TEMP/ilw-drive.log" "$RUNNER_TEMP/drive-fixture.log"; exit 1; }
           export ILW_TEST_URL=http://localhost:5157 Recording__PublicOrigin=http://localhost:5157
           export ILW_TEST_DRIVE_REVOKED=1 Recording__GoogleDrive__RefreshToken=fixture-revoked
           dotnet run --no-build --no-launch-profile --project src/server/ILW.Api/ILW.Api.csproj --urls "$ILW_TEST_URL" > "$RUNNER_TEMP/ilw-drive-revoked.log" 2>&1 &

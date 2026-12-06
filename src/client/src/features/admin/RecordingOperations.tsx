@@ -275,15 +275,15 @@ export function LiveRecordingOverview({
                   ` · ${room.book.title}${room.page ? ` · ${room.page}` : ""}`}
                 {live.configured &&
                   (room.teacherRecording ? (
-                    saved > 0 ? (
-                      ` · Đang ghi, ${saved} đoạn đã lưu`
-                    ) : committed === undefined ? (
+                    committed === undefined ? (
                       " · Đang chờ kho Drive"
                     ) : committed > 0 ? (
                       ` · Đang ghi, Drive đã nhận ${formatRecordingSize(committed)}`
                     ) : (
                       " · Đang ghi, Drive đang chờ dữ liệu"
                     )
+                  ) : committed !== undefined ? (
+                    " · Chờ chốt bản ghi trên Drive"
                   ) : room.cloudRecordingEnabled ? (
                     room.teacherOnline && room.studentOnline ? (
                       " · Chờ máy giáo viên bắt đầu ghi"
@@ -296,6 +296,7 @@ export function LiveRecordingOverview({
                       refresh={refresh}
                     />
                   ))}
+                {live.configured && saved > 0 && ` · ${saved} tệp đã lưu`}
               </li>
             );
           })}

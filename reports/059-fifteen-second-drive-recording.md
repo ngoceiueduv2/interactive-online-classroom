@@ -1,5 +1,7 @@
 # Ghi hình Drive theo đoạn 15 giây
 
+Báo cáo này lưu kết quả của bản thử theo từng đoạn. Thiết kế hiện tại ghi nối tiếp theo [quyết định chốt và khôi phục](../docs/drive-recording-finalization.md).
+
 Giáo viên chọn **Toàn màn hình** khi vào lớp. Khi đủ hai người, hệ thống tự ghi và đóng một tệp WebM độc lập sau mỗi 15 giây ghi. Nút luôn mang tên **Ghi hình** hoặc **Record** và khóa sau khi đã chọn màn hình. Nếu bỏ qua hộp chọn ban đầu, giáo viên có thể bấm lại trong lớp. Quản trị viên vẫn có thể bật ghi cho lớp đang mở.
 
 Chrome gửi video thẳng lên Drive. Bảng quản trị hiện số đoạn đã lưu; trong phòng giáo viên cũng thấy số đoạn đang chờ xác nhận. Drive đã xác nhận và MariaDB đã đánh dấu sẵn sàng thì đoạn đó hiện trong lịch sử và phát được khi máy giáo viên đã tắt. Phần đang ghi hoặc chưa lên Drive phụ thuộc vào dữ liệu còn trên Chrome của giáo viên. Khi đường truyền yếu, ứng dụng có thể hoãn tải để ưu tiên âm thanh. Trình phát tự mở đoạn tiếp theo.

@@ -3,10 +3,10 @@ using MySqlConnector;
 
 internal sealed record RecordingTicket(Guid SessionId, Guid SegmentId, string? UploadUri, bool Ready, long MaxBytes);
 internal sealed record RecordingPart(Guid Id, int Number, long Bytes, int Seconds, string Status);
-internal sealed record DriveCheckpoint(long Offset, bool Finished, bool Expired);
+internal sealed record DriveCheckpoint(long Offset, bool Finished, bool Expired, long? PublishedBytes = null);
 internal sealed record RecordingSession(Guid Id, DateTime StartedAt, DateTime ExpiresAt, IReadOnlyList<RecordingPart> Parts);
 internal sealed record StoredRecording(Guid Id, Guid Session, Guid Workspace, DateTime Started, DateTime Expires,
-    string Status, string? File, string? Ticket, bool Revoked);
+    string Status, string? File, string? Ticket, bool Revoked, long Bytes = 0);
 
 internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudStore cloud, RecordingPolicy policy,
     IDataProtectionProvider dataProtection)
@@ -48,7 +48,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             if (stored is not null && (stored.Workspace != workspace || stored.Revoked || stored.Expires <= DateTime.UtcNow))
                 return null;
             if (stored?.Status == "ready") return new(stored.Session, segment, null, true, policy.MaxBytes);
-            if (stored is not null && stored.Status != "uploading") return null;
+            if (stored is not null && stored.Status is not ("uploading" or "closing")) return null;
             if (stored is null)
             {
                 if (renew) return null;
@@ -57,15 +57,25 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
                 if (stored is null) return null;
             }
             if (stored.Ticket is not null && !renew)
+            {
+                if (stored.Status == "closing")
+                {
+                    using var reopen = Query(connection, null, """
+                        UPDATE class_recording_segments SET status = 'uploading', touched_at = UTC_TIMESTAMP(6)
+                        WHERE segment_id = @id AND status = 'closing'
+                        """, ("@id", segment.ToString("D")));
+                    if (await reopen.ExecuteNonQueryAsync(cancellation) != 1) return null;
+                }
                 return new(stored.Session, segment, cloud.UploadLocation(tickets.Unprotect(stored.Ticket)).AbsoluteUri, false, policy.MaxBytes);
+            }
 
             var uri = await cloud.OpenUploadAsync(stored.File!, stored.Started, cancellation);
             using var update = Query(connection, null, """
                 UPDATE class_recording_segments s
                 JOIN class_recording_sessions r ON r.session_id = s.session_id
                 JOIN workspaces w ON w.workspace_id = r.workspace_id
-                SET s.upload_ticket = @ticket, s.touched_at = UTC_TIMESTAMP(6)
-                WHERE s.segment_id = @id AND s.status = 'uploading' AND r.revoked_at IS NULL
+                SET s.upload_ticket = @ticket, s.status = 'uploading', s.touched_at = UTC_TIMESTAMP(6)
+                WHERE s.segment_id = @id AND s.status IN ('uploading', 'closing') AND r.revoked_at IS NULL
                   AND r.expires_at > UTC_TIMESTAMP(6) AND w.cloud_recording_enabled AND w.link_enabled
                 """, ("@ticket", tickets.Protect(uri.AbsoluteUri)), ("@id", segment.ToString("D")));
             return await update.ExecuteNonQueryAsync(cancellation) == 1
@@ -151,8 +161,8 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         await using var connection = await database.OpenAsync(cancellation);
         var stored = await ReadAsync(connection, segment, cancellation);
         if (stored is null || stored.Workspace != workspace || stored.Revoked || stored.Expires <= DateTime.UtcNow) return false;
-        if (stored.Status == "ready") return true;
-        if (stored is not { Status: "uploading", File: { } file }) return false;
+        if (stored.Status == "ready") return stored.Bytes == bytes;
+        if (stored.Status is not ("uploading" or "closing" or "finalizing") || stored.File is not { } file) return false;
         var actual = await cloud.InspectAsync(file, cancellation);
         if (actual is null || actual.Trashed) return false;
         if (actual.Bytes > policy.MaxBytes || actual.Mime != RecordingPolicy.Mime)
@@ -187,11 +197,11 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             UPDATE class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
             SET s.status = 'ready', s.byte_count = @bytes, s.duration_seconds = @seconds,
                 s.touched_at = UTC_TIMESTAMP(6), s.upload_ticket = NULL
-            WHERE s.segment_id = @id AND s.status = 'uploading' AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
+            WHERE s.segment_id = @id AND s.status IN ('uploading', 'closing', 'finalizing') AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
             """, ("@id", segment.ToString("D")), ("@bytes", bytes), ("@seconds", seconds));
         var updated = await update.ExecuteNonQueryAsync(cancellation) == 1;
         await transaction.CommitAsync(cancellation);
-        return updated || (await ReadAsync(connection, segment, cancellation))?.Status == "ready";
+        return updated || (await ReadAsync(connection, segment, cancellation)) is { Status: "ready", Bytes: var published } && published == bytes;
     }
 
     public async Task<DriveCheckpoint?> CheckpointAsync(Guid workspace, Guid segment, long? bytes, CancellationToken cancellation)
@@ -199,24 +209,94 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         await using var connection = await database.OpenAsync(cancellation);
         var stored = await ReadAsync(connection, segment, cancellation);
         if (stored is null || stored.Workspace != workspace || stored.Revoked || stored.Expires <= DateTime.UtcNow) return null;
-        if (stored.Status == "ready") return new(0, true, false);
-        return stored is { Status: "uploading", Ticket: { } ticket }
+        if (stored.Status == "ready") return new(stored.Bytes, true, false, stored.Bytes);
+        return stored is { Status: "uploading" or "closing", Ticket: { } ticket }
             ? await cloud.CheckpointAsync(cloud.UploadLocation(tickets.Unprotect(ticket)), bytes, cancellation)
             : null;
     }
 
-    public async Task TouchAsync(Guid workspace, Guid segment, long bytes, CancellationToken cancellation)
+    public Task TouchAsync(Guid workspace, Guid segment, long bytes, int seconds, CancellationToken cancellation) =>
+        UpdateUploadAsync(workspace, segment, bytes, seconds, closing: false, cancellation);
+
+    public Task RequestCloseAsync(Guid workspace, Guid segment, long bytes, int seconds, CancellationToken cancellation) =>
+        UpdateUploadAsync(workspace, segment, bytes, seconds, closing: true, cancellation);
+
+    private async Task UpdateUploadAsync(Guid workspace, Guid segment, long bytes, int seconds, bool closing,
+        CancellationToken cancellation)
     {
-        if (bytes is < 0 || bytes > policy.MaxBytes) return;
         await using var connection = await database.OpenAsync(cancellation);
         using var command = Query(connection, null, """
             UPDATE class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
-            SET s.touched_at = UTC_TIMESTAMP(6), s.byte_count = GREATEST(s.byte_count, @bytes),
+            SET s.touched_at = UTC_TIMESTAMP(6), s.status = IF(@closing, 'closing', 'uploading'),
+                s.duration_seconds = IF(@bytes >= s.byte_count AND @bytes > 0, GREATEST(s.duration_seconds, @seconds), s.duration_seconds),
+                s.byte_count = GREATEST(s.byte_count, @bytes),
                 r.last_activity_at = UTC_TIMESTAMP(6)
             WHERE s.segment_id = @id AND r.workspace_id = @workspace AND s.status = 'uploading'
               AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
-            """, ("@id", segment.ToString("D")), ("@workspace", workspace.ToString("D")), ("@bytes", bytes));
+            """, ("@id", segment.ToString("D")), ("@workspace", workspace.ToString("D")), ("@bytes", bytes),
+            ("@seconds", seconds), ("@closing", closing));
         await command.ExecuteNonQueryAsync(cancellation);
+    }
+
+    public async Task FinalizeAbandonedAsync(Func<Guid, Guid, CancellationToken, Task<bool>> isActive,
+        CancellationToken cancellation)
+    {
+        var now = DateTime.UtcNow;
+        var cutoff = now.AddSeconds(-policy.FinalizeIdleSeconds);
+        var closeCutoff = now.AddSeconds(-RecordingPolicy.CloseGraceSeconds);
+        var candidates = new List<(Guid Segment, Guid Workspace, int Seconds, string Ticket)>();
+        await using var connection = await database.OpenAsync(cancellation);
+        using (var query = Query(connection, null, """
+            SELECT s.segment_id, r.workspace_id, s.duration_seconds, s.upload_ticket
+            FROM class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
+            WHERE ((s.status IN ('uploading', 'finalizing') AND s.touched_at <= @cutoff)
+              OR (s.status = 'closing' AND s.touched_at <= @close_cutoff)) AND s.upload_ticket IS NOT NULL
+              AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
+            ORDER BY s.touched_at LIMIT 12
+            """, ("@cutoff", cutoff), ("@close_cutoff", closeCutoff)))
+        await using (var reader = await query.ExecuteReaderAsync(cancellation))
+            while (await reader.ReadAsync(cancellation))
+                candidates.Add((reader.GetGuid(0), reader.GetGuid(1), reader.GetInt32(2), reader.GetString(3)));
+
+        foreach (var (segment, workspace, seconds, ticket) in candidates)
+        {
+            if (await isActive(workspace, segment, cancellation)) continue;
+            using var claim = Query(connection, null, """
+                UPDATE class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
+                SET s.status = 'finalizing', s.touched_at = UTC_TIMESTAMP(6)
+                WHERE s.segment_id = @id AND ((s.status IN ('uploading', 'finalizing') AND s.touched_at <= @cutoff)
+                  OR (s.status = 'closing' AND s.touched_at <= @close_cutoff))
+                  AND s.upload_ticket = @ticket AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
+                """, ("@id", segment.ToString("D")), ("@cutoff", cutoff), ("@close_cutoff", closeCutoff), ("@ticket", ticket));
+            if (await claim.ExecuteNonQueryAsync(cancellation) != 1) continue;
+            try
+            {
+                var uri = cloud.UploadLocation(tickets.Unprotect(ticket));
+                var checkpoint = await cloud.CheckpointAsync(uri, null, cancellation);
+                if (!checkpoint.Finished && !checkpoint.Expired && checkpoint.Offset > 0)
+                    checkpoint = await cloud.CheckpointAsync(uri, checkpoint.Offset, cancellation);
+                if (checkpoint.Finished || checkpoint.Expired)
+                {
+                    var stored = await ReadAsync(connection, segment, cancellation);
+                    if (stored?.File is { } file)
+                    {
+                        var actual = await cloud.InspectAsync(file, cancellation);
+                        if (actual is { Bytes: > 0, Trashed: false })
+                            await CompleteAsync(workspace, segment, actual.Bytes, seconds, cancellation);
+                    }
+                }
+            }
+            finally
+            {
+                // A successful commit or purge has already changed the status. Keep
+                // unfinished tickets resumable in the browser and apply the idle backoff.
+                using var release = Query(connection, null, """
+                    UPDATE class_recording_segments SET status = 'uploading', touched_at = UTC_TIMESTAMP(6)
+                    WHERE segment_id = @id AND status = 'finalizing'
+                    """, ("@id", segment.ToString("D")));
+                await release.ExecuteNonQueryAsync(cancellation);
+            }
+        }
     }
 
     public async Task<IReadOnlyList<RecordingSession>> HistoryAsync(Guid workspace, CancellationToken cancellation)
@@ -227,7 +307,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             FROM (SELECT session_id, started_at, expires_at FROM class_recording_sessions
                   WHERE workspace_id = @workspace AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6)
                   ORDER BY started_at DESC LIMIT 500) r
-            JOIN class_recording_segments s ON s.session_id = r.session_id AND s.status IN ('uploading', 'ready')
+            JOIN class_recording_segments s ON s.session_id = r.session_id AND s.status IN ('uploading', 'closing', 'finalizing', 'ready')
             ORDER BY r.started_at DESC, r.session_id, s.part_number
             """, ("@workspace", workspace.ToString("D")));
         await using var reader = await command.ExecuteReaderAsync(cancellation);
@@ -251,7 +331,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             SELECT r.workspace_id, SUM(s.byte_count)
             FROM class_recording_sessions r JOIN class_recording_segments s ON s.session_id = r.session_id
             WHERE r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
-              AND s.status = 'uploading' AND s.touched_at > UTC_TIMESTAMP(6) - INTERVAL 2 MINUTE
+              AND s.status IN ('uploading', 'closing', 'finalizing') AND s.touched_at > UTC_TIMESTAMP(6) - INTERVAL 2 MINUTE
             GROUP BY r.workspace_id
             """);
         await using var reader = await command.ExecuteReaderAsync(cancellation);
@@ -300,7 +380,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             SELECT s.segment_id, s.drive_file_id FROM class_recording_segments s
               JOIN class_recording_sessions r ON r.session_id = s.session_id
             WHERE s.status <> 'purged' AND (r.revoked_at IS NOT NULL OR r.expires_at <= UTC_TIMESTAMP(6)
-              OR s.status = 'purge_pending' OR (s.status = 'uploading' AND s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR))
+              OR s.status = 'purge_pending' OR (s.status IN ('uploading', 'closing', 'finalizing') AND s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR))
             ORDER BY s.touched_at LIMIT 30
             """);
         var expired = new List<(Guid Id, string? File)>();
@@ -326,7 +406,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             SET s.status = 'purge_pending', s.upload_ticket = NULL
             WHERE s.segment_id = @id AND s.status <> 'purged' AND (
                 s.status = 'purge_pending' OR r.revoked_at IS NOT NULL OR r.expires_at <= UTC_TIMESTAMP(6)
-                OR (s.status = 'uploading' AND (@invalid OR s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR)))
+                OR (s.status IN ('uploading', 'closing', 'finalizing') AND (@invalid OR s.created_at < UTC_TIMESTAMP(6) - INTERVAL 4 HOUR)))
             """, ("@id", id.ToString("D")), ("@invalid", invalid));
         return await command.ExecuteNonQueryAsync(cancellation) > 0;
     }
@@ -343,14 +423,14 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
     private static async Task<StoredRecording?> ReadAsync(MySqlConnection connection, Guid id, CancellationToken cancellation)
     {
         using var command = Query(connection, null, """
-            SELECT r.session_id, r.workspace_id, r.started_at, r.expires_at, s.status, s.drive_file_id, s.upload_ticket, r.revoked_at
+            SELECT r.session_id, r.workspace_id, r.started_at, r.expires_at, s.status, s.drive_file_id, s.upload_ticket, r.revoked_at, s.byte_count
             FROM class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
             WHERE s.segment_id = @id
             """, ("@id", id.ToString("D")));
         await using var reader = await command.ExecuteReaderAsync(cancellation);
         return await reader.ReadAsync(cancellation)
             ? new(id, reader.GetGuid(0), reader.GetGuid(1), reader.GetDateTime(2),
-                reader.GetDateTime(3), reader.GetString(4), NullableString(reader, 5), NullableString(reader, 6), !reader.IsDBNull(7))
+                reader.GetDateTime(3), reader.GetString(4), NullableString(reader, 5), NullableString(reader, 6), !reader.IsDBNull(7), reader.GetInt64(8))
             : null;
     }
 

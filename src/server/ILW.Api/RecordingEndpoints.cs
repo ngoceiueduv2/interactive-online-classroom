@@ -9,6 +9,7 @@ internal static class RecordingEndpoints
 {
     internal sealed record StartRecordingRequest(Guid Segment, Guid Seat, bool Renew);
     internal sealed record FinishRecordingRequest(long Bytes, int Seconds);
+    internal sealed record CloseRecordingRequest(long Bytes, int Seconds, string? Token);
     internal sealed record AllowRecordingRequest(bool Enabled);
 
     public static void MapRecordings(this WebApplication app)
@@ -35,6 +36,7 @@ internal static class RecordingEndpoints
         recordings.MapPost("/segments/start", StartAsync);
         recordings.MapPost("/segments/{segment:guid}/complete", CompleteAsync);
         recordings.MapPost("/segments/{segment:guid}/progress", ProgressAsync);
+        recordings.MapPost("/segments/{segment:guid}/close", CloseAsync);
         recordings.MapGet("/segments/{segment:guid}/checkpoint", CheckpointAsync);
         recordings.MapGet("/history", HistoryAsync);
         recordings.MapPost("/segments/{segment:guid}/play", AuthorizeStreamAsync);
@@ -150,7 +152,23 @@ internal static class RecordingEndpoints
         if (member is null) return Results.Unauthorized();
         if (member.Role != "teacher") return Results.StatusCode(403);
         if (!policy.Enabled) return Results.StatusCode(503);
-        await library.TouchAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, cancellation);
+        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400)
+            return Results.BadRequest();
+        await library.TouchAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds, cancellation);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> CloseAsync(CloseRecordingRequest request, Guid segment, HttpContext context,
+        ClassroomStore database, RecordingPolicy policy, RecordingLibrary library, CancellationToken cancellation)
+    {
+        var token = Bearer(context) ?? request.Token;
+        var member = token is { Length: > 0 and <= 128 } ? await database.FindAsync(token, cancellation) : null;
+        if (member?.LinkEnabled != true) return Results.Unauthorized();
+        if (member.Role != "teacher") return Results.StatusCode(403);
+        if (!policy.Enabled) return Results.StatusCode(503);
+        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400)
+            return Results.BadRequest();
+        await library.RequestCloseAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds, cancellation);
         return Results.NoContent();
     }
 
@@ -255,17 +273,28 @@ internal static class RecordingEndpoints
     }
 }
 
-internal sealed class RecordingMaintenance(RecordingPolicy policy, RecordingLibrary library, ILogger<RecordingMaintenance> logger) : BackgroundService
+internal sealed class RecordingMaintenance(RecordingPolicy policy, RecordingLibrary library, Rooms rooms,
+    ILogger<RecordingMaintenance> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!policy.Enabled) return;
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        var nextPurge = DateTime.UtcNow;
         do
         {
-            try { await library.PurgeAsync(stoppingToken); }
+            try
+            {
+                await library.FinalizeAbandonedAsync(rooms.IsRecordingActiveAsync, stoppingToken);
+                if (DateTime.UtcNow >= nextPurge)
+                {
+                    await library.PurgeAsync(stoppingToken);
+                    nextPurge = DateTime.UtcNow.AddMinutes(5);
+                }
+            }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) when (error is HttpRequestException or MySqlException or IOException or OperationCanceledException)
+            catch (Exception error) when (error is HttpRequestException or MySqlException or IOException or OperationCanceledException
+                or CryptographicException or JsonException or DriveAuthorizationRequiredException)
             {
                 logger.LogWarning("Recording cleanup did not finish. The next pass will retry.");
             }
