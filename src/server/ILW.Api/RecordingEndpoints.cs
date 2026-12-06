@@ -62,6 +62,14 @@ internal static class RecordingEndpoints
         });
         admin.MapGet("/workspaces/{workspace:guid}/history", (Guid workspace, RecordingLibrary library, CancellationToken cancellation) =>
             library.HistoryAsync(workspace, cancellation));
+        admin.MapPost("/workspaces/{workspace:guid}/segments/{segment:guid}/salvage", async (Guid workspace, Guid segment,
+            Rooms rooms, RecordingLibrary library, RecordingPolicy policy, CancellationToken cancellation) =>
+        {
+            if (!policy.Enabled) return Results.StatusCode(503);
+            if (await rooms.IsRecordingActiveAsync(workspace, segment, cancellation)) return Results.Conflict();
+            return await library.RequestSalvageAsync(workspace, segment, cancellation)
+                ? Results.Accepted() : Results.NotFound();
+        });
         admin.MapDelete("/workspaces/{workspace:guid}/history/{session:guid}", async (Guid workspace, Guid session,
             RecordingLibrary library, CancellationToken cancellation) =>
         {

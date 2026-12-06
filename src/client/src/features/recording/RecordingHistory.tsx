@@ -27,6 +27,8 @@ export function RecordingHistory({
   const [refresh, setRefresh] = useState(0);
   const [sessions, setSessions] = useState<Session[]>();
   const [error, setError] = useState(false);
+  const [salvageNotice, setSalvageNotice] = useState("");
+  const [salvaging, setSalvaging] = useState<string>();
   const [selectedId, setSelectedId] = useState<string>();
   const selected = sessions?.find((session) => session.id === selectedId);
   const path = workspace
@@ -70,9 +72,34 @@ export function RecordingHistory({
     }
   }
 
+  async function salvage(part: Part) {
+    setSalvaging(part.id);
+    setSalvageNotice("");
+    try {
+      const response = await recordingRequest(
+        undefined,
+        `/admin/workspaces/${workspace}/segments/${part.id}/salvage`,
+        {},
+      );
+      setSalvageNotice(
+        response.ok
+          ? "Đã yêu cầu chốt phần Drive đã nhận."
+          : response.status === 409
+            ? "Giáo viên vẫn đang ghi tệp này."
+            : "Chưa thể yêu cầu chốt tệp.",
+      );
+      setRefresh((value) => value + 1);
+    } catch {
+      setSalvageNotice("Chưa gửi được yêu cầu chốt tệp.");
+    } finally {
+      setSalvaging(undefined);
+    }
+  }
+
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Các buổi học gần đây (30 ngày)</summary>
+      {salvageNotice && <p role="status">{salvageNotice}</p>}
       {error && <p role="alert">Chưa tải được lịch sử bản ghi.</p>}
       {!error && !sessions && open && <p role="status">Đang tải bản ghi…</p>}
       {sessions?.length === 0 && <p>Chưa có bản ghi.</p>}
@@ -123,6 +150,23 @@ export function RecordingHistory({
                   {ready.length !== session.parts.length && (
                     <span> Đang đồng bộ… </span>
                   )}
+                  {workspace &&
+                    session.parts
+                      .filter(
+                        (part) =>
+                          part.status === "uploading" ||
+                          part.status === "closing",
+                      )
+                      .map((part) => (
+                        <button
+                          key={part.id}
+                          type="button"
+                          disabled={!!salvaging}
+                          onClick={() => void salvage(part)}
+                        >
+                          Thử chốt tệp {part.number}
+                        </button>
+                      ))}
                   {workspace && (
                     <button type="button" onClick={() => void remove(session)}>
                       Xóa sớm
@@ -207,6 +251,14 @@ function SessionPlaylistPlayer({
       <button type="button" onClick={close}>
         Đóng bản ghi
       </button>
+      {id === loaded && (
+        <a
+          href={`/api/v1/recordings/segments/${id}/stream`}
+          download={`Buoi-hoc-phan-${parts[index].number}.webm`}
+        >
+          Tải bản ghi về máy
+        </a>
+      )}
       <label>
         Phần{" "}
         <select

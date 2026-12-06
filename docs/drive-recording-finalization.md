@@ -31,6 +31,7 @@
 
 - Trình duyệt gửi báo hoạt động khoảng 15 giây một lần khi còn nguồn ghi. Cơ chế thích nghi mạng có thể hoãn video tải lên trong lúc nghe nói.
 - Một yêu cầu đóng trang đẩy mốc kiểm tra sớm hơn. Cùng thao tác gửi nhiều lần vẫn dẫn về cùng tệp và cùng phiên tải.
+- Quản trị viên có thể dùng **Thử chốt tệp** trong lịch sử lớp. Yêu cầu đi vào cùng hàng xử lý nền khi máy chủ nhận tín hiệu đóng trang hoặc khi báo hoạt động cuối đã cách ít nhất 20 giây. Phòng đang báo lượt ghi đó hoạt động sẽ từ chối yêu cầu. Tệp sẵn sàng có nút tải qua quyền xem của lớp.
 - Tiến trình nền duyệt theo nhóm giới hạn mỗi 5 giây. MariaDB xác nhận quyền nhận xử lý theo trạng thái, thời điểm và cùng ticket. Trong lúc phòng còn báo chính lượt ghi đó đang hoạt động, tiến trình nền đợi. Lượt ghi trên máy mới có ID riêng.
 - Khi Drive đã nhận nhiều byte hơn dữ liệu cục bộ, trình duyệt giữ bản cục bộ. Khi Drive công bố bản ngắn hơn, ứng dụng báo có thể tải bản trên máy. Chỉ xóa OPFS tự động sau khi có xác nhận cho kích thước tương ứng.
 - Mốc 90 giây là thời gian chờ tính từ báo hoạt động gần nhất. Thời gian phát được còn phụ thuộc lịch chạy tiến trình nền, độ trễ Drive và khả năng giữ ứng dụng IIS hoạt động.

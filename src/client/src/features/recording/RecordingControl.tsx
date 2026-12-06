@@ -119,6 +119,7 @@ export function RecordingResult({
     driveRetrying,
     pendingParts,
     partial,
+    screenEnded,
   } = useRecording(recorder);
   if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
@@ -150,6 +151,12 @@ export function RecordingResult({
     if (!message) return null;
     return (
       <div className={styles.result}>
+        {screenEnded && (
+          <p role="alert">
+            Chrome đã dừng chia sẻ màn hình. Khi lưu xong, bấm Ghi hình để tiếp
+            tục buổi học.
+          </p>
+        )}
         <span role="status">{message}</span>{" "}
         {!!pendingParts && (active || phase === "saving") && (
           <span role="status">

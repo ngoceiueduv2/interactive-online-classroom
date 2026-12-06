@@ -1,3 +1,4 @@
+import { ClassroomAudioMixer, type AudioInputs } from "./ClassroomAudioMixer";
 import { HubConnectionState, type HubConnection } from "@microsoft/signalr";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import {
@@ -10,19 +11,14 @@ import {
   RecordingDrafts,
   removeDraft,
 } from "./RecordingDraft";
-import { maxQueuedBytes, type Draft } from "./recordingDraftProtocol";
+import type { Draft } from "./recordingDraftProtocol";
+import { OpfsRecordingSpooler } from "./OpfsRecordingSpooler";
 
 type Role = "teacher" | "student";
 export type RecordingActivity = {
   id: string;
   role: Role;
 };
-type AudioInputs = [
-  MediaStreamTrack | null,
-  MediaStreamTrack | null,
-  MediaStreamTrack | null,
-  MediaStreamTrack | null,
-];
 type Phase =
   | "idle"
   | "starting"
@@ -51,61 +47,21 @@ type Status = {
   driveRetrying?: boolean;
   pendingParts?: number;
   partial?: boolean;
+  screenEnded?: boolean;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
 const timesliceMs = 15_000;
-const maxWaitingChunks = 8;
-
-class AudioMix {
-  readonly output: MediaStreamAudioDestinationNode;
-  private readonly compressor: DynamicsCompressorNode;
-  private readonly tracks: AudioInputs = [null, null, null, null];
-  private readonly sources: Array<MediaStreamAudioSourceNode | undefined> = [];
-
-  constructor(private readonly context: AudioContext) {
-    this.output = context.createMediaStreamDestination();
-    this.compressor = context.createDynamicsCompressor();
-    this.compressor.connect(this.output);
-  }
-
-  update(inputs: AudioInputs) {
-    inputs.forEach((input, index) => {
-      if (this.tracks[index] === input) return;
-      this.sources[index]?.disconnect();
-      this.sources[index] = undefined;
-      this.tracks[index] = input;
-      if (input?.readyState !== "live") return;
-      const source = this.context.createMediaStreamSource(
-        new MediaStream([input]),
-      );
-      source.connect(this.compressor);
-      this.sources[index] = source;
-    });
-  }
-
-  dispose() {
-    this.sources.forEach((source) => source?.disconnect());
-    this.compressor.disconnect();
-    this.output.stream.getTracks().forEach((track) => track.stop());
-    void this.context.close().catch(() => undefined);
-  }
-}
 
 type Run = {
   id: string;
   draftKey: string;
   name: string;
-  draftWriter: RecordingDrafts;
+  spool: OpfsRecordingSpooler;
   source: MediaStream;
   systemAudio?: MediaStreamTrack;
-  mixer: AudioMix;
+  mixer: ClassroomAudioMixer;
   recorder: MediaRecorder;
-  waiting: Blob[];
-  waitingBytes: number;
-  writingBytes: number;
-  written: number;
-  draining?: Promise<void>;
   error?: ErrorCode;
   startedAt: number;
   pausedAt?: number;
@@ -366,12 +322,13 @@ export class LocalRecorder {
       localBytes: undefined,
       driveRetrying: false,
       partial: false,
+      screenEnded: false,
       draft: undefined,
       backupLink: undefined,
     });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
-    let mixer: AudioMix | undefined;
+    let mixer: ClassroomAudioMixer | undefined;
     let started = false;
     let failure: ErrorCode = "capture";
     try {
@@ -401,7 +358,7 @@ export class LocalRecorder {
       if (revision !== this.revision) return;
       if (video.readyState !== "live")
         throw new Error("Recording source ended");
-      mixer = new AudioMix(context);
+      mixer = new ClassroomAudioMixer(context);
       failure = "write";
       const run = await this.preparePart(stream, mixer, scope, role, cloud);
       try {
@@ -415,10 +372,13 @@ export class LocalRecorder {
         this.startRun(run);
         started = true;
       } finally {
-        if (!started) await this.discardEmptyPart(run);
+        if (!started) await run.spool.discard();
       }
       video.onended = () => {
-        if (this.run?.source === stream) this.stop();
+        if (this.run?.source === stream) {
+          if (cloud) this.update({ screenEnded: true });
+          this.stop();
+        }
       };
       for (const event of ["mute", "unmute", "ended"]) {
         run.systemAudio?.addEventListener(event, () => {
@@ -454,7 +414,7 @@ export class LocalRecorder {
 
   private async preparePart(
     source: MediaStream,
-    mixer: AudioMix,
+    mixer: ClassroomAudioMixer,
     scope: string,
     role: Role,
     cloud?: CloudCredentials,
@@ -476,27 +436,17 @@ export class LocalRecorder {
       ]),
       { mimeType, videoBitsPerSecond: 700_000, audioBitsPerSecond: 64_000 },
     );
-    const draftWriter = new RecordingDrafts();
-    try {
-      await draftWriter.send({ kind: "open", key: draftKey });
-    } catch (error) {
-      draftWriter.dispose();
-      await removeDraft(draftKey).catch(() => undefined);
-      throw error;
-    }
+    const spool = new OpfsRecordingSpooler(draftKey);
+    await spool.open();
     const run: Run = {
       id,
       draftKey,
       name,
-      draftWriter,
+      spool,
       source,
       mixer,
       recorder,
       systemAudio: source.getAudioTracks()[0],
-      waiting: [],
-      waitingBytes: 0,
-      writingBytes: 0,
-      written: 0,
       startedAt: 0,
       maxBytes: cloud ? this.policy?.maxBytes : undefined,
       uploader:
@@ -530,12 +480,6 @@ export class LocalRecorder {
     }, timesliceMs);
   }
 
-  private async discardEmptyPart(run: Run) {
-    await run.draftWriter.send({ kind: "close" }).catch(() => undefined);
-    run.draftWriter.dispose();
-    await removeDraft(run.draftKey).catch(() => undefined);
-  }
-
   private recordingInputs({ systemAudio }: Run): AudioInputs {
     const inputs = this.audioInputs();
     // System audio already carries the remote voice and lesson playing on this device.
@@ -562,15 +506,19 @@ export class LocalRecorder {
   stop(notifyPeer = true) {
     const run = this.run;
     if (!run || this.view.phase === "saving") return;
+    if (run.recorder.state !== "inactive") run.recorder.stop();
+    this.releaseCapture(run, notifyPeer);
+  }
+
+  private releaseCapture(run: Run, notifyPeer: boolean) {
+    if (this.view.phase === "saving") return;
     window.clearInterval(this.heartbeatTimer);
     run.finishedAt = Date.now();
     this.update({ phase: "saving" });
-    if (run.recorder.state !== "inactive") run.recorder.stop();
     run.source.getTracks().forEach((track) => track.stop());
-    if (this.announced?.run.source === run.source) {
-      const announcedId = this.announced.run.id;
+    if (this.announced?.run === run) {
       this.announced = undefined;
-      if (notifyPeer) void this.release(announcedId);
+      if (notifyPeer) void this.release(run.id);
     }
   }
 
@@ -605,49 +553,23 @@ export class LocalRecorder {
 
   private write(run: Run, data: Blob) {
     if (!data.size || run.error) return;
-    if (
-      run.maxBytes &&
-      run.written + run.waitingBytes + run.writingBytes + data.size >
-        run.maxBytes
-    ) {
+    if (run.maxBytes && run.spool.pendingSize + data.size > run.maxBytes) {
       this.stop();
       return;
     }
-    if (
-      run.waitingBytes + run.writingBytes + data.size > maxQueuedBytes ||
-      run.waiting.length >= maxWaitingChunks
-    ) {
-      this.fail(run, "write");
-      return;
-    }
-    run.waiting.push(data);
-    run.waitingBytes += data.size;
-    run.draining ??= Promise.resolve().then(() => this.drain(run));
-  }
-
-  private async drain(run: Run) {
-    try {
-      for (let data = run.waiting.shift(); data; data = run.waiting.shift()) {
-        run.waitingBytes -= data.size;
-        run.writingBytes = data.size;
-        await run.draftWriter.send({ kind: "append", data });
-        run.written += data.size;
+    run.spool.append(
+      data,
+      () => {
         if (run.uploader && this.run === run)
-          this.update({ localBytes: run.written });
+          this.update({ localBytes: run.spool.size });
         this.upload(run);
-      }
-    } catch {
-      this.fail(run, "write");
-    } finally {
-      run.writingBytes = 0;
-      run.draining = undefined;
-    }
+      },
+      () => this.fail(run, "write"),
+    );
   }
 
   private fail(run: Run, error: ErrorCode) {
     run.error ??= error;
-    run.waiting.length = 0;
-    run.waitingBytes = 0;
     if (this.run === run) this.stop();
   }
 
@@ -655,14 +577,14 @@ export class LocalRecorder {
     if (
       !run.uploader ||
       run.uploading ||
-      (this.publishingParts && run.written > 0) ||
+      (this.publishingParts && run.spool.size > 0) ||
       (this.view.phase !== "recording" && this.view.phase !== "paused") ||
       !navigator.onLine ||
       (run.retryAt ?? 0) > Date.now()
     )
       return;
     run.uploading = run.uploader
-      .sync(run.written, false, this.duration(run), this.canUpload)
+      .sync(run.spool.size, false, this.duration(run), this.canUpload)
       .then((value) => {
         run.retries = 0;
         run.retryAt = undefined;
@@ -690,23 +612,20 @@ export class LocalRecorder {
 
   private async finish(run: Run) {
     if (this.run !== run) return;
-    this.stop();
+    this.releaseCapture(run, true);
     run.mixer.dispose();
-    await run.draining;
     try {
-      await run.draftWriter.send({ kind: "close" });
+      await run.spool.close();
     } catch {
       run.error ??= "write";
-    } finally {
-      run.draftWriter.dispose();
     }
     if (run.uploader) {
       await run.uploading;
-      if (run.written)
+      if (run.spool.size)
         this.pendingParts.push({
           draftKey: run.draftKey,
           name: run.name,
-          bytes: run.written,
+          bytes: run.spool.size,
           seconds: this.duration(run),
           uploader: run.uploader,
         });
@@ -721,11 +640,15 @@ export class LocalRecorder {
       return;
     }
     try {
-      if (run.error || !run.written) {
+      if (run.error || !run.spool.size) {
         this.update({ phase: "failed", error: run.error ?? "encoding" });
       } else {
         // Legacy local export is enabled only by the server recording policy.
-        const draft = { key: run.draftKey, name: run.name, size: run.written };
+        const draft = {
+          key: run.draftKey,
+          name: run.name,
+          size: run.spool.size,
+        };
         await this.downloads.request(draft, false);
         this.update({ phase: "requested", draft, backupLink: undefined });
       }

@@ -128,7 +128,7 @@ export class DriveChunkUploader {
 
   private async resume(final: boolean, size: number, seconds: number) {
     // Query via the broker so a non-exposed CORS Range header cannot reset the offset.
-    const checkpoint = await this.checkpoint(final ? size : undefined);
+    const checkpoint = await this.checkpoint();
     this.checkPublished(checkpoint.publishedBytes, size, final);
     if (checkpoint.expired) {
       if (final && (await this.complete(size, seconds))) {

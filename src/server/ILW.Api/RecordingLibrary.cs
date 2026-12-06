@@ -221,6 +221,21 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
     public Task RequestCloseAsync(Guid workspace, Guid segment, long bytes, int seconds, CancellationToken cancellation) =>
         UpdateUploadAsync(workspace, segment, bytes, seconds, closing: true, cancellation);
 
+    public async Task<bool> RequestSalvageAsync(Guid workspace, Guid segment, CancellationToken cancellation)
+    {
+        await using var connection = await database.OpenAsync(cancellation);
+        using var request = Query(connection, null, """
+            UPDATE class_recording_segments s JOIN class_recording_sessions r ON r.session_id = s.session_id
+            SET s.status = 'closing', s.touched_at = LEAST(s.touched_at, @cutoff)
+            WHERE s.segment_id = @id AND r.workspace_id = @workspace AND s.status IN ('uploading', 'closing')
+              AND (s.status = 'closing' OR s.touched_at <= @quiet)
+              AND s.upload_ticket IS NOT NULL AND r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
+            """, ("@id", segment.ToString("D")), ("@workspace", workspace.ToString("D")),
+            ("@cutoff", DateTime.UtcNow.AddSeconds(-RecordingPolicy.CloseGraceSeconds)),
+            ("@quiet", DateTime.UtcNow.AddSeconds(-20)));
+        return await request.ExecuteNonQueryAsync(cancellation) > 0;
+    }
+
     private async Task UpdateUploadAsync(Guid workspace, Guid segment, long bytes, int seconds, bool closing,
         CancellationToken cancellation)
     {
