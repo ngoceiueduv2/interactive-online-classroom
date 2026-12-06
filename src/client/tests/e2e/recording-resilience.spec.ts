@@ -282,6 +282,7 @@ for (const exit of [
   "media-priority",
   "capture-guard",
   "storage-recovery",
+  "storage-reload",
 ] as const) {
   test(`recovers a continuous Drive recording after ${exit}`, async ({
     browser,
@@ -295,8 +296,10 @@ for (const exit of [
     );
     test.setTimeout(145_000);
     const route = "/api/v1/recordings";
+    const injectQuotaFailure =
+      exit === "storage-recovery" || exit === "storage-reload";
     test.skip(
-      exit === "storage-recovery" && !process.env.ILW_TEST_DRIVE_MOCK,
+      injectQuotaFailure && !process.env.ILW_TEST_DRIVE_MOCK,
       "Inject the ticket failure only on the isolated Drive double.",
     );
     const room = await createRoom(admin, "Continuous recording fixture");
@@ -332,7 +335,7 @@ for (const exit of [
         );
     });
     try {
-      let blockTicket = exit === "storage-recovery";
+      let blockTicket = injectQuotaFailure;
       if (blockTicket)
         await teacher.route(
           "**/api/v1/recordings/segments/start",
@@ -497,7 +500,7 @@ for (const exit of [
           response.ok(),
       );
       await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
-      if (exit === "storage-recovery") {
+      if (injectQuotaFailure) {
         await expect(from.getByText(/Kho Drive đã đầy/)).toBeVisible();
         await expect(from.getByText(/Đang ghi buổi dạy · Máy /)).toBeVisible();
         expect(await history()).toHaveLength(0);
@@ -513,6 +516,21 @@ for (const exit of [
           .toBe("quota_exceeded");
         await expect(to.getByText("Đã kết nối", { exact: true })).toBeVisible();
         blockTicket = false;
+        if (exit === "storage-reload") {
+          await from.reload();
+          await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible(
+            {
+              timeout: 35_000,
+            },
+          );
+          const sessions = await history();
+          expect(sessions).toHaveLength(1);
+          recordedSession = sessions[0].id;
+          expect(sessions[0].parts).toHaveLength(1);
+          expect(sessions[0].parts[0]).toMatchObject({ status: "ready" });
+          expect(sessions[0].parts[0].bytes).toBeGreaterThan(0);
+          return;
+        }
       }
       expect(Object.keys(await (await reservation).json()).sort()).toEqual([
         "maxBytes",
