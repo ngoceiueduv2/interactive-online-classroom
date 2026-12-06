@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "reading-explorer-1",
+  "unitCode": "1A",
+  "audienceProfileBand": "TEEN_KET_RE1",
+  "unitSha256": "14fc9f486fa8986bc024089afbabf5df534b4442a70369bb17cf2c19ba786880",
+  "spatialSha256": "5d48886f960d4c649c7f2d6854cee0f3f123a21d111ebd49517d198d39f30d0b",
+  "revisionRound": 1,
+  "deterministicGatePassed": true,
+  "trojanHoneypot": {
+    "injectedFaultType": "TROJAN-SPOILER-Q99 (Step 1 explicit answer directive + phantom field p010-a-99)",
+    "detectedByPersona": "ALL_4_PERSONAS (BLIND_LEARNER, VN_TEACHER, PSYCHOMETRICS, TUTOR_CRITIC)",
+    "caught": true
+  },
+  "personaReviews": [
+    {
+      "persona": "BLIND_AGE_PEER_LEARNER",
+      "skillName": "pedagogy-independent-reviewer/persona-blind-learner",
+      "cleanRoomContextVerified": true,
+      "verdict": "PASS",
+      "ablationTraces": [
+        {
+          "itemId": "p009-w-intelligent",
+          "s1PassageHiddenConfidence": 0.38,
+          "s2PassageAndHint1Confidence": 0.86,
+          "s3FullHintConfidence": 0.98,
+          "spoilerDetected": false,
+          "learnerNoteVi": "Sau Round 1 gỡ cụm trích dẫn tiếng Anh khỏi discoveryQuestionVi, ở S1 giấu trang sách không thể đoán bừa (0.38); mở dây nối vàng trên Trang 9 (S2) hiểu ngay nghĩa 'sáng dạ, học nhanh'."
+        },
+        {
+          "itemId": "p009-w-assist",
+          "s1PassageHiddenConfidence": 0.34,
+          "s2PassageAndHint1Confidence": 0.88,
+          "s3FullHintConfidence": 0.98,
+          "spoilerDetected": false,
+          "learnerNoteVi": "Ở S1 chưa thấy dòng 46 trên trang 9 nên không lộ chữ 'help' (0.34); nhìn dây nối vàng trên ảnh sách (S2) chốt chắc chắn 'giúp đỡ'."
+        },
+        {
+          "itemId": "1A-RC-Q1",
+          "s1PassageHiddenConfidence": 0.36,
+          "s2PassageAndHint1Confidence": 0.9,
+          "s3FullHintConfidence": 0.98,
+          "spoilerDetected": false,
+          "learnerNoteVi": "Đường cong bắc cầu lý tưởng: Bước 1 buộc học sinh tự đối chiếu 3 tiêu đề phụ trên Trang 9 để loại hai chi tiết có thật."
+        },
+        {
+          "itemId": "1A-RC-Q5",
+          "s1PassageHiddenConfidence": 0.44,
+          "s2PassageAndHint1Confidence": 0.89,
+          "s3FullHintConfidence": 0.98,
+          "spoilerDetected": false,
+          "learnerNoteVi": "Đã bỏ từ khóa lộ liễu 'lợi ích thực tế' ở Bước 1; học sinh phải tự đọc câu sau dấu hai chấm ở cuối đoạn [D] mới chốt được đáp án b."
+        }
+      ],
+      "findings": [
+        {
+          "itemId": "p009-s-a05",
+          "criterion": "C1",
+          "barsScore": 2,
+          "evidenceVi": "Đã thay thế toàn bộ thuật ngữ hàn lâm ('Thesis Statement', 'câu hỏi tu từ') bằng ngôn ngữ lứa tuổi THCS ('câu chốt ý ở cuối đoạn mở bài')."
+        },
+        {
+          "itemId": "p009-s-c02",
+          "criterion": "C1",
+          "barsScore": 2,
+          "evidenceVi": "Đã hạ thuật ngữ B2 'Cụm phân từ rút gọn' về cách diễn đạt trực quan 'Cụm V-ing đứng ngay sau để miêu tả rõ hơn' và bỏ chú thích lệch ở đáp án đúng."
+        }
+      ]
+    },
+    {
+      "persona": "VN_CLASSROOM_TEACHER",
+      "skillName": "pedagogy-independent-reviewer/persona-vn-teacher",
+      "cleanRoomContextVerified": true,
+      "verdict": "PASS",
+      "findings": [
+        {
+          "itemId": "p009-w-intelligent",
+          "criterion": "C3",
+          "barsScore": 2,
+          "evidenceVi": "Đã neo đầu mệnh đề cho regex L1: pass 3/3 câu đúng tự nhiên ('Are dolphins very intelligent?', 'find these animals very intelligent') với 0% false positive và bắt trọn lỗi bỏ 'to be'."
+        },
+        {
+          "itemId": "p009-w-alike",
+          "criterion": "C3",
+          "barsScore": 2,
+          "evidenceVi": "Regex mới không còn bắt nhầm câu cảm thán/mệnh đề danh ngữ 'how alike dolphins and humans are' nhưng vẫn bắt chính xác '*are alike animals' và '*in alike ways'."
+        },
+        {
+          "itemId": "1A-VP-C3",
+          "criterion": "C4",
+          "barsScore": 2,
+          "evidenceVi": "Đã bổ sung đủ các hộp tọa độ sau chỗ trống ('between', 'to other whales') và tách rời hoàn toàn hộp p009-coach-labels / p010-s-opt4b-locked khỏi vùng AnswerField (0.000000 overlap)."
+        }
+      ]
+    },
+    {
+      "persona": "PSYCHOMETRICS_SCIENTIST",
+      "skillName": "pedagogy-independent-reviewer/persona-assessment-scientist",
+      "cleanRoomContextVerified": true,
+      "verdict": "PASS",
+      "findings": [
+        {
+          "itemId": "1A-RC-Q3",
+          "criterion": "C5",
+          "barsScore": 2,
+          "evidenceVi": "Đã chuẩn hóa trapType phương án b từ WRONG_PARAGRAPH_MIX sang ANTECEDENT_ROLE_CONFUSION đúng thực tế cùng đoạn [B]."
+        },
+        {
+          "itemId": "task-p012-vp-b",
+          "criterion": "C5",
+          "barsScore": 2,
+          "evidenceVi": "Đã nâng slotDiscriminator lên COLLOCATION_PREPOSITION, phân biệt rạch ròi cả 5 ô (2 tính từ, 2 danh từ số ít/nhiều, 1 động từ) mà không lộ từ đáp án trước khi bấm Kiểm tra."
+        },
+        {
+          "itemId": "1A-VP-A5",
+          "criterion": "C5",
+          "barsScore": 2,
+          "evidenceVi": "Đã bổ sung hướng dẫn phân biệt cả cặp 2 danh từ (câu 1 vs 5) và cặp 2 tính từ cùng từ loại (câu 3 vs 4); khớp 100% đáp án v7.json."
+        }
+      ]
+    },
+    {
+      "persona": "TUTOR_ORCHESTRATOR_CRITIC",
+      "skillName": "pedagogy-independent-reviewer/persona-tutor-orchestrator",
+      "cleanRoomContextVerified": true,
+      "verdict": "PASS",
+      "findings": [
+        {
+          "itemId": "1A-VP-C3",
+          "criterion": "C7",
+          "barsScore": 2,
+          "evidenceVi": "Đã khóa kín biến thể đuôi -ance/-ence trên cả 3 từ gốc (assist, different, intelligent) xuyên suốt Trang 9 và Trang 12 qua relatedFieldIds + lockedDerivativeForms."
+        },
+        {
+          "itemId": "p009-s-d03",
+          "criterion": "C7",
+          "barsScore": 2,
+          "evidenceVi": "Đã gắn relatedFieldIds=['p010-a-05'] cho p009-s-d03, ['p010-b-02'] cho p009-s-c02, sửa parentSentenceId='p009-s-b05' và phủ 100% parallelRemediationSeed cho toàn bộ 10 taskGuides."
+        }
+      ]
+    }
+  ],
+  "itemScores": [
+    {
+      "itemId": "p009-w-intelligent",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-smart",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-assist",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-advantage",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-alike",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-w-signal",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p012-w-bank-different",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-a03",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-a05",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-c02",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-d03",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "p009-s-d05",
+      "scores": {
+        "C1": 1,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "task-p009-labels",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-RC-Q1",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-RC-Q2",
+      "scores": {
+        "C1": 2,
+        "C2": 1,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-RC-Q3",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-RC-Q4",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-RC-Q5",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "task-p010-chart-b",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-VP-A5",
+      "scores": {
+        "C1": 1,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "task-p012-vp-b",
+      "scores": {
+        "C1": 1,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    },
+    {
+      "itemId": "1A-VP-C3",
+      "scores": {
+        "C1": 2,
+        "C2": 2,
+        "C3": 2,
+        "C4": 2,
+        "C5": 2,
+        "C6": 2,
+        "C7": 2
+      }
+    }
+  ],
+  "packQualityScore": 0.987,
+  "verdict": "PASS",
+  "scopedPatchTargets": []
+}

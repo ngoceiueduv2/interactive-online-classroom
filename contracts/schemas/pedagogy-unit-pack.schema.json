@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pedagogy-unit-pack.schema.json",
+  "title": "Universal Multi-Book Private Pedagogy Unit Pack (9-Book Catalog)",
+  "$defs": {
+    "l1Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "diagnosticVi", "correctionExampleEn"],
+      "properties": {
+        "pattern": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "diagnosticVi": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "correctionExampleEn": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "sentenceBlueprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlId",
+        "pageId",
+        "sentenceEn",
+        "publicGuide",
+        "privateReveal"
+      ],
+      "properties": {
+        "controlId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "pageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "paragraphId": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "sentenceEn": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "publicGuide": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["chunksEn", "coreSvoPromptVi", "grammarHingeVi"],
+          "properties": {
+            "chunksEn": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": { "type": "string", "minLength": 1, "maxLength": 240 }
+            },
+            "coreSvoPromptVi": { "type": "string", "minLength": 1, "maxLength": 320 },
+            "coreSvoOptionsVi": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": { "type": "string", "minLength": 1, "maxLength": 140 }
+            },
+            "pronounAntecedentNoteVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            "grammarHingeVi": { "type": "string", "minLength": 1, "maxLength": 360 }
+          }
+        },
+        "privateReveal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["coreSvoAnswerVi", "contextualSynthesisVi"],
+          "properties": {
+            "coreSvoOptionIndex": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "coreSvoAnswerVi": { "type": "string", "minLength": 1, "maxLength": 320 },
+            "contextualSynthesisVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 420
+            },
+            "l1TranslationTrapVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            }
+          }
+        }
+      }
+    },
+    "lexicalItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlId", "lemma", "surfaceForm", "publicGuide", "privateReveal"],
+      "properties": {
+        "controlId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "lemma": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "surfaceForm": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isTargetVocab": { "type": "boolean" },
+        "gearTier": {
+          "enum": ["GEAR_1_INSTANT_FLOW", "GEAR_2_GUIDED_DISCOVERY"]
+        },
+        "publicGuide": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["imageryCueVi"],
+          "properties": {
+            "discoveryQuestionVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            "guessOptionLabelsVi": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            },
+            "seriousnessFallbackHintVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            "imageryCueVi": { "type": "string", "minLength": 1, "maxLength": 260 }
+          }
+        },
+        "privateReveal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["senseVi", "simpleEnglish"],
+          "properties": {
+            "correctGuessIndex": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "senseVi": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "negativeL1ContrastVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            },
+            "simpleEnglish": { "type": "string", "minLength": 1, "maxLength": 220 },
+            "wordFamilyNote": { "type": "string", "minLength": 1, "maxLength": 240 },
+            "lockedDerivativeForms": {
+              "type": "array",
+              "maxItems": 8,
+              "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "l1InterferenceRules": {
+              "type": "array",
+              "maxItems": 6,
+              "items": { "$ref": "#/$defs/l1Rule" }
+            },
+            "parallelExampleSeed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 260
+            }
+          }
+        }
+      }
+    },
+    "taskGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taskId",
+        "pageId",
+        "fieldIds",
+        "taskArchetype",
+        "sentinelClass",
+        "publicGuide",
+        "privateReveal"
+      ],
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "pageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "fieldIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+          }
+        },
+        "taskArchetype": {
+          "enum": [
+            "VISUAL_HOTSPOT_MATCH",
+            "PHONICS_SPELLING_SCRAMBLE",
+            "PICTURE_SCENE_VERIFICATION",
+            "DIALOGUE_ADJACENCY_COMPLETION",
+            "SHORT_FUNCTIONAL_TEXT_GIST",
+            "MULTI_CRITERIA_PROFILE_MATCH",
+            "PASSAGE_MCQ_EVIDENCE",
+            "COHESIVE_GAPPED_TEXT",
+            "BANKED_LEXICAL_CLOZE",
+            "OPEN_GRAMMATICAL_CLOZE",
+            "GRAPHIC_ORGANIZER_SYNTHESIS",
+            "AUDIO_VIDEO_PIVOT_AND_WRITING"
+          ]
+        },
+        "sentinelClass": {
+          "enum": [
+            "VISUAL_BINARY_SCAN",
+            "LEXICAL_CLOZE_BANK",
+            "LOCAL_DETAIL_MCQ",
+            "MULTI_CRITERIA_MATCH",
+            "DISCOURSE_GAPPED_TEXT"
+          ]
+        },
+        "stimulusWordCount": { "type": "integer", "minimum": 1, "maximum": 1200 },
+        "publicGuide": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["socraticStep1Vi", "step2RescueBridgeVi"],
+          "properties": {
+            "promptKeywordsEn": {
+              "type": "array",
+              "maxItems": 8,
+              "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "socraticStep1Vi": { "type": "string", "minLength": 1, "maxLength": 360 },
+            "step2RescueBridgeVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 420
+            },
+            "slotDiscriminator": {
+              "enum": [
+                "POS_GRAMMAR",
+                "COLLOCATION_PREPOSITION",
+                "SHADE_OF_MEANING"
+              ]
+            },
+            "criteriaChecklistVi": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "items": { "type": "string", "minLength": 1, "maxLength": 180 }
+            },
+            "backwardCohesionCueVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            },
+            "forwardCohesionCueVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            },
+            "distinguishingVisualCueVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "writingHudSpec": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["minWords", "contentPointsVi"],
+              "properties": {
+                "minWords": { "type": "integer", "minimum": 5, "maximum": 300 },
+                "maxWords": { "type": "integer", "minimum": 10, "maximum": 500 },
+                "register": { "enum": ["informal", "neutral", "academic"] },
+                "contentPointsVi": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+                }
+              }
+            }
+          }
+        },
+        "privateReveal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skillTag", "explanationAfterCheckVi"],
+          "properties": {
+            "skillTag": {
+              "enum": [
+                "GIST",
+                "DETAIL_PARAPHRASE",
+                "REFERENCE_PRONOUN",
+                "VOCAB_IN_CONTEXT",
+                "INFERENCE",
+                "PURPOSE",
+                "AUTHOR_ATTITUDE_TONE",
+                "FACT_VS_THEORY_OPINION",
+                "RHETORICAL_PURPOSE",
+                "COHESION_INSERTION",
+                "GRAMMAR_CLOZE",
+                "VISUAL_LISTENING_MATCH",
+                "GUIDED_WRITING"
+              ]
+            },
+            "acceptedVariants": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": { "type": "string", "minLength": 1, "maxLength": 160 }
+            },
+            "evidenceQuoteExact": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 420
+            },
+            "paraphrasePair": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["inPrompt", "inSource"],
+              "properties": {
+                "inPrompt": { "type": "string", "minLength": 1, "maxLength": 180 },
+                "inSource": { "type": "string", "minLength": 1, "maxLength": 180 }
+              }
+            },
+            "choiceTraps": {
+              "type": "object",
+              "propertyNames": { "pattern": "^[A-Za-z0-9_-]{1,16}$" },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["trapType", "noteVi"],
+                "properties": {
+                  "trapType": {
+                    "enum": [
+                      "CORRECT",
+                      "LEXICAL_TRAP_EXACT_WORDS",
+                      "OPPOSITE_MEANING",
+                      "TOO_BROAD_OR_NARROW",
+                      "NOT_MENTIONED",
+                      "WRONG_PARAGRAPH_MIX",
+                      "NEGATIVE_STEM_TRUE_DETAIL",
+                      "ANTECEDENT_ROLE_CONFUSION",
+                      "PARTIAL_CRITERIA_TRAP",
+                      "DEGREE_EXTREME_TRAP",
+                      "AUDIO_PIVOT_REVERSAL"
+                    ]
+                  },
+                  "noteVi": { "type": "string", "minLength": 1, "maxLength": 360 }
+                }
+              }
+            },
+            "explanationAfterCheckVi": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "parallelRemediationSeed": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "bookFamily",
+    "bookCode",
+    "lessonId",
+    "version",
+    "unitCode",
+    "unitTitle",
+    "audienceProfileBand",
+    "allowedMetalanguageTier",
+    "aiRuntimePolicy",
+    "unitTutorDirectives",
+    "lexicalItems",
+    "sentenceBlueprints",
+    "taskGuides"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "2.0.0" },
+    "bookFamily": {
+      "enum": ["READING_EXPLORER", "CAMBRIDGE_YLE", "CAMBRIDGE_MAIN_SUITE"]
+    },
+    "bookCode": {
+      "enum": [
+        "RE_FOUNDATIONS",
+        "RE_1",
+        "RE_2",
+        "RE_3",
+        "RE_4",
+        "YLE_STARTERS",
+        "YLE_MOVERS",
+        "YLE_FLYERS",
+        "CAMBRIDGE_KET",
+        "CAMBRIDGE_PET"
+      ]
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+    "unitCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+    },
+    "unitTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "audienceProfileBand": {
+      "enum": [
+        "YL_STARTERS_6_8",
+        "YL_MOVERS_8_10",
+        "YL_FLYERS_9_12",
+        "TEEN_KET_RE1",
+        "TEEN_PET_RE2",
+        "ACADEMIC_RE3_4"
+      ]
+    },
+    "allowedMetalanguageTier": {
+      "enum": [
+        "T0_SENSORY_CONCRETE",
+        "T1_FUNCTIONAL_LABELS",
+        "T2_BASIC_POS_TENSE",
+        "T3_CLAUSE_COLLOCATION",
+        "T4_DISCOURSE_COHESION",
+        "T5_RHETORICAL_EPISTEMIC"
+      ]
+    },
+    "aiRuntimePolicy": {
+      "enum": ["OFF_STRICT", "ADULT_CONFIG_GUARDED"]
+    },
+    "unitTutorDirectives": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bookSkillFocusVi",
+        "aiSystemGuardNote",
+        "deterministicRulesVi"
+      ],
+      "properties": {
+        "bookSkillFocusVi": { "type": "string", "minLength": 1, "maxLength": 420 },
+        "aiSystemGuardNote": { "type": "string", "minLength": 1, "maxLength": 420 },
+        "deterministicRulesVi": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "type": "string", "minLength": 1, "maxLength": 280 }
+        }
+      }
+    },
+    "lexicalItems": {
+      "type": "array",
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/lexicalItem" }
+    },
+    "sentenceBlueprints": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/sentenceBlueprint" }
+    },
+    "taskGuides": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/taskGuide" }
+    }
+  }
+}

@@ -1,0 +1,944 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "reading-explorer-1",
+  "version": 7,
+  "pageId": "p009",
+  "printedPageNumber": 9,
+  "pagePixelSize": {
+    "width": 1720,
+    "height": 2200
+  },
+  "skimRegions": [
+    {
+      "x": 0.203488,
+      "y": 0.044545,
+      "width": 0.593023,
+      "height": 0.109091
+    },
+    {
+      "x": 0.099419,
+      "y": 0.169545,
+      "width": 0.361628,
+      "height": 0.015
+    },
+    {
+      "x": 0.12093,
+      "y": 0.313182,
+      "width": 0.168023,
+      "height": 0.013182
+    },
+    {
+      "x": 0.100581,
+      "y": 0.343182,
+      "width": 0.336628,
+      "height": 0.015
+    },
+    {
+      "x": 0.542442,
+      "y": 0.294091,
+      "width": 0.045349,
+      "height": 0.017727
+    },
+    {
+      "x": 0.54186,
+      "y": 0.324091,
+      "width": 0.314535,
+      "height": 0.015
+    },
+    {
+      "x": 0.54186,
+      "y": 0.486818,
+      "width": 0.110465,
+      "height": 0.013182
+    },
+    {
+      "x": 0.54186,
+      "y": 0.516818,
+      "width": 0.361047,
+      "height": 0.015
+    }
+  ],
+  "controls": [
+    {
+      "controlId": "p009-w-intelligent",
+      "kind": "word",
+      "label": "Từ mục tiêu: intelligent",
+      "targetRefId": "intelligent",
+      "regions": [
+        {
+          "x": 0.363372,
+          "y": 0.169545,
+          "width": 0.097674,
+          "height": 0.015
+        }
+      ],
+      "parentSentenceId": "p009-s-a01",
+      "relatedFieldIds": [
+        "p012-c-02"
+      ],
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "scripted",
+      "audioClip": {
+        "trackId": "reading-01a",
+        "startSec": 3.0,
+        "endSec": 9.5
+      },
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Manh mối giải nghĩa ngay câu sau",
+          "regions": [
+            {
+              "x": 0.255233,
+              "y": 0.188636,
+              "width": 0.238953,
+              "height": 0.013182
+            },
+            {
+              "x": 0.120349,
+              "y": 0.207727,
+              "width": 0.158721,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-smart",
+      "kind": "word",
+      "label": "Từ mục tiêu: smart",
+      "targetRefId": "smart",
+      "regions": [
+        {
+          "x": 0.406395,
+          "y": 0.209091,
+          "width": 0.051744,
+          "height": 0.01
+        }
+      ],
+      "parentSentenceId": "p009-s-a03",
+      "relatedFieldIds": [
+        "p012-a-03"
+      ],
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Phép so sánh với humans / cats and dogs",
+          "regions": [
+            {
+              "x": 0.120349,
+              "y": 0.226818,
+              "width": 0.358721,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-alike",
+      "kind": "word",
+      "label": "Từ mục tiêu: alike",
+      "targetRefId": "alike",
+      "regions": [
+        {
+          "x": 0.25407,
+          "y": 0.284545,
+          "width": 0.043605,
+          "height": 0.011364
+        }
+      ],
+      "parentSentenceId": "p009-s-a05",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "heading",
+          "label": "3 tiêu đề phụ giải đáp chữ How?",
+          "regions": [
+            {
+              "x": 0.12093,
+              "y": 0.313182,
+              "width": 0.168023,
+              "height": 0.013182
+            },
+            {
+              "x": 0.542442,
+              "y": 0.294091,
+              "width": 0.045349,
+              "height": 0.017727
+            },
+            {
+              "x": 0.54186,
+              "y": 0.486818,
+              "width": 0.110465,
+              "height": 0.013182
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-whistle",
+      "kind": "word",
+      "label": "Thuật ngữ có chú thích¹: whistle",
+      "targetRefId": "whistle",
+      "regions": [
+        {
+          "x": 0.373837,
+          "y": 0.361818,
+          "width": 0.0585,
+          "height": 0.011818
+        }
+      ],
+      "parentSentenceId": "p009-s-b02",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": false,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "footnote",
+          "label": "Chú thích chân trang số 1",
+          "regions": [
+            {
+              "x": 0.542442,
+              "y": 0.825455,
+              "width": 0.344767,
+              "height": 0.010909
+            },
+            {
+              "x": 0.556977,
+              "y": 0.838636,
+              "width": 0.089535,
+              "height": 0.010455
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-system",
+      "kind": "word",
+      "label": "Từ mục tiêu: system",
+      "targetRefId": "system",
+      "regions": [
+        {
+          "x": 0.587791,
+          "y": 0.19,
+          "width": 0.062791,
+          "height": 0.013636
+        }
+      ],
+      "parentSentenceId": "p009-s-b05",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Các thành phần tạo nên hệ thống giao tiếp",
+          "regions": [
+            {
+              "x": 0.675581,
+              "y": 0.188636,
+              "width": 0.212791,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-conversation",
+      "kind": "word",
+      "label": "Từ mục tiêu: conversation",
+      "targetRefId": "conversation",
+      "regions": [
+        {
+          "x": 0.542442,
+          "y": 0.227727,
+          "width": 0.101163,
+          "height": 0.010455
+        }
+      ],
+      "parentSentenceId": "p009-s-b05",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Liên kết với hành động 'talk to each other'",
+          "regions": [
+            {
+              "x": 0.269186,
+              "y": 0.42,
+              "width": 0.2,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-back-and-forth",
+      "kind": "word",
+      "label": "Cụm từ cố định: back and forth",
+      "targetRefId": "back_and_forth",
+      "regions": [
+        {
+          "x": 0.64593,
+          "y": 0.42,
+          "width": 0.116279,
+          "height": 0.011364
+        }
+      ],
+      "parentSentenceId": "p009-s-c02",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": false,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Trò chơi chuyền rong biển qua lại giữa các cá heo",
+          "regions": [
+            {
+              "x": 0.542442,
+              "y": 0.400455,
+              "width": 0.326744,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-method",
+      "kind": "word",
+      "label": "Từ mục tiêu: method",
+      "targetRefId": "method",
+      "regions": [
+        {
+          "x": 0.680814,
+          "y": 0.612727,
+          "width": 0.069767,
+          "height": 0.011364
+        }
+      ],
+      "parentSentenceId": "p009-s-d02",
+      "relatedFieldIds": [
+        "p012-a-01"
+      ],
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Ví dụ cụ thể về cách phối hợp bắt cá ở câu sau",
+          "regions": [
+            {
+              "x": 0.735465,
+              "y": 0.650455,
+              "width": 0.181395,
+              "height": 0.015455
+            },
+            {
+              "x": 0.777326,
+              "y": 0.67,
+              "width": 0.134884,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-signal",
+      "kind": "word",
+      "label": "Thuật ngữ có chú thích²: signal",
+      "targetRefId": "signal",
+      "regions": [
+        {
+          "x": 0.811628,
+          "y": 0.650455,
+          "width": 0.046,
+          "height": 0.015455
+        }
+      ],
+      "parentSentenceId": "p009-s-d03",
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": false,
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "footnote",
+          "label": "Chú thích chân trang số 2",
+          "regions": [
+            {
+              "x": 0.54186,
+              "y": 0.853182,
+              "width": 0.368605,
+              "height": 0.010909
+            },
+            {
+              "x": 0.556977,
+              "y": 0.866818,
+              "width": 0.121512,
+              "height": 0.010455
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-assist",
+      "kind": "word",
+      "label": "Từ mục tiêu: assist",
+      "targetRefId": "assist",
+      "regions": [
+        {
+          "x": 0.687209,
+          "y": 0.746818,
+          "width": 0.051744,
+          "height": 0.011364
+        }
+      ],
+      "parentSentenceId": "p009-s-d05",
+      "relatedFieldIds": [
+        "p012-c-03"
+      ],
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "scripted",
+      "audioClip": {
+        "trackId": "reading-01a",
+        "startSec": 84.0,
+        "endSec": 94.0
+      },
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Cụm danh từ ngay dòng trên",
+          "regions": [
+            {
+              "x": 0.542442,
+              "y": 0.727727,
+              "width": 0.116279,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-w-advantage",
+      "kind": "word",
+      "label": "Từ mục tiêu: advantage",
+      "targetRefId": "advantage",
+      "regions": [
+        {
+          "x": 0.542442,
+          "y": 0.765909,
+          "width": 0.093023,
+          "height": 0.015
+        }
+      ],
+      "parentSentenceId": "p009-s-d05",
+      "relatedFieldIds": [
+        "p012-a-05"
+      ],
+      "protectionZone": "PASSAGE",
+      "isTargetVocab": true,
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Giải thích sau dấu hai chấm (:)",
+          "regions": [
+            {
+              "x": 0.779651,
+              "y": 0.765909,
+              "width": 0.12093,
+              "height": 0.015
+            },
+            {
+              "x": 0.542442,
+              "y": 0.785,
+              "width": 0.335465,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-a01",
+      "kind": "sentence",
+      "label": "Câu A1–A2 (Mở đề trí tuệ cá heo)",
+      "targetRefId": "p009-s-a01",
+      "regions": [
+        {
+          "x": 0.099419,
+          "y": 0.169545,
+          "width": 0.361628,
+          "height": 0.015
+        },
+        {
+          "x": 0.120349,
+          "y": 0.188636,
+          "width": 0.373837,
+          "height": 0.015
+        },
+        {
+          "x": 0.120349,
+          "y": 0.207727,
+          "width": 0.158721,
+          "height": 0.015
+        }
+      ],
+      "protectionZone": "PASSAGE",
+      "isParagraphLead": true,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "antecedent",
+          "label": "Đại từ 'They' chỉ 'dolphins' ở câu đầu",
+          "regions": [
+            {
+              "x": 0.259884,
+              "y": 0.169545,
+              "width": 0.068605,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-a03",
+      "kind": "sentence",
+      "label": "Câu A3 (So sánh mức độ thông minh — dẫn chứng Câu 2 RC)",
+      "targetRefId": "p009-s-a03",
+      "regions": [
+        {
+          "x": 0.284302,
+          "y": 0.207727,
+          "width": 0.194767,
+          "height": 0.015
+        },
+        {
+          "x": 0.120349,
+          "y": 0.226818,
+          "width": 0.358721,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-02"
+      ],
+      "protectionZone": "PASSAGE",
+      "tier": "scripted"
+    },
+    {
+      "controlId": "p009-s-a05",
+      "kind": "sentence",
+      "label": "Câu A5 (Câu mở ý chính toàn bài)",
+      "targetRefId": "p009-s-a05",
+      "regions": [
+        {
+          "x": 0.275,
+          "y": 0.265455,
+          "width": 0.208721,
+          "height": 0.015
+        },
+        {
+          "x": 0.12093,
+          "y": 0.284545,
+          "width": 0.345349,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-01"
+      ],
+      "protectionZone": "PASSAGE",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "heading",
+          "label": "Ba tiêu đề phụ trả lời cho câu hỏi How?",
+          "regions": [
+            {
+              "x": 0.12093,
+              "y": 0.313182,
+              "width": 0.168023,
+              "height": 0.013182
+            },
+            {
+              "x": 0.542442,
+              "y": 0.294091,
+              "width": 0.045349,
+              "height": 0.017727
+            },
+            {
+              "x": 0.54186,
+              "y": 0.486818,
+              "width": 0.110465,
+              "height": 0.013182
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-b02",
+      "kind": "sentence",
+      "label": "Câu B2–B3 (Cách cá heo tự chọn tên tiếng huýt sáo)",
+      "targetRefId": "p009-s-b02",
+      "regions": [
+        {
+          "x": 0.190698,
+          "y": 0.361818,
+          "width": 0.294186,
+          "height": 0.015455
+        },
+        {
+          "x": 0.12093,
+          "y": 0.381364,
+          "width": 0.340698,
+          "height": 0.015
+        },
+        {
+          "x": 0.120349,
+          "y": 0.400455,
+          "width": 0.150581,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-03"
+      ],
+      "protectionZone": "PASSAGE",
+      "isParagraphLead": true,
+      "tier": "ai1",
+      "linkedRegions": [
+        {
+          "role": "footnote",
+          "label": "Chú thích¹ giải thích từ whistle",
+          "regions": [
+            {
+              "x": 0.542442,
+              "y": 0.825455,
+              "width": 0.344767,
+              "height": 0.010909
+            },
+            {
+              "x": 0.556977,
+              "y": 0.838636,
+              "width": 0.089535,
+              "height": 0.010455
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-b05",
+      "kind": "sentence",
+      "label": "Câu B5–B6 (Hệ thống âm thanh & rào cản hiểu ngôn ngữ cá heo)",
+      "targetRefId": "p009-s-b05",
+      "regions": [
+        {
+          "x": 0.788372,
+          "y": 0.169545,
+          "width": 0.075581,
+          "height": 0.015
+        },
+        {
+          "x": 0.54186,
+          "y": 0.188636,
+          "width": 0.346512,
+          "height": 0.015
+        },
+        {
+          "x": 0.54186,
+          "y": 0.207727,
+          "width": 0.337209,
+          "height": 0.015
+        },
+        {
+          "x": 0.542442,
+          "y": 0.226818,
+          "width": 0.288953,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-04"
+      ],
+      "protectionZone": "PASSAGE",
+      "tier": "ai1"
+    },
+    {
+      "controlId": "p009-s-c02",
+      "kind": "sentence",
+      "label": "Câu C2 (Trò chơi ném rong biển qua lại giữa các đàn)",
+      "targetRefId": "p009-s-c02",
+      "regions": [
+        {
+          "x": 0.605233,
+          "y": 0.381364,
+          "width": 0.297674,
+          "height": 0.015
+        },
+        {
+          "x": 0.542442,
+          "y": 0.400455,
+          "width": 0.326744,
+          "height": 0.015
+        },
+        {
+          "x": 0.54186,
+          "y": 0.42,
+          "width": 0.220349,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-b-02"
+      ],
+      "protectionZone": "PASSAGE",
+      "isParagraphLead": false,
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "antecedent",
+          "label": "'these objects' chỉ lại 'objects (e.g., seaweed)'",
+          "regions": [
+            {
+              "x": 0.611628,
+              "y": 0.400455,
+              "width": 0.17093,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-d02",
+      "kind": "sentence",
+      "label": "Câu D2 (Phương pháp săn mồi thông minh tại vùng biển nam Brazil)",
+      "targetRefId": "p009-s-d02",
+      "regions": [
+        {
+          "x": 0.749419,
+          "y": 0.555,
+          "width": 0.108721,
+          "height": 0.011364
+        },
+        {
+          "x": 0.631977,
+          "y": 0.574545,
+          "width": 0.231395,
+          "height": 0.015
+        },
+        {
+          "x": 0.659884,
+          "y": 0.593636,
+          "width": 0.216279,
+          "height": 0.015
+        },
+        {
+          "x": 0.680814,
+          "y": 0.612727,
+          "width": 0.16686,
+          "height": 0.015
+        }
+      ],
+      "protectionZone": "PASSAGE",
+      "isParagraphLead": true,
+      "tier": "ai1"
+    },
+    {
+      "controlId": "p009-s-d03",
+      "kind": "sentence",
+      "label": "Câu D3 (Câu lượn 6 dải dòng quanh ảnh cá heo — Báo hiệu thả lưới)",
+      "targetRefId": "p009-s-d03",
+      "regions": [
+        {
+          "x": 0.851744,
+          "y": 0.612727,
+          "width": 0.05,
+          "height": 0.011364
+        },
+        {
+          "x": 0.700581,
+          "y": 0.631818,
+          "width": 0.205814,
+          "height": 0.013182
+        },
+        {
+          "x": 0.735465,
+          "y": 0.650455,
+          "width": 0.181395,
+          "height": 0.015455
+        },
+        {
+          "x": 0.777326,
+          "y": 0.67,
+          "width": 0.134884,
+          "height": 0.015
+        },
+        {
+          "x": 0.77907,
+          "y": 0.689091,
+          "width": 0.128488,
+          "height": 0.011364
+        },
+        {
+          "x": 0.778488,
+          "y": 0.710455,
+          "width": 0.048256,
+          "height": 0.009545
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-05"
+      ],
+      "protectionZone": "PASSAGE",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "antecedent",
+          "label": "'their nets' chỉ lưới của 'the fishermen'",
+          "regions": [
+            {
+              "x": 0.777326,
+              "y": 0.67,
+              "width": 0.081395,
+              "height": 0.011364
+            }
+          ]
+        },
+        {
+          "role": "footnote",
+          "label": "Chú thích²: signal",
+          "regions": [
+            {
+              "x": 0.54186,
+              "y": 0.853182,
+              "width": 0.368605,
+              "height": 0.010909
+            },
+            {
+              "x": 0.556977,
+              "y": 0.866818,
+              "width": 0.121512,
+              "height": 0.010455
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-s-d05",
+      "kind": "sentence",
+      "label": "Câu D5–D6 (Lý do cá heo giúp ngư dân — dẫn chứng Câu 5 RC)",
+      "targetRefId": "p009-s-d05",
+      "regions": [
+        {
+          "x": 0.54186,
+          "y": 0.746818,
+          "width": 0.37093,
+          "height": 0.015
+        },
+        {
+          "x": 0.542442,
+          "y": 0.765909,
+          "width": 0.35814,
+          "height": 0.015
+        },
+        {
+          "x": 0.542442,
+          "y": 0.785,
+          "width": 0.335465,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-05"
+      ],
+      "protectionZone": "PASSAGE",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "antecedent",
+          "label": "Chữ 'They' sau dấu hai chấm chỉ 'the dolphins'",
+          "regions": [
+            {
+              "x": 0.700581,
+              "y": 0.765909,
+              "width": 0.074419,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p009-coach-labels",
+      "kind": "coach",
+      "label": "Dẫn dắt Bài A: Điền số 1–4 bộ phận cơ thể cá heo",
+      "targetRefId": "task-p009-labels",
+      "regions": [
+        {
+          "x": 0.372093,
+          "y": 0.456818,
+          "width": 0.127907,
+          "height": 0.02
+        }
+      ],
+      "relatedFieldIds": [
+        "p009-a-01",
+        "p009-a-02",
+        "p009-a-03"
+      ],
+      "protectionZone": "ILLUSTRATION",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "hotspot-target",
+          "label": "Ba vị trí mũi tên chỉ bộ phận cá heo trên hình",
+          "regions": [
+            {
+              "x": 0.421512,
+              "y": 0.493182,
+              "width": 0.040698,
+              "height": 0.026364
+            },
+            {
+              "x": 0.459302,
+              "y": 0.734091,
+              "width": 0.036047,
+              "height": 0.026364
+            },
+            {
+              "x": 0.156977,
+              "y": 0.834091,
+              "width": 0.037791,
+              "height": 0.026364
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

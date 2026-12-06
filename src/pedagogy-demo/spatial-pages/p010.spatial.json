@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "reading-explorer-1",
+  "version": 7,
+  "pageId": "p010",
+  "printedPageNumber": 10,
+  "pagePixelSize": {
+    "width": 1720,
+    "height": 2200
+  },
+  "controls": [
+    {
+      "controlId": "p010-w-not-stem",
+      "kind": "word",
+      "label": "Từ khóa đề bài: NOT (Câu 1)",
+      "targetRefId": "stem-not",
+      "regions": [
+        {
+          "x": 0.431977,
+          "y": 0.138636,
+          "width": 0.032558,
+          "height": 0.010455
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-01"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "ai1"
+    },
+    {
+      "controlId": "p010-w-opt1b-locked",
+      "kind": "word",
+      "label": "Phương án 1b (Đang khóa giải hộ trước khi Kiểm tra)",
+      "targetRefId": "locked-option-1b",
+      "regions": [
+        {
+          "x": 0.386628,
+          "y": 0.179545,
+          "width": 0.244186,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-01"
+      ],
+      "protectionZone": "CHOICE_OPTION",
+      "tier": "ai1"
+    },
+    {
+      "controlId": "p010-s-opt4b-locked",
+      "kind": "sentence",
+      "label": "Câu phương án 4b (Kiểm tra Khiên Chống Giải Hộ Zone 1)",
+      "targetRefId": "locked-option-4b",
+      "regions": [
+        {
+          "x": 0.277326,
+          "y": 0.450455,
+          "width": 0.423837,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-04"
+      ],
+      "protectionZone": "CHOICE_OPTION",
+      "tier": "ai1"
+    },
+    {
+      "controlId": "p010-coach-q1",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Câu 1 (MAIN IDEA · Bẫy phủ định NOT)",
+      "targetRefId": "1A-RC-Q1",
+      "regions": [
+        {
+          "x": 0.109884,
+          "y": 0.139091,
+          "width": 0.069186,
+          "height": 0.009091
+        },
+        {
+          "x": 0.227326,
+          "y": 0.137727,
+          "width": 0.313953,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-01"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Ba tiêu đề phụ định hình cấu trúc toàn bài",
+          "regions": [
+            {
+              "x": 0.12093,
+              "y": 0.313182,
+              "width": 0.168023,
+              "height": 0.013182
+            },
+            {
+              "x": 0.542442,
+              "y": 0.294091,
+              "width": 0.045349,
+              "height": 0.017727
+            },
+            {
+              "x": 0.54186,
+              "y": 0.486818,
+              "width": 0.110465,
+              "height": 0.013182
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p010-coach-q2",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Câu 2 (INFERENCE · Mục đích nhắc cats and dogs)",
+      "targetRefId": "1A-RC-Q2",
+      "regions": [
+        {
+          "x": 0.109302,
+          "y": 0.233636,
+          "width": 0.069186,
+          "height": 0.009091
+        },
+        {
+          "x": 0.226163,
+          "y": 0.232273,
+          "width": 0.517442,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-02"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Đoạn [A] dòng 3–4",
+          "regions": [
+            {
+              "x": 0.284302,
+              "y": 0.207727,
+              "width": 0.194767,
+              "height": 0.015
+            },
+            {
+              "x": 0.120349,
+              "y": 0.226818,
+              "width": 0.358721,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p010-coach-q3",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Câu 3 (DETAIL · Cá heo lấy 'tên' từ đâu?)",
+      "targetRefId": "1A-RC-Q3",
+      "regions": [
+        {
+          "x": 0.136628,
+          "y": 0.321818,
+          "width": 0.043023,
+          "height": 0.009091
+        },
+        {
+          "x": 0.226163,
+          "y": 0.32,
+          "width": 0.320349,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-03"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Đầu đoạn [B] quanh từ \"name\" và whistle",
+          "regions": [
+            {
+              "x": 0.100581,
+              "y": 0.343182,
+              "width": 0.336628,
+              "height": 0.015
+            },
+            {
+              "x": 0.12093,
+              "y": 0.361818,
+              "width": 0.363953,
+              "height": 0.015455
+            },
+            {
+              "x": 0.12093,
+              "y": 0.381364,
+              "width": 0.340698,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p010-coach-q4",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Câu 4 (DETAIL · Mệnh đề đúng về ngôn ngữ cá heo)",
+      "targetRefId": "1A-RC-Q4",
+      "regions": [
+        {
+          "x": 0.136628,
+          "y": 0.411364,
+          "width": 0.043023,
+          "height": 0.009091
+        },
+        {
+          "x": 0.225581,
+          "y": 0.408182,
+          "width": 0.395349,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-04"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Nửa sau đoạn [B]",
+          "regions": [
+            {
+              "x": 0.120349,
+              "y": 0.42,
+              "width": 0.348837,
+              "height": 0.015
+            },
+            {
+              "x": 0.12093,
+              "y": 0.439091,
+              "width": 0.356395,
+              "height": 0.015
+            },
+            {
+              "x": 0.542442,
+              "y": 0.226818,
+              "width": 0.353488,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p010-coach-q5",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Câu 5 (DETAIL · Vì sao cá heo giúp ngư dân?)",
+      "targetRefId": "1A-RC-Q5",
+      "regions": [
+        {
+          "x": 0.136628,
+          "y": 0.498182,
+          "width": 0.043023,
+          "height": 0.009091
+        },
+        {
+          "x": 0.226744,
+          "y": 0.496364,
+          "width": 0.36686,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-a-05"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Cuối đoạn [D]",
+          "regions": [
+            {
+              "x": 0.54186,
+              "y": 0.746818,
+              "width": 0.37093,
+              "height": 0.015
+            },
+            {
+              "x": 0.542442,
+              "y": 0.765909,
+              "width": 0.35814,
+              "height": 0.015
+            },
+            {
+              "x": 0.542442,
+              "y": 0.785,
+              "width": 0.335465,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p010-coach-chart-b",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Bảng Phân Loại B (Categorizing a–f vào 3 cột)",
+      "targetRefId": "task-p010-chart-b",
+      "regions": [
+        {
+          "x": 0.084884,
+          "y": 0.601818,
+          "width": 0.094767,
+          "height": 0.009545
+        },
+        {
+          "x": 0.227326,
+          "y": 0.6,
+          "width": 0.609302,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p010-b-01",
+        "p010-b-02",
+        "p010-b-03"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "chart-slot",
+          "label": "Ba tiêu đề cột trên bảng trang 10 khớp với 3 đoạn B, C, D",
+          "regions": [
+            {
+              "x": 0.270349,
+              "y": 0.713182,
+              "width": 0.130814,
+              "height": 0.010909
+            },
+            {
+              "x": 0.536047,
+              "y": 0.712727,
+              "width": 0.033721,
+              "height": 0.014091
+            },
+            {
+              "x": 0.724419,
+              "y": 0.712727,
+              "width": 0.088372,
+              "height": 0.011364
+            }
+          ]
+        },
+        {
+          "role": "cross-page-evidence",
+          "pageId": "p009",
+          "label": "Trang 9 · Ba tiêu đề đoạn B, C, D",
+          "regions": [
+            {
+              "x": 0.12093,
+              "y": 0.313182,
+              "width": 0.168023,
+              "height": 0.013182
+            },
+            {
+              "x": 0.542442,
+              "y": 0.294091,
+              "width": 0.045349,
+              "height": 0.017727
+            },
+            {
+              "x": 0.54186,
+              "y": 0.486818,
+              "width": 0.110465,
+              "height": 0.013182
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

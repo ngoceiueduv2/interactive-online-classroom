@@ -2,7 +2,10 @@
 
 Tài liệu này tổng hợp kết quả kiểm toán đa góc nhìn (Giáo viên Đứng lớp 1–1, Gia sư Socratic/AI, Học sinh A2+–B1, Chuyên gia Khoa học Nhận thức và Kiến trúc sư Hệ thống), xác định rõ phân ranh **Kịch bản Tất định của Auditor vs Hỗ trợ AI của Tutor**, đối chiếu những gì đã làm tại [src/pedagogy-demo](../src/pedagogy-demo/README.md) và lập kế hoạch tích hợp 6 giai đoạn (`SAP-0` → `SAP-5`) vào `ILW.Api` cùng `src/client`.
 
-Đặc tả kiến trúc, ma trận quyết định AI và hệ thống công thức chuẩn xem tại [scripted-adaptive-pedagogy.md](scripted-adaptive-pedagogy.md).
+Đặc tả kiến trúc, giao diện không gian trên trang sách thật, hệ thống Auditor đa bộ sách (9 quyển) và hội đồng Reviewer AI độc lập xem tại:
+- [scripted-adaptive-pedagogy.md](scripted-adaptive-pedagogy.md) — Mô hình toán học `Auditor → Tutor → AI`, Ngân sách ma sát $F(t)$, FSRS-lite và Critic Gate `P1..P8`.
+- [tutor-ui-interaction-spec.md](tutor-ui-interaction-spec.md) — Đặc tả `TutorControl` tọa độ dựng sẵn `[0, 1]^4` (`0%` Web OCR), thanh `TutorLens` không khóa `AnswerField`, dây nối `<svg>`, Khiên 5 Vùng, Phân tích Lịch sử 4 Trạng thái và Cảm biến Chú tâm.
+- [multi-book-auditor-and-reviewer-architecture.md](multi-book-auditor-and-reviewer-architecture.md) — Kiến trúc tổng quát 9 đầu sách (*Reading Explorer* 4 cấp, *Starters, Movers, Flyers, KET, PET*), 6 dải `AudienceProfileBand`, 12 `taskArchetype` và Hội đồng 4 Reviewer AI độc lập dùng `.agents/skills/`.
 
 ---
 
@@ -47,8 +50,12 @@ Tài liệu này tổng hợp kết quả kiểm toán đa góc nhìn (Giáo vi�
 ## 3. Kế hoạch Triển khai Tích hợp (`SAP-0` → `SAP-5`)
 
 1. **`SAP-0` *(Hoàn thành)*:** Đặc tả toán học & quy tắc phân vai `Auditor – Tutor – AI`, chuẩn hóa chỉ mục 24 bài / 240 từ của *Reading Explorer 1*, nâng cấp 3 gói mẫu (`1A`, `1B`, `4A`) + Critic Gate 8 vị từ (`P1..P8`) + bản demo tham chiếu đã qua kiểm toán 4 vòng đa tác tử.
-2. **`SAP-1` *(Hợp đồng Chung & Trình Gắn Tọa độ OCR)*:** Đưa `pedagogy-unit.schema.json` vào `contracts/schemas/`, xây dựng `scripts/align_pedagogy_ocr.py` khớp tọa độ từ trên ảnh `1720 × 2200` và kiểm tra tự động trong `scripts/check_project.py`.
-3. **`SAP-2` *(MariaDB `011` & Backend `ILW.Api`)*:** Sau khi nhánh Ghi hình V2 hoàn tất commit hiện hành, thêm `deploy/migrations/011_adaptive_pedagogy.sql`, `PedagogyContent.cs` (`Split-Projection`), mở rộng `StudyLearningStore.cs`, `ClassroomStudyHub.cs` (cả nhánh học sinh tự học lẫn nhánh Triage/Pin của giáo viên) và `TutorProvider.cs` (2 chế độ AI có kèm `tutorNotes`).
-4. **`SAP-3` *(Frontend Overlay & Non-React Engine trong `src/client`)*:** Tích hợp `PedagogyPageOverlay.tsx` và `anchorLayout.ts` vào `PageWorkbench.tsx` / `LearningDocument.tsx`, giữ nghiêm trần `8 MP` canvas, phím tắt/IME an toàn và tương thích ngược với các lớp đang gắn bản sách cũ (`ADR-025`).
-5. **`SAP-4` *(Biên soạn Trọn sách `reading-explorer-1/v10` & Duyệt Chuyên môn)*:** Chạy pipeline sinh đủ 24 tệp Unit (`1A`–`12B`), qua cổng `P1..P8` + `align_pedagogy_ocr.py`, giáo viên trưởng duyệt trên hồ sơ `pedagogy-preview/*.md`, sau đó nhân rộng sang `KET`.
-6. **`SAP-5` *(Nghiệm thu Hai Ngữ cảnh Chrome, Độ bền Mạng & Đồng thời Media)*:** Kiểm thử tích hợp đầy đủ trên MariaDB thật và hai phiên Chrome giáo viên – học sinh (gồm ca ngắt tức thì khi giáo viên vào phòng, chống lộ đáp án trên mạng, phục hồi sau mất kết nối và chạy song song với WebRTC + Ghi hình).
+2. **`SAP-0B` *(Hoàn thành trong nhánh chuẩn hóa UI & Đa bộ sách)*:**
+   - Chốt đặc tả [tutor-ui-interaction-spec.md](tutor-ui-interaction-spec.md) và [multi-book-auditor-and-reviewer-architecture.md](multi-book-auditor-and-reviewer-architecture.md).
+   - Bổ sung bộ 3 JSON Schema chính thức tại `contracts/schemas/` (`tutor-spatial-page.schema.json`, `pedagogy-unit-pack.schema.json`, `pedagogy-review-report.schema.json`) và bộ Skills độc lập trong `.agents/skills/` (`pedagogy-multi-book-auditor`, `pedagogy-independent-reviewer`) kết hợp Critic Gate mở rộng `P1..P10`.
+   - Dựng bản mẫu tương tác trực tiếp trên ảnh trang sách thật `1720 × 2200` của Unit 1A (`p008`, `p009`, `p010`, `p012` nạp an toàn từ `.local/` kèm SVG wireframe fallback cho CI) ngay trong `src/pedagogy-demo`.
+3. **`SAP-1` *(Ghép Trình Đóng Gói Sách Chính)*:** Nối pipeline sinh `spatial/*.spatial.json` và `v<ver>.pedagogy/` vào `scripts/pack_lesson.py` & `scripts/audit_lesson_pack.py`.
+4. **`SAP-2` *(MariaDB `011` & Backend `ILW.Api`)*:** Thêm `deploy/migrations/011_adaptive_pedagogy.sql`, `PedagogyContent.cs` (`Default-Deny Split-Projection`), mở rộng `StudyLearningStore.cs`, `ClassroomStudyHub.cs` (luồng tự học + Bản đồ Nhiệt Giáo viên 1–1) và `TutorProvider.cs` (2 chế độ AI có kèm `tutorNotes`, khóa cứng `OFF_STRICT` cho sách YLE).
+5. **`SAP-3` *(Frontend Overlay & Right-Rail Tab trong `src/client`)*:** Đưa `PedagogyHitLayer`, `TutorSvgTetherLayer`, `TutorAnchoredPopover`, thanh `TutorLens` (nâng `AnswerField` lên `z-index: 3`) và Tab `[🧭 Gia sư]` vào `PageWorkbench.tsx` / `LearningDocument.tsx`, giữ nghiêm trần `8.0 MP` canvas và tương thích ngược `ADR-025`.
+6. **`SAP-4` *(Biên soạn & Nghiệm thu Hội đồng Reviewer cho 9 Bộ Sách)*:** Chạy pipeline `Auditor → P1..P10 → 4 Blind AI Reviewers` lần lượt cho *Reading Explorer 1–4*, *KET/PET* và *Starters/Movers/Flyers*.
+7. **`SAP-5` *(Nghiệm thu Hai Ngữ cảnh Chrome, Độ bền Mạng & Đồng thời Media)*:** Kiểm thử tích hợp đầy đủ trên MariaDB thật và hai phiên Chrome giáo viên – học sinh (gồm ca thu gọn tức thì khi giáo viên vào phòng, chống lộ đáp án trên mạng, phục hồi nháp sau mất kết nối và chạy song song với WebRTC + Ghi hình).

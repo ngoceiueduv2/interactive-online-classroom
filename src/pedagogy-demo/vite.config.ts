@@ -3,14 +3,16 @@ import { execFile } from "node:child_process";
 import {
   createReadStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
+  realpathSync,
   renameSync,
   statSync,
   unlinkSync,
 } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -22,7 +24,28 @@ const repoRoot = resolve(demoRoot, "../..");
 const downloadsDir =
   process.env.RE1_DOWNLOADS_DIR ?? "D:\\Downloads\\Reading Explorer 3ed 1";
 const localRe1Images = join(repoRoot, ".local", "reading-explorer-1", "images");
+const localRe1V7 = join(
+  repoRoot,
+  ".local",
+  "reading-explorer-1",
+  "lesson-content",
+  "reading-explorer-1",
+  "v7",
+);
 const cachedPagesDir = join(repoRoot, ".local", "pedagogy-demo", "pages");
+
+function isSafeRegularFileUnder(filePath: string, rootDir: string): boolean {
+  try {
+    if (!existsSync(filePath) || !existsSync(rootDir)) return false;
+    const lst = lstatSync(filePath);
+    if (lst.isSymbolicLink() || !lst.isFile()) return false;
+    const realTarget = realpathSync(filePath);
+    const realRoot = realpathSync(rootDir);
+    return realTarget.startsWith(realRoot + sep);
+  } catch {
+    return false;
+  }
+}
 const MAX_RANGE_CHUNK_BYTES = 2 * 1024 * 1024;
 const inflightExtractions = new Map<number, Promise<string | null>>();
 
@@ -161,15 +184,15 @@ async function tryExtractPageFromBookPdfAsync(
 
 function buildFallbackPageSvg(pageNumber: number): string {
   const safePage = Math.max(1, Math.min(176, Math.trunc(pageNumber)));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1100" role="img" aria-label="Reading Explorer 1 Page ${safePage}">
-    <rect width="860" height="1100" fill="#f7f4ea"/>
-    <rect x="36" y="36" width="788" height="1028" rx="14" fill="#ffffff" stroke="#d8dfd4" stroke-width="2"/>
-    <rect x="36" y="36" width="788" height="92" rx="14" fill="#08493d"/>
-    <text x="72" y="92" fill="#facc15" font-family="Segoe UI, sans-serif" font-size="24" font-weight="700">READING EXPLORER 1 · THIRD EDITION</text>
-    <text x="72" y="200" fill="#163c32" font-family="Segoe UI, sans-serif" font-size="30" font-weight="700">Synthetic Page Preview · Book Page ${safePage}</text>
-    <text x="72" y="252" fill="#4a5f53" font-family="Segoe UI, sans-serif" font-size="19">Mount RE1_DOWNLOADS_DIR to render original scanned pages locally.</text>
-    <rect x="72" y="300" width="716" height="320" rx="12" fill="#eef4f0" stroke="#c3d3ca"/>
-    <text x="430" y="470" text-anchor="middle" fill="#08493d" font-family="Segoe UI, sans-serif" font-size="22" font-weight="600">Interactive Passage &amp; Anchored Tutor Card Active Beside Page</text>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="2200" viewBox="0 0 1720 2200" role="img" aria-label="Reading Explorer 1 Page ${safePage}">
+    <rect width="1720" height="2200" fill="#f7f4ea"/>
+    <rect x="72" y="72" width="1576" height="2056" rx="20" fill="#ffffff" stroke="#d8dfd4" stroke-width="4"/>
+    <rect x="72" y="72" width="1576" height="160" rx="20" fill="#08493d"/>
+    <text x="140" y="168" fill="#facc15" font-family="Segoe UI, sans-serif" font-size="44" font-weight="700">READING EXPLORER 1 · SYNTHETIC WIREFRAME PAGE ${safePage} (1720×2200)</text>
+    <rect x="160" y="340" width="700" height="720" rx="14" fill="#f3f7f4" stroke="#cbd9d1" stroke-dasharray="10 8"/>
+    <rect x="920" y="340" width="660" height="1460" rx="14" fill="#f3f7f4" stroke="#cbd9d1" stroke-dasharray="10 8"/>
+    <rect x="160" y="1120" width="700" height="820" rx="14" fill="#eef4f0" stroke="#b9ccc1"/>
+    <text x="510" y="1520" text-anchor="middle" fill="#08493d" font-family="Segoe UI, sans-serif" font-size="30" font-weight="600">Pre-Authored [0,1]^4 Spatial Controls Active</text>
   </svg>`;
 }
 
@@ -242,11 +265,17 @@ function attachMiddleware(middlewares: {
       }
       const padded = `page-${String(pageNum - 1).padStart(3, "0")}.jpg`;
       const preExtracted = join(localRe1Images, padded);
+      const v7Candidate = join(
+        localRe1V7,
+        `p${String(pageNum).padStart(3, "0")}.jpg`,
+      );
 
       void (async () => {
-        const resolvedJpg = existsSync(preExtracted)
+        const resolvedJpg = isSafeRegularFileUnder(preExtracted, localRe1Images)
           ? preExtracted
-          : await tryExtractPageFromBookPdfAsync(pageNum);
+          : isSafeRegularFileUnder(v7Candidate, localRe1V7)
+            ? v7Candidate
+            : await tryExtractPageFromBookPdfAsync(pageNum);
 
         if (resolvedJpg && existsSync(resolvedJpg)) {
           streamFileWithRange(req, res, resolvedJpg, "image/jpeg");
@@ -257,7 +286,7 @@ function attachMiddleware(middlewares: {
         res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
         res.setHeader(
           "Content-Security-Policy",
-          "default-src 'none'; style-src 'unsafe-inline'",
+          "sandbox; default-src 'none'; style-src 'unsafe-inline'",
         );
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.end(buildFallbackPageSvg(pageNum));
@@ -269,10 +298,16 @@ function attachMiddleware(middlewares: {
       const decoded = safeDecodeSegment(rawUrl.slice("/api/re1/audio/".length));
       if (
         !decoded ||
-        !/^Unit \d{1,2} Reading \d{1,2}[AB]\.mp3$/.test(decoded)
+        (!/^Unit \d{1,2} Reading \d{1,2}[AB]\.mp3$/.test(decoded) &&
+          !/^reading-\d{2}[ab]\.mp3$/.test(decoded))
       ) {
         res.statusCode = 400;
         res.end("Rejected audio filename");
+        return;
+      }
+      const v7AudioPath = join(localRe1V7, decoded);
+      if (isSafeRegularFileUnder(v7AudioPath, localRe1V7)) {
+        streamFileWithRange(req, res, v7AudioPath, "audio/mpeg");
         return;
       }
       const audioPath = join(

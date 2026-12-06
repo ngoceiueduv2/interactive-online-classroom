@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "reading-explorer-1",
+  "version": 7,
+  "pageId": "p012",
+  "printedPageNumber": 12,
+  "pagePixelSize": {
+    "width": 1720,
+    "height": 2200
+  },
+  "controls": [
+    {
+      "controlId": "p012-w-bank-assist",
+      "kind": "word",
+      "label": "Hộp từ Phần C: assist (Khóa đuôi từ trước khi Kiểm tra)",
+      "targetRefId": "assist",
+      "regions": [
+        {
+          "x": 0.244767,
+          "y": 0.823182,
+          "width": 0.051163,
+          "height": 0.011364
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-c-01",
+        "p012-c-02",
+        "p012-c-03"
+      ],
+      "protectionZone": "WORD_BANK",
+      "isTargetVocab": true,
+      "tier": "scripted"
+    },
+    {
+      "controlId": "p012-w-bank-different",
+      "kind": "word",
+      "label": "Hộp từ Phần C: different (Khóa đuôi từ trước khi Kiểm tra)",
+      "targetRefId": "different",
+      "regions": [
+        {
+          "x": 0.333721,
+          "y": 0.823182,
+          "width": 0.07907,
+          "height": 0.011364
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-c-01",
+        "p012-c-02",
+        "p012-c-03"
+      ],
+      "protectionZone": "WORD_BANK",
+      "tier": "scripted"
+    },
+    {
+      "controlId": "p012-w-bank-intelligent",
+      "kind": "word",
+      "label": "Hộp từ Phần C: intelligent (Khóa đuôi từ trước khi Kiểm tra)",
+      "targetRefId": "intelligent",
+      "regions": [
+        {
+          "x": 0.450581,
+          "y": 0.823182,
+          "width": 0.094186,
+          "height": 0.015
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-c-01",
+        "p012-c-02",
+        "p012-c-03"
+      ],
+      "protectionZone": "WORD_BANK",
+      "isTargetVocab": true,
+      "tier": "scripted"
+    },
+    {
+      "controlId": "p012-coach-vp-a",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Phần A: Nối 5 từ in đỏ trong đoạn văn với định nghĩa 1–5",
+      "targetRefId": "1A-VP-A5",
+      "regions": [
+        {
+          "x": 0.098837,
+          "y": 0.108636,
+          "width": 0.078488,
+          "height": 0.009091
+        },
+        {
+          "x": 0.22907,
+          "y": 0.106818,
+          "width": 0.65814,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-a-01",
+        "p012-a-02",
+        "p012-a-03",
+        "p012-a-04",
+        "p012-a-05"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Ba dòng chứa đủ 5 từ in đỏ (smart, method, special, assist, advantage)",
+          "regions": [
+            {
+              "x": 0.227907,
+              "y": 0.13,
+              "width": 0.646512,
+              "height": 0.014091
+            },
+            {
+              "x": 0.228488,
+              "y": 0.206818,
+              "width": 0.665116,
+              "height": 0.015
+            },
+            {
+              "x": 0.22907,
+              "y": 0.225909,
+              "width": 0.660465,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p012-coach-vp-b",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Phần B: Điền 5 từ vào đoạn đười ươi Sumatra",
+      "targetRefId": "task-p012-vp-b",
+      "regions": [
+        {
+          "x": 0.095349,
+          "y": 0.392727,
+          "width": 0.08314,
+          "height": 0.009545
+        },
+        {
+          "x": 0.22907,
+          "y": 0.390455,
+          "width": 0.469186,
+          "height": 0.014091
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-b-01",
+        "p012-b-02",
+        "p012-b-03",
+        "p012-b-04",
+        "p012-b-05"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Hộp 5 từ vựng (alike, communicate, feelings, intelligent, system)",
+          "regions": [
+            {
+              "x": 0.244767,
+              "y": 0.43,
+              "width": 0.507558,
+              "height": 0.015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "controlId": "p012-coach-vp-c",
+      "kind": "coach",
+      "label": "🧭 Dẫn dắt Phần C: Đổi danh từ đuôi -ance / -ence (Word Parts)",
+      "targetRefId": "1A-VP-C3",
+      "regions": [
+        {
+          "x": 0.096512,
+          "y": 0.767727,
+          "width": 0.08314,
+          "height": 0.009091
+        },
+        {
+          "x": 0.228488,
+          "y": 0.765455,
+          "width": 0.668023,
+          "height": 0.011364
+        }
+      ],
+      "relatedFieldIds": [
+        "p012-c-01",
+        "p012-c-02",
+        "p012-c-03"
+      ],
+      "protectionZone": "QUESTION_STEM",
+      "tier": "scripted",
+      "linkedRegions": [
+        {
+          "role": "clue",
+          "label": "Cụm từ hai bên chỗ trống: 'the ___ between', 'have great ___', 'give ___ to'",
+          "regions": [
+            {
+              "x": 0.251163,
+              "y": 0.862727,
+              "width": 0.087209,
+              "height": 0.011364
+            },
+            {
+              "x": 0.506977,
+              "y": 0.862727,
+              "width": 0.064535,
+              "height": 0.011364
+            },
+            {
+              "x": 0.251163,
+              "y": 0.885455,
+              "width": 0.386628,
+              "height": 0.014091
+            },
+            {
+              "x": 0.251163,
+              "y": 0.908636,
+              "width": 0.168023,
+              "height": 0.014091
+            },
+            {
+              "x": 0.586628,
+              "y": 0.908636,
+              "width": 0.119186,
+              "height": 0.011364
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

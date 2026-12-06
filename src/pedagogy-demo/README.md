@@ -2,7 +2,7 @@
 
 Project demo độc lập trong `src/pedagogy-demo/` minh họa kiến trúc **Hệ thống Sư phạm Thích ứng có Kịch bản (Scripted Adaptive Pedagogy)** cho bộ sách *National Geographic Reading Explorer 1 (Third Edition)* — tách biệt hoàn toàn với Tutor hỏi-đáp tĩnh kiểu cũ và không đụng chạm luồng `recording` đang chạy song song ở `src/client` / `src/server`.
 
-- **Tài liệu nền tảng để tích hợp vào dự án chính:** [Đặc tả kiến trúc & công thức toán học](../../docs/scripted-adaptive-pedagogy.md) · [Rà soát khoảng cách & kế hoạch tích hợp 6 giai đoạn](../../docs/adaptive-pedagogy-integration-plan.md) · [Báo cáo kiểm thử 063](../../reports/063-scripted-adaptive-pedagogy-demo.md) · [Báo cáo kiểm toán đa tác nhân 064](../../reports/064-multi-agent-pedagogy-review.md)
+- **Tài liệu nền tảng để tích hợp vào dự án chính:** [Đặc tả kiến trúc & công thức toán học](../../docs/scripted-adaptive-pedagogy.md) · [Đặc tả giao diện Tutor trên trang sách thật](../../docs/tutor-ui-interaction-spec.md) · [Kiến trúc Auditor 9 bộ sách & Hội đồng Reviewer độc lập](../../docs/multi-book-auditor-and-reviewer-architecture.md) · [Kế hoạch tích hợp](../../docs/adaptive-pedagogy-integration-plan.md) · [Báo cáo nghiệm thu 065](../../reports/065-spatial-tutor-ui-and-multibook-auditor.md)
 
 ## 1. Kiến trúc Phân vai 3 Tầng
 
@@ -21,20 +21,22 @@ Project demo độc lập trong `src/pedagogy-demo/` minh họa kiến trúc **H
 ## 2. Chạy Demo & Kiểm thử
 
 ```powershell
-# 1. Biên dịch Sổ tay Tích lũy Toàn sách & chạy Critic Gate trên các gói bài học
+# 1. Biên dịch Sổ tay Toàn sách, Tọa độ Không gian [0,1]^4 (0% Web OCR) & chạy Critic Gate P1..P10 + Quorum
 .\.venv\Scripts\python.exe src/pedagogy-demo/scripts/audit_pedagogy_pack.py
-.\.venv\Scripts\python.exe src/pedagogy-demo/scripts/compile_re1_pedagogy.py
+.\.venv\Scripts\python.exe src/pedagogy-demo/scripts/compile_unit1a_spatial.py
+.\.venv\Scripts\python.exe .agents/skills/pedagogy-independent-reviewer/scripts/verify_pedagogy_review.py --spatial src/pedagogy-demo/spatial-pages/p009.spatial.json src/pedagogy-demo/spatial-pages/p010.spatial.json src/pedagogy-demo/spatial-pages/p012.spatial.json --unit src/pedagogy-demo/pedagogy-packs/unit-1A.v2.pedagogy.json --review src/pedagogy-demo/pedagogy-packs/unit-1A.v2.review.json
 
-# 2. Kiểm tra kiểu tĩnh, lint, build và chạy Unit Tests
+# 2. Kiểm tra định dạng, kiểu tĩnh, lint, build và chạy Unit Tests
+npm.cmd --prefix src/pedagogy-demo run format:check
 npm.cmd --prefix src/pedagogy-demo run typecheck
 npm.cmd --prefix src/pedagogy-demo run lint
 npm.cmd --prefix src/pedagogy-demo run build
 npm.cmd --prefix src/pedagogy-demo run test:unit
 
-# 3. Chạy kiểm thử trình duyệt thực tế (Playwright E2E)
+# 3. Chạy kiểm thử trình duyệt thực tế (Playwright E2E, gồm cả Bàn học trên Ảnh Trang Sách Thật ?tab=spatial)
 npm.cmd --prefix src/pedagogy-demo run test:e2e
 
-# 4. Mở giao diện trải nghiệm tại http://localhost:5185
+# 4. Mở giao diện trải nghiệm tại http://localhost:5185/?tab=spatial
 npm.cmd --prefix src/pedagogy-demo run dev
 ```
 

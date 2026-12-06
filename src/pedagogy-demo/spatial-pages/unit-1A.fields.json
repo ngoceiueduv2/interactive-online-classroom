@@ -1,0 +1,544 @@
+{
+  "p009": {
+    "pageId": "p009",
+    "exercises": [
+      {
+        "id": "p009-a",
+        "label": "Before You Read A · Dolphin labels",
+        "region": {
+          "x": 0.473837,
+          "y": 0.491818,
+          "width": 0.068605,
+          "height": 0.018182
+        },
+        "fieldIds": [
+          "p009-a-01",
+          "p009-a-02",
+          "p009-a-03"
+        ]
+      }
+    ],
+    "fields": [
+      {
+        "id": "p009-a-01",
+        "questionId": "p009-a-01",
+        "type": "number",
+        "region": {
+          "x": 0.424419,
+          "y": 0.495455,
+          "width": 0.037209,
+          "height": 0.025
+        },
+        "maxLength": 1
+      },
+      {
+        "id": "p009-a-02",
+        "questionId": "p009-a-02",
+        "type": "number",
+        "region": {
+          "x": 0.462209,
+          "y": 0.735455,
+          "width": 0.031395,
+          "height": 0.024545
+        },
+        "maxLength": 1
+      },
+      {
+        "id": "p009-a-03",
+        "questionId": "p009-a-03",
+        "type": "number",
+        "region": {
+          "x": 0.159302,
+          "y": 0.835455,
+          "width": 0.034884,
+          "height": 0.025
+        },
+        "maxLength": 1
+      }
+    ]
+  },
+  "p010": {
+    "pageId": "p010",
+    "exercises": [
+      {
+        "id": "p010-a",
+        "label": "Reading Comprehension A",
+        "region": {
+          "x": 0.588953,
+          "y": 0.105909,
+          "width": 0.065116,
+          "height": 0.018182
+        },
+        "fieldIds": [
+          "p010-a-01",
+          "p010-a-02",
+          "p010-a-03",
+          "p010-a-04",
+          "p010-a-05"
+        ]
+      },
+      {
+        "id": "p010-b",
+        "label": "Reading Comprehension B · Categorizing",
+        "region": {
+          "x": 0.552326,
+          "y": 0.617727,
+          "width": 0.068605,
+          "height": 0.018182
+        },
+        "fieldIds": [
+          "p010-b-01",
+          "p010-b-02",
+          "p010-b-03"
+        ],
+        "hasStudyHint": true
+      }
+    ],
+    "fields": [
+      {
+        "type": "single-choice",
+        "presentation": "circle",
+        "options": [
+          {
+            "id": "a",
+            "region": {
+              "x": 0.247674,
+              "y": 0.160909,
+              "width": 0.020349,
+              "height": 0.014091
+            }
+          },
+          {
+            "id": "b",
+            "region": {
+              "x": 0.248256,
+              "y": 0.176364,
+              "width": 0.020349,
+              "height": 0.017727
+            }
+          },
+          {
+            "id": "c",
+            "region": {
+              "x": 0.247674,
+              "y": 0.199545,
+              "width": 0.019186,
+              "height": 0.014091
+            }
+          }
+        ],
+        "id": "p010-a-01",
+        "questionId": "p010-a-q01",
+        "label": "Reading Comprehension A · 1"
+      },
+      {
+        "type": "single-choice",
+        "presentation": "circle",
+        "options": [
+          {
+            "id": "a",
+            "region": {
+              "x": 0.247674,
+              "y": 0.255455,
+              "width": 0.020349,
+              "height": 0.014091
+            }
+          },
+          {
+            "id": "b",
+            "region": {
+              "x": 0.248256,
+              "y": 0.270909,
+              "width": 0.020349,
+              "height": 0.017727
+            }
+          },
+          {
+            "id": "c",
+            "region": {
+              "x": 0.247674,
+              "y": 0.293636,
+              "width": 0.019186,
+              "height": 0.014091
+            }
+          }
+        ],
+        "id": "p010-a-02",
+        "questionId": "p010-a-q02",
+        "label": "Reading Comprehension A · 2"
+      },
+      {
+        "type": "single-choice",
+        "presentation": "circle",
+        "options": [
+          {
+            "id": "a",
+            "region": {
+              "x": 0.247674,
+              "y": 0.343636,
+              "width": 0.020349,
+              "height": 0.014091
+            }
+          },
+          {
+            "id": "b",
+            "region": {
+              "x": 0.248256,
+              "y": 0.359091,
+              "width": 0.020349,
+              "height": 0.017727
+            }
+          },
+          {
+            "id": "c",
+            "region": {
+              "x": 0.247674,
+              "y": 0.381818,
+              "width": 0.019186,
+              "height": 0.014091
+            }
+          }
+        ],
+        "id": "p010-a-03",
+        "questionId": "p010-a-q03",
+        "label": "Reading Comprehension A · 3"
+      },
+      {
+        "type": "single-choice",
+        "presentation": "circle",
+        "options": [
+          {
+            "id": "a",
+            "region": {
+              "x": 0.247674,
+              "y": 0.431818,
+              "width": 0.020349,
+              "height": 0.014091
+            }
+          },
+          {
+            "id": "b",
+            "region": {
+              "x": 0.248256,
+              "y": 0.447273,
+              "width": 0.020349,
+              "height": 0.017727
+            }
+          },
+          {
+            "id": "c",
+            "region": {
+              "x": 0.247674,
+              "y": 0.47,
+              "width": 0.019186,
+              "height": 0.014091
+            }
+          }
+        ],
+        "id": "p010-a-04",
+        "questionId": "p010-a-q04",
+        "label": "Reading Comprehension A · 4"
+      },
+      {
+        "type": "single-choice",
+        "presentation": "circle",
+        "options": [
+          {
+            "id": "a",
+            "region": {
+              "x": 0.247674,
+              "y": 0.52,
+              "width": 0.020349,
+              "height": 0.014091
+            }
+          },
+          {
+            "id": "b",
+            "region": {
+              "x": 0.248256,
+              "y": 0.535455,
+              "width": 0.020349,
+              "height": 0.017727
+            }
+          },
+          {
+            "id": "c",
+            "region": {
+              "x": 0.247674,
+              "y": 0.558182,
+              "width": 0.019186,
+              "height": 0.014091
+            }
+          }
+        ],
+        "id": "p010-a-05",
+        "questionId": "p010-a-q05",
+        "label": "Reading Comprehension A · 5"
+      },
+      {
+        "id": "p010-b-01",
+        "questionId": "p010-b-01",
+        "type": "text",
+        "region": {
+          "x": 0.23081395348837208,
+          "y": 0.7313636363636363,
+          "width": 0.21104651162790697,
+          "height": 0.03727272727272727
+        },
+        "maxLength": 500,
+        "multiline": true
+      },
+      {
+        "id": "p010-b-02",
+        "questionId": "p010-b-02",
+        "type": "text",
+        "region": {
+          "x": 0.4476744186046512,
+          "y": 0.7313636363636363,
+          "width": 0.21104651162790697,
+          "height": 0.03727272727272727
+        },
+        "maxLength": 500,
+        "multiline": true
+      },
+      {
+        "id": "p010-b-03",
+        "questionId": "p010-b-03",
+        "type": "text",
+        "region": {
+          "x": 0.663953488372093,
+          "y": 0.7313636363636363,
+          "width": 0.21104651162790697,
+          "height": 0.03727272727272727
+        },
+        "maxLength": 500,
+        "multiline": true
+      }
+    ]
+  },
+  "p012": {
+    "pageId": "p012",
+    "exercises": [
+      {
+        "id": "p012-a",
+        "label": "Vocabulary Practice A",
+        "region": {
+          "x": 0.861628,
+          "y": 0.106364,
+          "width": 0.039535,
+          "height": 0.017273
+        },
+        "fieldIds": [
+          "p012-a-01",
+          "p012-a-02",
+          "p012-a-03",
+          "p012-a-04",
+          "p012-a-05"
+        ]
+      },
+      {
+        "id": "p012-b",
+        "label": "Vocabulary Practice B",
+        "region": {
+          "x": 0.705233,
+          "y": 0.389545,
+          "width": 0.065116,
+          "height": 0.018182
+        },
+        "fieldIds": [
+          "p012-b-01",
+          "p012-b-02",
+          "p012-b-03",
+          "p012-b-04",
+          "p012-b-05"
+        ]
+      },
+      {
+        "id": "p012-c",
+        "label": "Vocabulary Practice C",
+        "region": {
+          "x": 0.766279,
+          "y": 0.783636,
+          "width": 0.065116,
+          "height": 0.018182
+        },
+        "fieldIds": [
+          "p012-c-01",
+          "p012-c-02",
+          "p012-c-03"
+        ]
+      }
+    ],
+    "fields": [
+      {
+        "type": "text",
+        "region": {
+          "x": 0.251744,
+          "y": 0.260455,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-a-01",
+        "questionId": "p012-a-q01"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.251744,
+          "y": 0.283182,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-a-02",
+        "questionId": "p012-a-q02"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.251744,
+          "y": 0.306364,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-a-03",
+        "questionId": "p012-a-q03"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.251744,
+          "y": 0.329545,
+          "width": 0.155814,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-a-04",
+        "questionId": "p012-a-q04"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.251744,
+          "y": 0.352273,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-a-05",
+        "questionId": "p012-a-q05"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.457558,
+          "y": 0.461818,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-b-01",
+        "questionId": "p012-b-q01"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.452907,
+          "y": 0.487273,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-b-02",
+        "questionId": "p012-b-q02"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.309884,
+          "y": 0.589545,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-b-03",
+        "questionId": "p012-b-q03"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.540116,
+          "y": 0.640455,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-b-04",
+        "questionId": "p012-b-q04"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.234302,
+          "y": 0.691364,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-b-05",
+        "questionId": "p012-b-q05"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.344186,
+          "y": 0.855,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-c-01",
+        "questionId": "p012-c-q01"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.643023,
+          "y": 0.878182,
+          "width": 0.15814,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-c-02",
+        "questionId": "p012-c-q02"
+      },
+      {
+        "type": "text",
+        "region": {
+          "x": 0.425581,
+          "y": 0.900909,
+          "width": 0.156977,
+          "height": 0.018182
+        },
+        "multiline": false,
+        "maxLength": 80,
+        "id": "p012-c-03",
+        "questionId": "p012-c-q03"
+      }
+    ]
+  }
+}

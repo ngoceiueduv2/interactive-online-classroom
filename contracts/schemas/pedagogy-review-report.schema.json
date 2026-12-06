@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pedagogy-review-report.schema.json",
+  "title": "Independent Multi-Persona AI Quality Review Report for Pedagogy Packs",
+  "$defs": {
+    "ablationTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "s1PassageHiddenConfidence",
+        "s2PassageAndHint1Confidence",
+        "s3FullHintConfidence",
+        "spoilerDetected"
+      ],
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "s1PassageHiddenConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "s2PassageAndHint1Confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "s3FullHintConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spoilerDetected": { "type": "boolean" },
+        "learnerNoteVi": { "type": "string", "minLength": 1, "maxLength": 320 }
+      }
+    },
+    "personaReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "persona",
+        "skillName",
+        "cleanRoomContextVerified",
+        "verdict",
+        "findings"
+      ],
+      "properties": {
+        "persona": {
+          "enum": [
+            "BLIND_AGE_PEER_LEARNER",
+            "VN_CLASSROOM_TEACHER",
+            "PSYCHOMETRICS_SCIENTIST",
+            "TUTOR_ORCHESTRATOR_CRITIC"
+          ]
+        },
+        "skillName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "cleanRoomContextVerified": { "const": true },
+        "verdict": { "enum": ["PASS", "REVISE", "REJECT"] },
+        "ablationTraces": {
+          "type": "array",
+          "maxItems": 60,
+          "items": { "$ref": "#/$defs/ablationTrace" }
+        },
+        "findings": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "itemId",
+              "criterion",
+              "barsScore",
+              "evidenceVi"
+            ],
+            "properties": {
+              "itemId": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "criterion": {
+                "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7"]
+              },
+              "offendingJsonPath": { "type": "string", "maxLength": 180 },
+              "barsScore": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "evidenceVi": { "type": "string", "minLength": 1, "maxLength": 420 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "lessonId",
+    "unitCode",
+    "audienceProfileBand",
+    "unitSha256",
+    "revisionRound",
+    "deterministicGatePassed",
+    "trojanHoneypot",
+    "personaReviews",
+    "itemScores",
+    "packQualityScore",
+    "verdict",
+    "scopedPatchTargets"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "unitCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+    },
+    "audienceProfileBand": {
+      "enum": [
+        "YL_STARTERS_6_8",
+        "YL_MOVERS_8_10",
+        "YL_FLYERS_9_12",
+        "TEEN_KET_RE1",
+        "TEEN_PET_RE2",
+        "ACADEMIC_RE3_4"
+      ]
+    },
+    "unitSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "spatialSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revisionRound": { "type": "integer", "minimum": 0, "maximum": 2 },
+    "deterministicGatePassed": { "const": true },
+    "trojanHoneypot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["injectedFaultType", "detectedByPersona", "caught"],
+      "properties": {
+        "injectedFaultType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detectedByPersona": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "caught": { "type": "boolean" }
+      }
+    },
+    "personaReviews": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/personaReview" }
+    },
+    "itemScores": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["itemId", "scores"],
+        "properties": {
+          "itemId": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "scores": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["C1", "C2", "C3", "C4", "C5", "C6", "C7"],
+            "properties": {
+              "C1": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C2": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C3": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C4": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C5": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C6": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "C7": { "type": "integer", "minimum": 0, "maximum": 2 }
+            }
+          }
+        }
+      }
+    },
+    "packQualityScore": { "type": "number", "minimum": 0, "maximum": 1 },
+    "verdict": { "enum": ["PASS", "REVISE", "REJECT"] },
+    "scopedPatchTargets": {
+      "type": "array",
+      "maxItems": 60,
+      "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+    }
+  }
+}

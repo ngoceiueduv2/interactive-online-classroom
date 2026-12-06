@@ -12,7 +12,7 @@
 | Soạn và đóng gói sách khác | [Quy tắc biên soạn](book-authoring-rules.md), [đóng gói và kiểm tra](book-package-workflow.md), [schema và ví dụ](../contracts/README.md) |
 | Xem phạm vi sản phẩm và giao diện lớp học | [Phạm vi và nghiệm thu](product.md), [luồng sử dụng](learning-ux.md) |
 | Thiết kế Tutor tự học tiếng Anh | [Kịch bản, prompt và nghiệm thu](english-tutor-design.md) |
-| Hệ thống Sư phạm Thích ứng có Kịch bản (SAP) | [Đặc tả kiến trúc và mô hình toán học](scripted-adaptive-pedagogy.md), [rà soát thực trạng và kế hoạch tích hợp](adaptive-pedagogy-integration-plan.md) |
+| Hệ thống Sư phạm Thích ứng có Kịch bản (SAP) | [Mô hình toán học](scripted-adaptive-pedagogy.md), [giao diện Tutor trên trang sách](tutor-ui-interaction-spec.md), [Auditor 9 bộ sách và Reviewer độc lập](multi-book-auditor-and-reviewer-architecture.md), [kế hoạch tích hợp](adaptive-pedagogy-integration-plan.md) |
 | Tra kiến trúc và quyết định kỹ thuật | [Kiến trúc](architecture.md), [các quyết định](decisions.md) |
 | Sửa trình đọc, đồng bộ hoặc lưu bài | [Tài liệu và trang](document-contract.md), [dữ liệu và lưu bài](state-and-data.md), [giao thức realtime](realtime-protocol.md) |
 | Sửa mic, camera, chia sẻ hoặc ghi hình | [Media và ghi hình](media-recording.md), [ghi lên Google Drive](cloud-recording-plan.md), [quyết định chốt và khôi phục](drive-recording-finalization.md), [kế hoạch nâng cấp ghi hình V2](recording-resilience-v2-plan.md) |

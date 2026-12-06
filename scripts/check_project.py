@@ -221,6 +221,11 @@ def main() -> None:
     bad_page = load(manifests[0].parent / load(manifests[0])["pages"][0]["metadata"])
     bad_page["fields"][0]["type"] = "arbitrary-script"
     require(not validator("page-metadata.schema.json").is_valid(bad_page), "unsupported field accepted")
+    spatial_v = validator("tutor-spatial-page.schema.json")
+    unit_pack_v = validator("pedagogy-unit-pack.schema.json")
+    review_v = validator("pedagogy-review-report.schema.json")
+    require(not spatial_v.is_valid({"schemaVersion": 1, "lessonId": "x", "version": 1, "pageId": "p001", "controls": [{"controlId": "c1", "kind": "word", "label": "w", "regions": [{"x": 0.9, "y": 0.9, "width": 0.3, "height": 0.1}], "protectionZone": "PASSAGE", "tier": "scripted", "answerLeak": "A"}]}), "spatial schema accepted answerLeak")
+    _ = (unit_pack_v, review_v)
     tasks = verify_tasks()
     links = check_links()
     print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} page assets; {fields} fields")

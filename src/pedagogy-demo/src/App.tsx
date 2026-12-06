@@ -36,10 +36,13 @@ import {
   CumulativeIndexExplorer,
   LearnerMemoryInspector,
 } from "./features/inspectors/Inspectors.tsx";
+import { ReviewerScorecardView } from "./features/inspectors/ReviewerScorecardView.tsx";
 import { PassageSurface } from "./features/reading/PassageSurface.tsx";
 import { PracticeAndReviewZone } from "./features/reading/PracticeAndReviewZone.tsx";
+import { RealPageWorkbench } from "./features/spatial/RealPageWorkbench.tsx";
 
-type ActiveTab = "desk" | "memory" | "index" | "critic";
+type ActiveTab =
+  "desk" | "spatial" | "memory" | "index" | "critic" | "reviewer";
 
 interface Re1BridgeStatus {
   connected: boolean;
@@ -117,7 +120,19 @@ function FrictionCooldownBadge({
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("desk");
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (
+      param === "spatial" ||
+      param === "reviewer" ||
+      param === "memory" ||
+      param === "index" ||
+      param === "critic"
+    ) {
+      return param;
+    }
+    return "desk";
+  });
   const [unitCode, setUnitCode] = useState<string>("1A");
   const [snapshot, setSnapshot] = useState<LearnerSnapshot>(() =>
     loadLearnerSnapshot(),
@@ -373,6 +388,14 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`${styles.tabBtn} ${activeTab === "spatial" ? styles.tabBtnActive : ""}`}
+            onClick={() => setActiveTab("spatial")}
+            data-testid="tab-spatial"
+          >
+            🖼️ Trang Sách Thật (Spatial Tutor · 0% OCR)
+          </button>
+          <button
+            type="button"
             className={`${styles.tabBtn} ${activeTab === "memory" ? styles.tabBtnActive : ""}`}
             onClick={() => setActiveTab("memory")}
             data-testid="tab-memory"
@@ -394,6 +417,14 @@ export function App() {
             data-testid="tab-critic"
           >
             🛡️ Auditor &amp; Critic Gate (P1–P8)
+          </button>
+          <button
+            type="button"
+            className={`${styles.tabBtn} ${activeTab === "reviewer" ? styles.tabBtnActive : ""}`}
+            onClick={() => setActiveTab("reviewer")}
+            data-testid="tab-reviewer"
+          >
+            ⚖️ Hội đồng 4 Reviewer AI (9 Sách)
           </button>
         </nav>
       </header>
@@ -428,6 +459,10 @@ export function App() {
       ) : null}
 
       <main className={styles.mainContainer}>
+        {activeTab === "spatial" ? <RealPageWorkbench /> : null}
+
+        {activeTab === "reviewer" ? <ReviewerScorecardView /> : null}
+
         {activeTab === "memory" ? (
           <LearnerMemoryInspector
             snapshot={snapshot}
