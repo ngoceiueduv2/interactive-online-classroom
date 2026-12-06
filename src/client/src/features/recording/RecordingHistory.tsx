@@ -27,7 +27,8 @@ export function RecordingHistory({
   const [refresh, setRefresh] = useState(0);
   const [sessions, setSessions] = useState<Session[]>();
   const [error, setError] = useState(false);
-  const [selected, setSelected] = useState<Session>();
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = sessions?.find((session) => session.id === selectedId);
   const path = workspace
     ? `/admin/workspaces/${workspace}/history`
     : "/history";
@@ -62,7 +63,7 @@ export function RecordingHistory({
         method: "DELETE",
       });
       if (!response.ok) throw new Error("Deletion unavailable");
-      if (selected?.id === session.id) setSelected(undefined);
+      if (selectedId === session.id) setSelectedId(undefined);
       setRefresh((value) => value + 1);
     } catch {
       setError(true);
@@ -101,13 +102,19 @@ export function RecordingHistory({
                   })}
                 </time>{" "}
                 <small>
-                  {Math.round(seconds / 60)} phút · còn {days} ngày
+                  {seconds < 60
+                    ? `${seconds} giây`
+                    : `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}{" "}
+                  · còn {days} ngày
                   {workspace &&
                     ` · ${ready.length} phần · ${Math.round(bytes / 1048576)} MiB`}
                 </small>
                 <div>
                   {ready.length > 0 && (
-                    <button type="button" onClick={() => setSelected(session)}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(session.id)}
+                    >
                       Xem lại buổi học
                     </button>
                   )}
@@ -130,7 +137,7 @@ export function RecordingHistory({
           key={selected.id}
           parts={selected.parts.filter((part) => part.status === "ready")}
           token={token}
-          close={() => setSelected(undefined)}
+          close={() => setSelectedId(undefined)}
         />
       )}
     </details>

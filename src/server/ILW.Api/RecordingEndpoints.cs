@@ -44,7 +44,8 @@ internal static class RecordingEndpoints
         {
             var classes = await rooms.ActiveAsync(cancellation);
             var uploading = policy.Enabled && classes.Count > 0 ? await library.UploadingAsync(cancellation) : null;
-            return Results.Ok(new { classes, uploading, configured = policy.Enabled });
+            var savedParts = policy.Enabled && classes.Count > 0 ? await library.SavedPartsAsync(cancellation) : null;
+            return Results.Ok(new { classes, uploading, savedParts, configured = policy.Enabled });
         });
         admin.MapGet("/quota", QuotaAsync);
         admin.MapGet("/folder", FolderAsync);

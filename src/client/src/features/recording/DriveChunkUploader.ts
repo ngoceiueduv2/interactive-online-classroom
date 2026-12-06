@@ -18,6 +18,7 @@ type Ticket = {
 };
 const root = "/api/v1/recordings";
 const chunkBytes = 8 * 1024 * 1024;
+const driveBlockBytes = 256 * 1024;
 
 export function recordingRequest(
   token: string | undefined,
@@ -75,11 +76,14 @@ export class DriveChunkUploader {
       if (this.offset > size)
         throw new Error("Drive has more bytes than the journal");
       const waiting = size - this.offset;
-      // Hold one byte or one full chunk until the final length is known.
-      if (waiting <= chunkBytes && !final) break;
-      if (waiting === 0)
+      if (final && waiting === 0)
         throw new Error("Recording finalization needs a nonempty last block");
-      const end = this.offset + Math.min(waiting, chunkBytes);
+      // Keep at least one byte to close the stream with its final length.
+      const sendable = final
+        ? waiting
+        : Math.floor((waiting - 1) / driveBlockBytes) * driveBlockBytes;
+      if (sendable <= 0) break;
+      const end = this.offset + Math.min(sendable, chunkBytes);
       const previous: number = this.offset;
       try {
         const response = await this.put(

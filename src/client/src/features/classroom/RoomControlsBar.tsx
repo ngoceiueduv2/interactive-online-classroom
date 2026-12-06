@@ -33,7 +33,11 @@ export function RoomControlsBar({
   const settings = language === "vi" ? "Cài đặt lớp học" : "Classroom settings";
   return (
     <div className={styles.dock}>
-      <RecordingResult recorder={classroom.recording} text={text} />
+      <RecordingResult
+        recorder={classroom.recording}
+        text={text}
+        constrained={view.constrained}
+      />
       <nav className={styles.toolbar} aria-label={text.controls}>
         {view.linkOffline && (
           <button type="button" onClick={() => void classroom.reconnect()}>

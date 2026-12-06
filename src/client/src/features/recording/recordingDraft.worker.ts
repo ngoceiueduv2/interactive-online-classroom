@@ -38,10 +38,11 @@ async function find(
   folder: Directory,
   scope?: string,
   pending = false,
+  oldest = false,
 ): Promise<Draft | undefined> {
   const keys = new Set<string>();
   for await (const key of folder.keys()) keys.add(key);
-  let newest: Draft | undefined;
+  let selected: Draft | undefined;
   for (const key of keys) {
     const match =
       /^\d{13}-[a-f0-9-]{36} (?:(?<scope>[a-f0-9-]{36}\.(?:teacher-drive|teacher|student)) )?(?<name>.+\.webm)$/u.exec(
@@ -51,7 +52,7 @@ async function find(
       !match?.groups ||
       match.groups.scope !== scope ||
       (pending && keys.has(key + ".requested")) ||
-      (newest && newest.key >= key)
+      (selected && (oldest ? selected.key <= key : selected.key >= key))
     )
       continue;
     try {
@@ -77,7 +78,7 @@ async function find(
         size = next;
       }
       if (size)
-        newest = {
+        selected = {
           key,
           name: match.groups.name,
           size,
@@ -87,7 +88,7 @@ async function find(
       // Locked by an active recording or removed by another tab.
     }
   }
-  return newest;
+  return selected;
 }
 
 async function execute(action: DraftAction) {
@@ -139,7 +140,12 @@ async function execute(action: DraftAction) {
       }
       break;
     case "find":
-      return find(await directory(), action.scope, action.pending);
+      return find(
+        await directory(),
+        action.scope,
+        action.pending,
+        action.oldest,
+      );
   }
 }
 

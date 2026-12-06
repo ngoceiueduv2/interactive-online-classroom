@@ -19,7 +19,7 @@
     "RetentionDays": 30,
     "MaxSegmentMegabytes": 600,
     "MaxSessionMegabytes": 800,
-    "MaxSessionSegments": 8,
+    "MaxSessionSegments": 240,
     "PublicOrigin": "https://english.mathbook.vn",
     "GoogleDrive": {
       "ClientId": "",

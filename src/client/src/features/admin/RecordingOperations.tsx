@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { recordingRequest } from "../recording/DriveChunkUploader";
+import { formatRecordingSize } from "../recording/recordingSize";
 import styles from "./admin.module.css";
 
 export type ActiveClass = {
@@ -19,6 +20,7 @@ export type ActiveClass = {
 type Live = {
   classes: ActiveClass[];
   uploading?: Record<string, number>;
+  savedParts?: Record<string, number>;
   configured: boolean;
 };
 const mib = (bytes: number) => Math.round(bytes / 1048576);
@@ -253,6 +255,7 @@ export function LiveRecordingOverview({
               Math.floor((now - Date.parse(room.startedAt)) / 1000),
             );
             const committed = live.uploading?.[room.workspaceId];
+            const saved = live.savedParts?.[room.workspaceId] ?? 0;
             return (
               <li key={room.workspaceId}>
                 <strong>
@@ -272,10 +275,14 @@ export function LiveRecordingOverview({
                   ` · ${room.book.title}${room.page ? ` · ${room.page}` : ""}`}
                 {live.configured &&
                   (room.teacherRecording ? (
-                    committed === undefined ? (
+                    saved > 0 ? (
+                      ` · Đang ghi, ${saved} đoạn đã lưu`
+                    ) : committed === undefined ? (
                       " · Đang chờ kho Drive"
+                    ) : committed > 0 ? (
+                      ` · Đang ghi, Drive đã nhận ${formatRecordingSize(committed)}`
                     ) : (
-                      ` · Đang ghi, đã tải ${mib(committed)} MiB`
+                      " · Đang ghi, Drive đang chờ dữ liệu"
                     )
                   ) : room.cloudRecordingEnabled ? (
                     room.teacherOnline && room.studentOnline ? (

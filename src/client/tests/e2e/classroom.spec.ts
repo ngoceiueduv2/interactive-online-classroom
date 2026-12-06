@@ -4025,6 +4025,120 @@ test("enables automatic recording for an open class without rejoining", async ({
   }
 });
 
+test("publishes a playable fifteen-second Drive segment before the teacher closes Chrome", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  test.skip(
+    !process.env.ILW_TEST_DRIVE_MOCK && process.env.ILW_TEST_LIVE_DRIVE !== "1",
+    "Requires isolated Drive.",
+  );
+  test.setTimeout(85_000);
+  const route = "/api/v1/recordings";
+  const room = await createRoom(admin, "Periodic Drive fixture");
+  const teacher = await browser.newContext({ baseURL });
+  const student = await browser.newContext({ baseURL });
+  const from = await teacher.newPage();
+  const to = await student.newPage();
+  let recordedSession: string | undefined;
+  try {
+    await from.addInitScript(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        if (!navigator.userActivation.isActive)
+          throw new Error("Expected a teacher gesture.");
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 180;
+        const context = canvas.getContext("2d")!;
+        const stream = canvas.captureStream(10);
+        const video = stream.getVideoTracks()[0];
+        const settings = video.getSettings.bind(video);
+        video.getSettings = () => ({
+          ...settings(),
+          displaySurface: "monitor",
+        });
+        let frame = 0;
+        const draw = () => {
+          context.fillStyle = "#12304b";
+          context.fillRect(0, 0, 320, 180);
+          context.fillStyle = "#acf3dd";
+          context.fillRect((frame++ * 4) % 270, 40, 50, 80);
+        };
+        draw();
+        const timer = window.setInterval(() => {
+          if (video.readyState === "ended") window.clearInterval(timer);
+          else draw();
+        }, 100);
+        return stream;
+      };
+    });
+    await Promise.all([from.goto(room.teacherPath), to.goto(room.studentPath)]);
+    await from
+      .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+      .click();
+    const record = from.getByRole("button", { name: "Ghi hình", exact: true });
+    await expect(record).toBeDisabled();
+    await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+    await expect(from.getByText(/Drive đã lưu 1 đoạn/)).toBeVisible({
+      timeout: 35_000,
+    });
+    await expect(from.getByText(/Drive đã lưu 2 đoạn/)).toBeVisible({
+      timeout: 25_000,
+    });
+    const live = await (await admin.get(route + "/admin/live")).json();
+    expect(live.savedParts[room.workspaceId]).toBeGreaterThanOrEqual(2);
+    await expect(record).toBeDisabled();
+    await teacher.close();
+    const history = await student.request.get(route + "/history", {
+      headers: { Authorization: "Bearer " + room.studentPath.split("#")[1] },
+    });
+    expect(history.status()).toBe(200);
+    const entries = (await history.json()) as {
+      id: string;
+      parts: { status: string; seconds: number; bytes: number }[];
+    }[];
+    recordedSession = entries[0].id;
+    const ready = entries[0].parts.filter((part) => part.status === "ready");
+    expect(ready).toHaveLength(2);
+    for (const part of ready) {
+      expect(part.seconds).toBeGreaterThanOrEqual(14);
+      expect(part.seconds).toBeLessThanOrEqual(17);
+      expect(part.bytes).toBeGreaterThan(0);
+    }
+    await to.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    await to.getByText("Các buổi học gần đây (30 ngày)").click();
+    await to.getByRole("button", { name: "Xem lại buổi học" }).click();
+    const player = to.locator("video[src*='/stream']:visible");
+    await player.evaluate(async (video: HTMLVideoElement) => {
+      video.muted = true;
+      await video.play();
+    });
+    await expect
+      .poll(() =>
+        player.evaluate((video: HTMLVideoElement) => video.currentTime),
+      )
+      .toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        player.evaluate((video: HTMLVideoElement) => video.videoWidth),
+      )
+      .toBe(320);
+    // MediaRecorder WebM can report an indefinite duration until playback ends.
+    await to.getByRole("combobox", { name: "Tốc độ phát" }).selectOption("2");
+    await expect(
+      to.getByRole("combobox", { name: "Phần bản ghi" }),
+    ).toHaveValue("1", { timeout: 20_000 });
+  } finally {
+    await Promise.all([teacher.close(), student.close()]);
+    if (recordedSession)
+      await admin.delete(
+        `${route}/admin/workspaces/${room.workspaceId}/history/${recordedSession}`,
+      );
+  }
+});
+
 test("uploads a teacher recording directly and recovers its Drive checkpoint after reload", async ({
   browser,
   baseURL,
@@ -4070,7 +4184,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
             fixturePadRecording: () =>
               this.dispatchEvent(
                 new BlobEvent("dataavailable", {
-                  data: new Blob([new Uint8Array(8 * 1024 * 1024 + 1024)]),
+                  data: new Blob([new Uint8Array(256 * 1024 + 1024)]),
                 }),
               ),
           });
@@ -4207,13 +4321,12 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
       ).fixturePadRecording?.(),
     );
     await checkpointedChunk;
-    const save = from.getByRole("button", { name: "Lưu tạm", exact: true });
-    await expect(save).toBeEnabled();
-    await expect(from.getByRole("button", { name: "Dừng và lưu" })).toHaveCount(
-      0,
-    );
-    await save.click();
-    await expect(from.getByText(/Đã lưu tạm trên máy/)).toBeVisible();
+    await expect(
+      from.getByRole("button", { name: "Ghi hình", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      from.getByRole("button", { name: "Lưu tạm", exact: true }),
+    ).toHaveCount(0);
     await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
     from.once("dialog", (dialog) => void dialog.accept());
     await from.reload();
@@ -4249,7 +4362,7 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     );
     const extraSegment = crypto.randomUUID();
     const teacherAccess = token(room.teacherPath);
-    const mock = "http://127.0.0.1:5156";
+    const mock = process.env.ILW_TEST_DRIVE_ENDPOINT ?? "http://127.0.0.1:5156";
     let initialDeletes = 0;
     if (!liveDrive) {
       const issued = await from.request.post(index + "/segments/start", {
@@ -4305,8 +4418,8 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
     expect(history.status()).toBe(200);
     const sessions = await history.json();
     expect(sessions).toHaveLength(1);
-    expect(sessions[0].parts).toHaveLength(2);
-    expect(sessions[0].parts[0].bytes).toBeGreaterThan(8 * 1024 * 1024);
+    expect(sessions[0].parts.length).toBeGreaterThanOrEqual(2);
+    expect(sessions[0].parts[0].bytes).toBeGreaterThan(256 * 1024);
     expect(
       sessions[0].parts.every(
         (part: { status: string }) => part.status === "ready",

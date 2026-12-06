@@ -145,7 +145,7 @@ class DriveMock(BaseHTTPRequestHandler):
             first, last, total = matched.groups()
             if int(first) != len(contents) or int(last) != len(contents) + len(body) - 1:
                 return self.reply(409)
-            if total == "*" and (len(body) != 8 * 1024 * 1024 or len(body) % (256 * 1024)):
+            if total == "*" and (not 0 < len(body) <= 8 * 1024 * 1024 or len(body) % (256 * 1024)):
                 return self.reply(400)
             contents.extend(body)
             if total != "*" and int(total) == len(contents):

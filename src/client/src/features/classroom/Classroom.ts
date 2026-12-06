@@ -724,7 +724,11 @@ export class Classroom {
         remote: (track) => this.attachRemote(track, epoch),
         status: (media) => this.setMediaState(media, epoch),
         paused: (videoPaused) => this.update({ videoPaused }),
-        constrained: (constrained) => this.update({ constrained }),
+        constrained: (constrained) => {
+          const resumedUpload = this.view.constrained && !constrained;
+          this.update({ constrained });
+          if (resumedUpload) this.recording.resumeUploads();
+        },
         error: () => {
           if (this.peer === peer) this.scheduleRestart(epoch);
         },

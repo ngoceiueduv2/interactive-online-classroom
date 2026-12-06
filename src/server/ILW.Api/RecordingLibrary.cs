@@ -91,7 +91,7 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
             WHERE r.workspace_id = @workspace AND s.created_at >= UTC_TIMESTAMP(6) - INTERVAL 1 DAY
             """, ("@workspace", ws)))
         {
-            if (Convert.ToInt32(await check.ExecuteScalarAsync(cancellation)) >= policy.MaxParts * 2) return null;
+            if (Convert.ToInt32(await check.ExecuteScalarAsync(cancellation)) >= policy.MaxDailyParts) return null;
         }
 
         var now = DateTime.UtcNow;
@@ -119,7 +119,13 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
                 if (reader.GetInt64(4) >= policy.MaxSessionBytes) return null;
             }
         }
-        if (parts >= policy.MaxParts) return null;
+        if (parts >= policy.MaxParts)
+        {
+            session = Guid.NewGuid();
+            started = now;
+            expiry = now.AddDays(policy.RetentionDays);
+            parts = 0;
+        }
         if (parts == 0)
         {
             using var insert = Query(connection, transaction, """
@@ -252,6 +258,22 @@ internal sealed class RecordingLibrary(ClassroomStore database, IRecordingCloudS
         var uploads = new Dictionary<string, long>();
         while (await reader.ReadAsync(cancellation)) uploads[reader.GetGuid(0).ToString("D")] = reader.GetInt64(1);
         return uploads;
+    }
+
+    public async Task<IReadOnlyDictionary<string, int>> SavedPartsAsync(CancellationToken cancellation)
+    {
+        await using var connection = await database.OpenAsync(cancellation);
+        using var command = Query(connection, null, """
+            SELECT r.workspace_id, COUNT(*)
+            FROM class_recording_sessions r JOIN class_recording_segments s ON s.session_id = r.session_id
+            WHERE r.revoked_at IS NULL AND r.expires_at > UTC_TIMESTAMP(6)
+              AND r.last_activity_at > UTC_TIMESTAMP(6) - INTERVAL 2 MINUTE AND s.status = 'ready'
+            GROUP BY r.workspace_id
+            """);
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        var saved = new Dictionary<string, int>();
+        while (await reader.ReadAsync(cancellation)) saved[reader.GetGuid(0).ToString("D")] = reader.GetInt32(1);
+        return saved;
     }
 
     public async Task<StoredRecording?> PlayAsync(Guid segment, CancellationToken cancellation)

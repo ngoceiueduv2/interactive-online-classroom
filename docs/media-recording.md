@@ -30,7 +30,11 @@ Starting defaults (targets, not measurements):
 - While video is paused, use selected ICE RTT and recent audio loss for the decision to probe at 8 FPS. Refresh the outbound bitrate check once video is sending again. Expire an unchanged audio loss report after six seconds so the last RTCP report cannot hold video paused indefinitely.
 - Stats only control hints; browser may ignore some settings. Verify actual frames and bitrate. Do not claim hardware encoder guaranteed; Chrome chooses codecs/hardware depending OS/GPU/driver.
 
-## Local video recording (chosen MVP)
+## Recording to Google Drive
+
+The teacher selects the entire screen on Join or with the Record button. Capture starts when both seats are present. Each 15 seconds of paired capture ends a WebM part and starts the next recorder with the same screen and audio mix. A worker journals each part to OPFS, then Chrome uploads directly to Drive. The application makes each verified part playable as soon as its upload finishes. Record stays disabled while a monitor is selected. See [the Drive recording plan](cloud-recording-plan.md).
+
+## Emergency local export
 Record opens Chrome's Entire Screen picker directly, with a 15 FPS target. Stop, Leave or ending the capture finishes the WebM and requests a Chrome download. The suggested filename includes class, participant names, local date/time and seat. Chrome uses its configured download location or asks the user to choose one when that preference is enabled. [Screen Capture specification](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia) · [Chrome download settings](https://support.google.com/chrome/answer/95759)
 
 Offer system audio in the Chrome picker and mix a live, unmuted system audio track with the chosen classroom mic via Web Audio `MediaStreamAudioDestinationNode`. The system mix can include the remote voice, lesson audio and sounds from other apps playing on the device. If Chrome does not provide system audio or the track becomes muted or ends, mix the mic, remote voice and the book player's local media track instead. Avoid mixing the remote voice and book player twice when system audio already carries them. Each role records independently. Local capture and disk writing continue across signaling interruptions. The peer icon returns after the recorder rejoins. Stop and finalize on explicit Stop, Leave or capture ending.

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
 import type { LocalRecorder } from "./LocalRecorder";
+import { formatRecordingSize } from "./recordingSize";
 import styles from "./recordingControl.module.css";
 
 type Props = { recorder: LocalRecorder; text: RoomWords };
@@ -45,21 +46,20 @@ export function CloudRecordButton({
   enabled,
   onStart,
 }: Props & { enabled: boolean; onStart: () => void }) {
-  const { phase, available, canEnableCloud, recovering, checkpoint } =
+  const { phase, available, canEnableCloud, recovering } =
     useRecording(recorder);
   const recording = phase === "recording";
-  const canSave = recording || phase === "paused";
   const busy =
     recovering ||
     phase === "starting" ||
     phase === "waiting" ||
-    phase === "saving" ||
-    checkpoint === "saving";
-  const label = canSave ? "Lưu tạm" : text.recording.title;
+    recording ||
+    phase === "paused" ||
+    phase === "saving";
   const title = !enabled
     ? "Lớp chưa bật ghi Drive"
-    : canSave
-      ? "Lưu phần đã ghi trên máy và tiếp tục buổi học"
+    : recording
+      ? text.recording.live
       : canEnableCloud && !available
         ? "Bật ghi cho lớp và chọn Toàn màn hình"
         : "Chọn Toàn màn hình để ghi tự động";
@@ -70,11 +70,11 @@ export function CloudRecordButton({
       className={styles.button}
       data-cloud="true"
       data-recording={recording}
-      disabled={!enabled || busy || (!available && !canEnableCloud && !canSave)}
-      onClick={() => (canSave ? recorder.saveCheckpoint() : onStart())}
+      disabled={!enabled || busy || (!available && !canEnableCloud)}
+      onClick={onStart}
     >
       <span className={styles.glyph} aria-hidden="true" />
-      {label}
+      {text.recording.title}
     </button>
   );
 }
@@ -100,7 +100,11 @@ export function PeerRecording({
   );
 }
 
-export function RecordingResult({ recorder, text }: Props) {
+export function RecordingResult({
+  recorder,
+  text,
+  constrained,
+}: Props & { constrained?: boolean }) {
   const {
     phase,
     error,
@@ -111,8 +115,10 @@ export function RecordingResult({ recorder, text }: Props) {
     canEnableCloud,
     available,
     cloudBytes,
+    localBytes,
     driveRetrying,
-    checkpoint,
+    savedParts,
+    pendingParts,
   } = useRecording(recorder);
   if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
@@ -127,7 +133,7 @@ export function RecordingResult({ recorder, text }: Props) {
             : phase === "saving"
               ? "Đang đồng bộ bản ghi lên Drive…"
               : active
-                ? `Đang ghi buổi dạy · ${Math.round((cloudBytes ?? 0) / 1048576)} MiB đã tải`
+                ? `Đang ghi buổi dạy · ${localBytes ? "Máy " + formatRecordingSize(localBytes) : "chờ dữ liệu từ Chrome"} · ${savedParts ? `Drive đã lưu ${savedParts} đoạn` : cloudBytes ? "Drive " + formatRecordingSize(cloudBytes) : "Drive đang chờ đoạn đầu"}`
                 : phase === "requested" || phase === "recovered"
                   ? "Đã lưu bản ghi lên Drive."
                   : error === "screen" ||
@@ -143,19 +149,18 @@ export function RecordingResult({ recorder, text }: Props) {
     return (
       <div className={styles.result}>
         <span role="status">{message}</span>{" "}
+        {!!pendingParts && (active || phase === "saving") && (
+          <span role="status">
+            {pendingParts} đoạn đang chờ Drive xác nhận.{" "}
+          </span>
+        )}
         {active && driveRetrying && (
           <span role="status">
             Chưa tải được lên Drive. Đang giữ bản ghi trên máy để thử lại.
           </span>
         )}{" "}
-        {active && checkpoint && (
-          <span role="status">
-            {checkpoint === "saving"
-              ? "Đang lưu tạm trên máy…"
-              : checkpoint === "saved"
-                ? "Đã lưu tạm trên máy. Drive chốt bản ghi khi giáo viên rời phòng."
-                : "Chưa lưu được mốc này. Có thể bấm Lưu tạm để thử lại."}
-          </span>
+        {active && constrained && !driveRetrying && (
+          <span role="status">Đang hoãn tải lên để ưu tiên âm thanh.</span>
         )}
         {error && available && !recovering && (
           <button type="button" onClick={() => void recorder.recoverOnJoin()}>
