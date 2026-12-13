@@ -111,7 +111,7 @@ internal sealed class GoogleDriveRecordingStore(
         if (!response.Headers.TryGetValues("Range", out var values)) return new(0, false, false);
         if (!RangeHeaderValue.TryParse(values.Single().Replace(" ", ""), out var range) ||
             range.Unit != "bytes" || range.Ranges.Count != 1 || range.Ranges.First() is not { From: 0, To: { } last } ||
-            last >= policy.MaxBytes)
+            last >= RecordingPolicy.HardMaxBytes)
             throw new InvalidDataException("Upload checkpoint was invalid.");
         return new(last + 1, false, false);
     }
@@ -177,30 +177,50 @@ internal sealed class GoogleDriveRecordingStore(
     private async Task<HttpResponseMessage> RequestAsync(HttpMethod method, string path, CancellationToken cancellation,
         HttpContent? content = null, Action<HttpRequestMessage>? configure = null)
     {
-        using var request = new HttpRequestMessage(method, Api(path)) { Content = content };
-        request.Headers.Authorization = new("Bearer", await AccessTokenAsync(cancellation));
-        configure?.Invoke(request);
-        var response = await factory.CreateClient("RecordingDrive").SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            var request = new HttpRequestMessage(method, Api(path)) { Content = content };
+            HttpResponseMessage response;
+            try
             {
-                await credentials.WaitAsync(cancellation);
-                try
-                {
-                    token = default;
-                    quota = null;
-                }
-                finally { credentials.Release(); }
-                throw new DriveAuthorizationRequiredException();
+                request.Headers.Authorization = new("Bearer", await AccessTokenAsync(cancellation));
+                configure?.Invoke(request);
+                response = await factory.CreateClient("RecordingDrive").SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
             }
-            await CheckStorageErrorAsync(response, cancellation);
-            return response;
-        }
-        catch
-        {
-            response.Dispose();
-            throw;
+            finally
+            {
+                // Keep the caller-owned body reusable for one authorization retry.
+                request.Content = null;
+                request.Dispose();
+            }
+            try
+            {
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    await credentials.WaitAsync(cancellation);
+                    try
+                    {
+                        token = default;
+                        quota = null;
+                    }
+                    finally { credentials.Release(); }
+                    // An access token can expire early or be revoked in rotation. Refresh it once
+                    // before reporting that the owner must authorize Drive again.
+                    if (attempt == 0)
+                    {
+                        response.Dispose();
+                        continue;
+                    }
+                    throw new DriveAuthorizationRequiredException();
+                }
+                await CheckStorageErrorAsync(response, cancellation);
+                return response;
+            }
+            catch
+            {
+                response.Dispose();
+                throw;
+            }
         }
     }
 

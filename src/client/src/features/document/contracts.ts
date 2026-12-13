@@ -146,7 +146,9 @@ export async function getManifest(
       `/lessons/${lesson.id}/v${lesson.version}/manifest.json`
   )
     throw new Error("Invalid lesson reference");
-  const reply = await fetch(lesson.manifestPath, { signal });
+  const reply = await fetch(lesson.manifestPath, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  });
   if (!reply.ok) throw new Error("Lesson unavailable");
   const manifest = (await reply.json()) as Manifest;
   if (

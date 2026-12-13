@@ -8,8 +8,8 @@ using MySqlConnector;
 internal static class RecordingEndpoints
 {
     internal sealed record StartRecordingRequest(Guid Segment, Guid Seat, bool Renew);
-    internal sealed record FinishRecordingRequest(long Bytes, int Seconds);
-    internal sealed record CloseRecordingRequest(long Bytes, int Seconds, string? Token);
+    internal sealed record FinishRecordingRequest(long Bytes, int Seconds, long? LocalBytes = null, bool? Closed = null);
+    internal sealed record CloseRecordingRequest(long Bytes, int Seconds, string? Token, long? LocalBytes = null, bool? Closed = null);
     internal sealed record AllowRecordingRequest(bool Enabled);
 
     public static void MapRecordings(this WebApplication app)
@@ -45,6 +45,9 @@ internal static class RecordingEndpoints
         recordings.MapPost("/segments/{segment:guid}/progress", ProgressAsync);
         recordings.MapPost("/segments/{segment:guid}/close", CloseAsync);
         recordings.MapGet("/segments/{segment:guid}/checkpoint", CheckpointAsync);
+        recordings.MapPost("/segments/{segment:guid}/replace", StartReplacementAsync);
+        recordings.MapGet("/segments/{segment:guid}/replace/checkpoint", ReplacementCheckpointAsync);
+        recordings.MapPost("/segments/{segment:guid}/replace/complete", CompleteReplacementAsync);
         recordings.MapGet("/history", HistoryAsync);
         recordings.MapPost("/segments/{segment:guid}/play", AuthorizeStreamAsync);
         recordings.MapGet("/segments/{segment:guid}/stream", StreamAsync);
@@ -108,6 +111,7 @@ internal static class RecordingEndpoints
         return Results.Ok(new
         {
             member.Role,
+            member.WorkspaceId,
             legacyLocal = policy.LegacyLocal,
             configured = policy.Enabled,
             cloud = enabled,
@@ -156,10 +160,57 @@ internal static class RecordingEndpoints
         if (member is null) return Results.Unauthorized();
         if (member.Role != "teacher") return Results.StatusCode(403);
         if (!policy.Enabled) return Results.StatusCode(503);
-        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400)
+        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400 ||
+            request.LocalBytes is < 0 || request.LocalBytes > policy.MaxBytes)
             return Results.BadRequest();
-        await library.TouchAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds, cancellation);
-        return Results.NoContent();
+        var update = await library.TouchAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds,
+            request.LocalBytes ?? request.Bytes, request.Closed == true, cancellation);
+        return UploadResult(update);
+    }
+
+    // Tell the browser when its file is no longer accepting progress, so it can stop waiting.
+    private static IResult UploadResult(UploadUpdate update) => update switch
+    {
+        UploadUpdate.Updated => Results.NoContent(),
+        UploadUpdate.Published => Results.Json(new { status = "ready" }, statusCode: 409),
+        UploadUpdate.Finalizing => Results.Json(new { status = "finalizing" }, statusCode: 409),
+        _ => Results.NotFound()
+    };
+
+    private static async Task<IResult> StartReplacementAsync(Guid segment, FinishRecordingRequest request, HttpContext context,
+        ClassroomStore database, RecordingPolicy policy, RecordingLibrary library, CancellationToken cancellation)
+    {
+        var member = await MemberAsync(context, database, cancellation);
+        if (member is null) return Results.Unauthorized();
+        if (member.Role != "teacher") return Results.StatusCode(403);
+        if (!policy.Enabled) return Results.StatusCode(503);
+        if (request.Bytes <= 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400) return Results.BadRequest();
+        var ticket = await library.StartReplacementAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, cancellation);
+        return ticket is null ? Results.Conflict() : Results.Ok(new { ticket.UploadUri, ready = false, ticket.MaxBytes });
+    }
+
+    private static async Task<IResult> ReplacementCheckpointAsync(Guid segment, long? bytes, HttpContext context, ClassroomStore database,
+        RecordingPolicy policy, RecordingLibrary library, CancellationToken cancellation)
+    {
+        var member = await MemberAsync(context, database, cancellation);
+        if (member is null) return Results.Unauthorized();
+        if (member.Role != "teacher") return Results.StatusCode(403);
+        if (!policy.Enabled) return Results.StatusCode(503);
+        if (bytes is <= 0 || bytes > policy.MaxBytes) return Results.BadRequest();
+        var checkpoint = await library.ReplacementCheckpointAsync(Guid.Parse(member.WorkspaceId), segment, bytes, cancellation);
+        return checkpoint is null ? Results.NotFound() : Results.Ok(checkpoint);
+    }
+
+    private static async Task<IResult> CompleteReplacementAsync(Guid segment, FinishRecordingRequest request, HttpContext context,
+        ClassroomStore database, RecordingPolicy policy, RecordingLibrary library, CancellationToken cancellation)
+    {
+        var member = await MemberAsync(context, database, cancellation);
+        if (member is null) return Results.Unauthorized();
+        if (member.Role != "teacher") return Results.StatusCode(403);
+        if (!policy.Enabled) return Results.StatusCode(503);
+        if (request.Bytes <= 0 || request.Seconds is < 0 or > 14400) return Results.BadRequest();
+        return await library.CompleteReplacementAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds, cancellation)
+            ? Results.NoContent() : Results.Conflict();
     }
 
     private static async Task<IResult> CloseAsync(CloseRecordingRequest request, Guid segment, HttpContext context,
@@ -170,10 +221,12 @@ internal static class RecordingEndpoints
         if (member?.LinkEnabled != true) return Results.Unauthorized();
         if (member.Role != "teacher") return Results.StatusCode(403);
         if (!policy.Enabled) return Results.StatusCode(503);
-        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400)
+        if (request.Bytes < 0 || request.Bytes > policy.MaxBytes || request.Seconds is < 0 or > 14400 ||
+            request.LocalBytes is < 0 || request.LocalBytes > policy.MaxBytes)
             return Results.BadRequest();
-        await library.RequestCloseAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds, cancellation);
-        return Results.NoContent();
+        var update = await library.RequestCloseAsync(Guid.Parse(member.WorkspaceId), segment, request.Bytes, request.Seconds,
+            request.LocalBytes ?? request.Bytes, request.Closed == true, cancellation);
+        return UploadResult(update);
     }
 
     private static async Task<IResult> CheckpointAsync(Guid segment, long? bytes, HttpContext context, ClassroomStore database,
@@ -287,21 +340,22 @@ internal sealed class RecordingMaintenance(RecordingPolicy policy, RecordingLibr
         var nextPurge = DateTime.UtcNow;
         do
         {
-            try
+            await RunAsync(() => library.FinalizeAbandonedAsync(rooms.IsRecordingActiveAsync, stoppingToken), stoppingToken);
+            if (DateTime.UtcNow >= nextPurge)
             {
-                await library.FinalizeAbandonedAsync(rooms.IsRecordingActiveAsync, stoppingToken);
-                if (DateTime.UtcNow >= nextPurge)
-                {
-                    await library.PurgeAsync(stoppingToken);
-                    nextPurge = DateTime.UtcNow.AddMinutes(5);
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) when (error is HttpRequestException or MySqlException or IOException or OperationCanceledException
-                or CryptographicException or JsonException or DriveAuthorizationRequiredException)
-            {
-                logger.LogWarning("Recording cleanup did not finish. The next pass will retry.");
+                nextPurge = DateTime.UtcNow.AddMinutes(5);
+                await RunAsync(() => library.PurgeAsync(stoppingToken), stoppingToken);
             }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task RunAsync(Func<Task> work, CancellationToken stoppingToken)
+    {
+        try { await work(); }
+        catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+        {
+            // Background recording work must never stop the host and end live classes.
+            logger.LogWarning("Recording cleanup did not finish ({ErrorType}). The next pass will retry.", error.GetType().Name);
+        }
     }
 }

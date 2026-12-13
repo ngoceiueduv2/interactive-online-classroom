@@ -20,7 +20,7 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT w.link_enabled, w.tutor_mode, d.state_revision, m.anchor_document, e.response_version, s.exercise_id, c.due_at, t.tried_at,
-                   w.cloud_recording_enabled, rc.expires_at, rs.status
+                   w.cloud_recording_enabled, rc.expires_at, rs.status, rs.local_bytes, rs.replacement_ticket
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id

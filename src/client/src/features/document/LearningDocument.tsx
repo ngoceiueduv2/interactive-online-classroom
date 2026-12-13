@@ -85,8 +85,10 @@ export default function LearningDocument(props: Props) {
   const [assessment, setAssessment] = useState<AssessmentView>();
   const [tutorOutlet, setTutorOutlet] = useState<HTMLDivElement | null>(null);
   const conflicts = page.drafts.filter((draft) => draft.issue === "conflict");
+  const rejected = page.drafts.filter((draft) => draft.issue === "rejected");
   const retry = page.drafts.some((draft) => draft.issue === "retry");
-  const queued = page.drafts.length > 0;
+  const queued =
+    page.drafts.some((draft) => draft.issue !== "rejected") || page.unsaved > 0;
   const onThisPage = (entry: History) => entry.stroke.pageId === page.page;
 
   function put(stroke: Stroke) {
@@ -196,28 +198,43 @@ export default function LearningDocument(props: Props) {
             </button>
           </div>
           <div className={styles.saves} role="status">
-            {page.storageError
-              ? labels.storage
-              : page.error
-                ? labels.readError
-                : conflicts.length
-                  ? labels.conflict
-                  : !page.online
-                    ? queued
-                      ? labels.local
-                      : labels.offline
-                    : queued
-                      ? retry
-                        ? labels.local
-                        : labels.saving
-                      : page.ready
-                        ? labels.saved
-                        : ""}
-            {(retry || page.storageError) && (
+            {page.unsaved > 0
+              ? (page.queueFull ? labels.queueFull : labels.storage) +
+                " · " +
+                labels.unsaved(page.unsaved)
+              : page.storageError
+                ? labels.storage
+                : page.error
+                  ? labels.readError
+                  : conflicts.length
+                    ? labels.conflict
+                    : rejected.length
+                      ? labels.rejected
+                      : !page.online
+                        ? queued
+                          ? labels.local
+                          : labels.offline
+                        : queued
+                          ? retry
+                            ? labels.local
+                            : labels.saving
+                          : page.ready
+                            ? labels.saved
+                            : ""}
+            {(retry || page.storageError || page.unsaved > 0) && (
               <button type="button" onClick={() => workspace.retry()}>
                 {labels.retry}
               </button>
             )}
+            {rejected.map((draft) => (
+              <button
+                key={draft.id}
+                type="button"
+                onClick={() => workspace.discardRejected(draft.id)}
+              >
+                {labels.discardRejected}
+              </button>
+            ))}
             {page.error && (
               <button type="button" onClick={() => void workspace.refresh()}>
                 {labels.retry}

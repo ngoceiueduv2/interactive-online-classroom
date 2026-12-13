@@ -3,6 +3,7 @@ import type { RecordingUploadPacer } from "./RecordingUploadPacer";
 
 export type RecordingPolicy = {
   role: "teacher" | "student";
+  workspaceId?: string;
   legacyLocal: boolean;
   configured: boolean;
   cloud: boolean;
@@ -22,6 +23,11 @@ const driveBlockBytes = 256 * 1024;
 const chunkBytes = 2 * driveBlockBytes;
 const finalizingChunkBytes = 8 * 1024 * 1024;
 const shortBlockDelayMs = 8_000;
+// Used to size after-class PUTs and their timeouts before any throughput is measured.
+const assumedBytesPerSecond = 64 * 1024;
+const slowestBytesPerSecond = 24 * 1024;
+const targetPutMs = 8_000;
+const drainHeartbeatMs = 10_000;
 
 export function recordingRequest(
   token: string | undefined,
@@ -47,6 +53,13 @@ export function recordingRequest(
 export class PublishedRecording extends Error {
   constructor(readonly bytes: number) {
     super("Drive already published this recording");
+  }
+}
+
+/** The server cannot accept a full copy for this published prefix. */
+export class ReplacementRejected extends Error {
+  constructor() {
+    super("The published recording cannot be replaced");
   }
 }
 
@@ -101,14 +114,24 @@ async function uploadStorageIssue(response: Response): Promise<DriveIssue> {
   return "unavailable";
 }
 
+/**
+ * "segment" uploads a live recording into its reserved Drive file.
+ * "replacement" uploads the complete browser journal for a recording whose shorter prefix
+ * was already published, so the full copy can supersede it.
+ */
+export type UploadMode = "segment" | "replacement";
+
 export class DriveChunkUploader {
   private ticket?: Ticket;
   private offset?: number;
   private accepted = false;
   private confirmed = 0;
-  private confirmedSeconds = 0;
+  private local = 0;
+  private localSeconds = 0;
+  private journalClosed = false;
   private shortBlockSince?: number;
   private lastHeartbeat?: number;
+  private bytesPerSecond?: number;
 
   constructor(
     private readonly token: string,
@@ -116,10 +139,24 @@ export class DriveChunkUploader {
     private readonly segment: string,
     private readonly key: string,
     private readonly report: (bytes: number) => void,
+    readonly mode: UploadMode = "segment",
   ) {}
 
   get hasTicket() {
     return this.ticket !== undefined;
+  }
+
+  get confirmedBytes() {
+    return this.confirmed;
+  }
+
+  /** Measured upload throughput in bytes per second, when known. */
+  get throughput() {
+    return this.bytesPerSecond;
+  }
+
+  private get base() {
+    return `/segments/${this.segment}${this.mode === "replacement" ? "/replace" : ""}`;
   }
 
   async sync(
@@ -128,9 +165,17 @@ export class DriveChunkUploader {
     seconds: number,
     pacer: RecordingUploadPacer,
   ) {
+    this.local = Math.max(this.local, size);
+    this.localSeconds = Math.max(this.localSeconds, seconds);
+    this.journalClosed ||= final;
     if (final && size <= 0) return false;
     if (this.accepted) return final && (await this.publish(size, seconds));
-    if (final && !this.ticket && (await this.complete(size, seconds)))
+    if (
+      this.mode === "segment" &&
+      final &&
+      !this.ticket &&
+      (await this.complete(size, seconds))
+    )
       return true;
     this.ticket ??= await this.start(false);
     if (this.ticket.ready) {
@@ -152,19 +197,19 @@ export class DriveChunkUploader {
         break;
       }
       const sendable = final
-        ? Math.min(
-            waiting,
-            pacer.afterClass ? finalizingChunkBytes : chunkBytes,
-          )
+        ? Math.min(waiting, pacer.afterClass ? this.drainChunk() : chunkBytes)
         : this.intermediateBytes(waiting);
-      if (!sendable || !pacer.begin()) break;
+      if (!sendable || !pacer.begin(sendable)) break;
       const end = this.offset + sendable;
       const previous: number = this.offset;
       const lastBlock = final && end === size;
+      const started = performance.now();
+      let succeeded = false;
       try {
         const response = await this.put(
           await readRecordingBytes(this.key, previous, end),
           `bytes ${previous}-${end - 1}/${lastBlock ? size : "*"}`,
+          sendable,
         );
         if (response.status === 404) {
           this.offset = undefined;
@@ -174,18 +219,41 @@ export class DriveChunkUploader {
         if (!this.accepted && (this.offset ?? 0) <= previous)
           throw new Error("Drive has not acknowledged the requested block");
         const committed = this.accepted ? end : this.offset!;
+        this.measure(committed - previous, performance.now() - started);
+        succeeded = true;
         this.shortBlockSince = undefined;
         this.confirmed = committed;
-        this.confirmedSeconds = seconds;
         this.report(committed);
+        // Keep the server informed while a long backlog drains after class, so it
+        // never mistakes an active upload for an abandoned one.
+        if (final) void this.heartbeat(drainHeartbeatMs).catch(() => undefined);
       } catch (error) {
         this.offset = undefined;
         throw error;
       } finally {
-        pacer.end();
+        pacer.end(sendable, succeeded);
       }
     }
     return this.accepted && (await this.publish(size, seconds));
+  }
+
+  private measure(bytes: number, elapsedMs: number) {
+    if (bytes <= 0 || elapsedMs <= 0) return;
+    const rate = (bytes * 1000) / elapsedMs;
+    this.bytesPerSecond =
+      this.bytesPerSecond === undefined
+        ? rate
+        : this.bytesPerSecond * 0.6 + rate * 0.4;
+  }
+
+  /** After class, size each PUT for about eight seconds of measured throughput. */
+  private drainChunk() {
+    const rate = this.bytesPerSecond ?? assumedBytesPerSecond;
+    const blocks = Math.floor((rate * targetPutMs) / 1000 / driveBlockBytes);
+    return Math.min(
+      finalizingChunkBytes,
+      Math.max(driveBlockBytes, blocks * driveBlockBytes),
+    );
   }
 
   private intermediateBytes(waiting: number) {
@@ -206,7 +274,11 @@ export class DriveChunkUploader {
     const checkpoint = await this.checkpoint();
     this.checkPublished(checkpoint.publishedBytes, size, final);
     if (checkpoint.expired) {
-      if (final && (await this.complete(size, seconds))) {
+      if (
+        this.mode === "segment" &&
+        final &&
+        (await this.complete(size, seconds))
+      ) {
         this.accepted = true;
         return;
       }
@@ -219,7 +291,6 @@ export class DriveChunkUploader {
     this.offset = checkpoint.offset;
     if (this.offset > 0) {
       this.confirmed = this.offset;
-      this.confirmedSeconds = seconds;
       this.report(this.offset);
     }
   }
@@ -262,7 +333,7 @@ export class DriveChunkUploader {
     const query = total ? `?bytes=${total}` : "";
     const response = await recordingRequest(
       this.token,
-      `/segments/${this.segment}/checkpoint${query}`,
+      `${this.base}/checkpoint${query}`,
     );
     if (!response.ok)
       throw new RecordingTransferError(await recordingStorageIssue(response));
@@ -270,19 +341,32 @@ export class DriveChunkUploader {
   }
 
   private async start(renew: boolean): Promise<Ticket> {
-    const response = await recordingRequest(this.token, "/segments/start", {
-      segment: this.segment,
-      seat: this.seat,
-      renew,
-    });
+    const response =
+      this.mode === "replacement"
+        ? await recordingRequest(this.token, this.base, {
+            bytes: this.local,
+            seconds: this.localSeconds,
+          })
+        : await recordingRequest(this.token, "/segments/start", {
+            segment: this.segment,
+            seat: this.seat,
+            renew,
+          });
+    if (
+      this.mode === "replacement" &&
+      (response.status === 409 || response.status === 404)
+    )
+      throw new ReplacementRejected();
     if (!response.ok)
       throw new RecordingTransferError(await recordingStorageIssue(response));
     return response.json();
   }
 
-  private put(body: Blob | null, range: string) {
+  private put(body: Blob | null, range: string, bytes: number) {
     if (!this.ticket?.uploadUri)
       throw new Error("Recording upload ticket unavailable");
+    // Allow slow uplinks to finish a block instead of aborting and resending it.
+    const timeout = 30_000 + (bytes * 1000) / slowestBytesPerSecond;
     return fetch(this.ticket.uploadUri, {
       method: "PUT",
       headers: { "Content-Range": range },
@@ -290,14 +374,14 @@ export class DriveChunkUploader {
       credentials: "omit",
       redirect: "manual",
       referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(timeout),
     });
   }
 
   private async complete(bytes: number, seconds: number) {
     const response = await recordingRequest(
       this.token,
-      `/segments/${this.segment}/complete`,
+      `${this.base}/complete`,
       { bytes, seconds },
     );
     if (response.status === 409) {
@@ -315,26 +399,41 @@ export class DriveChunkUploader {
     return true;
   }
 
-  async heartbeat() {
-    if (!this.ticket || this.ticket.ready || this.accepted) return;
+  private status() {
+    return {
+      bytes: this.confirmed,
+      seconds: this.localSeconds,
+      localBytes: Math.max(this.local, this.confirmed),
+      closed: this.journalClosed,
+    };
+  }
+
+  /** Report Drive progress and the browser backlog to the classroom server. */
+  async heartbeat(interval = 15_000) {
+    if (
+      this.mode !== "segment" ||
+      !this.ticket ||
+      this.ticket.ready ||
+      this.accepted
+    )
+      return;
     const now = Date.now();
-    if (now - (this.lastHeartbeat ?? -Infinity) < 15_000) return;
+    if (now - (this.lastHeartbeat ?? -Infinity) < interval) return;
     this.lastHeartbeat = now;
     const response = await recordingRequest(
       this.token,
-      `/segments/${this.segment}/progress`,
-      {
-        bytes: this.confirmed,
-        seconds: this.confirmedSeconds,
-      },
+      `${this.base}/progress`,
+      this.status(),
     );
-    if (!response.ok && this.lastHeartbeat === now)
+    if (!response.ok && response.status !== 409 && this.lastHeartbeat === now)
       this.lastHeartbeat = undefined;
   }
 
+  /** Tell the server the page is closing; it then decides with the reported backlog. */
   requestClose() {
-    const path = `/segments/${this.segment}/close`;
-    const status = { bytes: this.confirmed, seconds: this.confirmedSeconds };
+    if (this.mode !== "segment" || this.accepted) return;
+    const path = `${this.base}/close`;
+    const status = this.status();
     const beacon = new Blob(
       [JSON.stringify({ ...status, token: this.token })],
       {

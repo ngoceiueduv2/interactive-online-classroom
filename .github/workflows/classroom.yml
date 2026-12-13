@@ -12,7 +12,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       mariadb:
         image: mariadb:11.4.12
@@ -125,6 +125,7 @@ jobs:
           Recording__GoogleDrive__RootFolderId: fixture-root
           Recording__GoogleDrive__TestEndpoint: http://127.0.0.1:5156
           Recording__FinalizeIdleSeconds: "30"
+          Recording__BacklogGraceSeconds: "40"
           ILW_TEST_DRIVE_MOCK: "1"
           ILW_TEST_URL: http://localhost:5155
           Logging__LogLevel__Microsoft: Warning

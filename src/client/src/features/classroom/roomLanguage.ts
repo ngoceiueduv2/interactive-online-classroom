@@ -119,6 +119,12 @@ export const roomText = {
     openingInput: "Đang mở thiết bị…",
     inputError: (kind: string, action: InputAction) =>
       `Không thể ${{ list: "xem danh sách", switch: "đổi", enable: "bật" }[action]} ${kind}. Kiểm tra quyền hoặc kết nối thiết bị.`,
+    inputProblem: (kind: string, problem: "blocked" | "missing" | "busy") =>
+      ({
+        blocked: `Chrome đang chặn ${kind}. Bấm biểu tượng ở bên trái địa chỉ trang, chọn Cho phép ${kind}, rồi bấm nút ${kind} để thử lại.`,
+        missing: `Không tìm thấy ${kind}. Hãy cắm ${kind} vào máy rồi bấm nút ${kind} để thử lại.`,
+        busy: `${kind[0].toUpperCase() + kind.slice(1)} đang được ứng dụng khác dùng (Zoom, Meet…). Đóng ứng dụng đó rồi bấm nút ${kind} để thử lại.`,
+      })[problem],
     notices: {
       busy: "Link này đang mở trong tab hoặc trình duyệt khác. Hãy rời phòng ở đó. Nếu bạn vừa đóng tab cũ, đợi một lát rồi bấm Vào phòng.",
       dataUnavailable:
@@ -257,6 +263,12 @@ export const roomText = {
     openingInput: "Opening device…",
     inputError: (kind: string, action: InputAction) =>
       `Could not ${{ list: "list", switch: "switch", enable: "enable" }[action]} the ${kind}. Check permissions and the device connection.`,
+    inputProblem: (kind: string, problem: "blocked" | "missing" | "busy") =>
+      ({
+        blocked: `Chrome is blocking the ${kind}. Click the icon left of the address, allow the ${kind}, then press the ${kind} button to try again.`,
+        missing: `No ${kind} was found. Connect one, then press the ${kind} button to try again.`,
+        busy: `Another app (Zoom, Meet…) is using the ${kind}. Close it, then press the ${kind} button to try again.`,
+      })[problem],
     notices: {
       busy: "This link is open in another tab or browser. Leave the room there. If you just closed that tab, wait a moment and select Join.",
       dataUnavailable:
@@ -281,12 +293,17 @@ export const roomText = {
 };
 
 export type RoomWords = typeof roomText.vi;
+export type InputProblem = "blocked" | "missing" | "busy";
 export type RoomNotice =
-  "" | keyof RoomWords["notices"] | { kind: InputKind; action: InputAction };
+  | ""
+  | keyof RoomWords["notices"]
+  | { kind: InputKind; action: InputAction; problem?: InputProblem };
 
 export function describeRoomNotice(notice: RoomNotice, text: RoomWords) {
   if (!notice) return "";
   if (typeof notice === "string") return text.notices[notice];
+  if (notice.problem)
+    return text.inputProblem(text.device[notice.kind], notice.problem);
   return text.inputError(text.device[notice.kind], notice.action);
 }
 

@@ -1,7 +1,7 @@
 import type { Classroom } from "./Classroom";
 import type { RoomWords } from "./roomLanguage";
 import styles from "../../classroom.module.css";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ControlIcon } from "./ControlIcon";
 import { AudioMeter } from "../media/AudioMeter";
 import { PeerRecording } from "../recording/RecordingControl";
@@ -9,23 +9,53 @@ export function Media({
   stream,
   muted = false,
   audio = false,
+  unblockLabel = "Bấm để nghe tiếng người còn lại",
 }: {
   stream?: MediaStream;
   muted?: boolean;
   audio?: boolean;
+  unblockLabel?: string;
 }) {
   const ref = useRef<HTMLMediaElement | null>(null);
+  const [blocked, setBlocked] = useState(false);
   useEffect(() => {
-    if (ref.current) ref.current.srcObject = stream ?? null;
-  }, [stream]);
+    const element = ref.current;
+    if (!element) return;
+    element.srcObject = stream ?? null;
+    // After a reload Chrome may refuse sound until the user interacts with the page.
+    if (audio && stream)
+      element.play().then(
+        () => setBlocked(false),
+        (error: unknown) =>
+          setBlocked(
+            error instanceof DOMException && error.name === "NotAllowedError",
+          ),
+      );
+  }, [stream, audio]);
   if (audio)
     return (
-      <audio
-        ref={(node) => {
-          ref.current = node;
-        }}
-        autoPlay
-      />
+      <>
+        <audio
+          ref={(node) => {
+            ref.current = node;
+          }}
+          autoPlay
+        />
+        {blocked && (
+          <button
+            type="button"
+            className={styles.unmuteAudio}
+            onClick={() =>
+              void ref.current?.play().then(
+                () => setBlocked(false),
+                () => undefined,
+              )
+            }
+          >
+            {unblockLabel}
+          </button>
+        )}
+      </>
     );
   return (
     <video

@@ -252,6 +252,8 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
             "ice" =>
                 Encoding.UTF8.GetByteCount(payload.GetRawText()) <= 4 * 1024 &&
                 payload.TryGetProperty("candidate", out var candidate) && candidate.ValueKind == JsonValueKind.String,
+            // The answering student asks the offering teacher for an ICE restart.
+            "restart" => Encoding.UTF8.GetByteCount(payload.GetRawText()) <= 64,
             _ => false,
         };
         if (!valid) throw new HubException("Invalid signal.");

@@ -35,12 +35,13 @@ type RecordingFixture = Window & {
   fixtureBlockedRecordingAudio?: boolean;
 };
 
-test("paces single Drive PUTs with fresh media stats and releases the limit after class", () => {
+test("paces Drive PUTs at a multiple of the recording rate and yields briefly to congestion", () => {
   let now = 0;
   let inCall = true;
+  let protectedMedia = false;
   let sample: RecordingNetworkSample | undefined;
   const pacer = new RecordingUploadPacer(
-    () => ({ inCall, protectedMedia: false, sample }),
+    () => ({ inCall, protectedMedia, sample }),
     () => now,
   );
   const measure = (rttMs: number, loss: number, relay = false) => {
@@ -53,35 +54,62 @@ test("paces single Drive PUTs with fresh media stats and releases the limit afte
       sharingScreen: false,
     };
   };
-  measure(380, 0.05);
-  expect(pacer.begin()).toBe(false);
-  for (now = 2_000; now < 12_000; now += 2_000) {
-    measure(60, 0);
-    expect(pacer.begin()).toBe(false);
-  }
-  measure(60, 0);
-  expect(pacer.begin()).toBe(true);
-  expect(pacer.begin()).toBe(false);
-  pacer.end();
-  now += 399;
-  expect(pacer.begin()).toBe(false);
-  now++;
-  expect(pacer.begin()).toBe(true);
-  pacer.end();
-  now += 5_001;
-  expect(pacer.begin()).toBe(true);
-  pacer.end();
-  expect(pacer.begin()).toBe(false);
+  const chunk = 512 * 1024;
+  // Healthy path: PUTs are spread to the target rate, never a fixed multi-second pause.
+  measure(40, 0);
+  expect(pacer.begin(chunk)).toBe(true);
+  now += 500;
+  pacer.end(chunk);
+  const spacing =
+    (chunk * 1000) / pacer.targetRate - 500 + RecordingUploadPacer.minGapMs;
+  expect(pacer.targetRate).toBeGreaterThanOrEqual(
+    RecordingUploadPacer.defaultProduction,
+  );
+  expect(pacer.begin(chunk)).toBe(false);
+  now += Math.ceil(spacing);
+  measure(42, 0);
+  expect(pacer.begin(chunk)).toBe(true);
+  now += 500;
+  pacer.end(chunk);
+  // The target follows the measured encoder output.
+  pacer.noteProduced(0);
+  now += 10_000;
+  pacer.noteProduced(600_000);
+  expect(pacer.productionRate).toBeLessThan(
+    RecordingUploadPacer.defaultProduction,
+  );
+  // Congestion pauses new PUTs for a short window and shrinks the multiple.
+  const before = pacer.targetRate;
+  now += 2_000;
+  measure(420, 0.08);
+  expect(pacer.yielding).toBe(true);
+  expect(pacer.begin(chunk)).toBe(false);
+  expect(pacer.targetRate).toBeLessThan(before);
+  now += RecordingUploadPacer.congestionPauseMs + 1;
+  measure(45, 0);
+  now += 2_000;
+  measure(44, 0);
+  expect(pacer.yielding).toBe(false);
+  expect(pacer.begin(chunk)).toBe(true);
+  now += 400;
+  pacer.end(chunk);
+  // Protected media holds uploads, but never longer than the bounded pause.
+  protectedMedia = true;
+  now += 20_000;
+  expect(pacer.begin(chunk)).toBe(false);
+  now += RecordingUploadPacer.maxPauseMs + 1;
+  expect(pacer.begin(chunk)).toBe(true);
+  now += 400;
+  pacer.end(chunk);
+  now += 2_000;
+  expect(pacer.begin(chunk)).toBe(false);
+  // After class the limit is released.
+  protectedMedia = false;
   inCall = false;
-  expect(pacer.begin()).toBe(true);
-  pacer.end();
-  inCall = true;
-  for (let index = 0; index < 9; index++) {
-    now += 2_000;
-    measure(380, 0, true);
-    expect(pacer.begin()).toBe(index === 7);
-    if (index === 7) pacer.end();
-  }
+  expect(pacer.afterClass).toBe(true);
+  expect(pacer.begin(chunk)).toBe(true);
+  pacer.end(chunk);
+  expect(pacer.begin(chunk)).toBe(true);
 });
 
 test("keeps recording notifications scoped to the seat that started them", async ({
@@ -276,6 +304,7 @@ test("enables automatic recording for an open class without rejoining", async ({
 
 for (const exit of [
   "close-tab",
+  "close-tab-late",
   "power-loss",
   "admin-salvage",
   "drive-offline",
@@ -284,6 +313,7 @@ for (const exit of [
   "storage-recovery",
   "storage-reload",
   "opaque-checkpoint",
+  "signaling-blip",
 ] as const) {
   test(`recovers a continuous Drive recording after ${exit}`, async ({
     browser,
@@ -295,7 +325,14 @@ for (const exit of [
         process.env.ILW_TEST_LIVE_DRIVE !== "1",
       "Requires isolated Drive.",
     );
-    test.setTimeout(145_000);
+    // Waiting for the backlog grace adds about a minute to unattended exits.
+    test.setTimeout(
+      exit === "close-tab-late"
+        ? 300_000
+        : exit === "power-loss"
+          ? 240_000
+          : 145_000,
+    );
     const route = "/api/v1/recordings";
     const injectQuotaFailure =
       exit === "storage-recovery" || exit === "storage-reload";
@@ -314,7 +351,13 @@ for (const exit of [
     };
     type Entry = {
       id: string;
-      parts: { id: string; status: string; bytes: number }[];
+      parts: {
+        id: string;
+        status: string;
+        bytes: number;
+        localBytes?: number;
+        partial?: boolean;
+      }[];
     };
     const history = async () => {
       const response = await student.request.get(route + "/history", {
@@ -462,6 +505,32 @@ for (const exit of [
         };
       };
       await from.addInitScript(useSyntheticScreen, exit === "capture-guard");
+      if (exit === "signaling-blip") {
+        // Keep the classroom sockets reachable and count recorder pauses.
+        const trackSockets = () => {
+          const fixture = window as Window & {
+            classroomSockets?: WebSocket[];
+            recordingPauses?: number;
+          };
+          const NativeSocket = window.WebSocket;
+          window.WebSocket = class extends NativeSocket {
+            constructor(...args: ConstructorParameters<typeof WebSocket>) {
+              super(...args);
+              fixture.classroomSockets = [
+                ...(fixture.classroomSockets ?? []),
+                this,
+              ];
+            }
+          };
+          const pause = MediaRecorder.prototype.pause;
+          MediaRecorder.prototype.pause = function (this: MediaRecorder) {
+            fixture.recordingPauses = (fixture.recordingPauses ?? 0) + 1;
+            return Reflect.apply(pause, this, []);
+          };
+        };
+        await from.addInitScript(trackSockets);
+        await to.addInitScript(trackSockets);
+      }
       if (exit === "opaque-checkpoint") {
         await from.addInitScript(() => {
           (window as RecordingFixture).recordingNetwork = { rtt: 60, loss: 0 };
@@ -524,6 +593,8 @@ for (const exit of [
         await expect(to.getByText("Đã kết nối", { exact: true })).toBeVisible();
         blockTicket = false;
         if (exit === "storage-reload") {
+          // Reloading with an unsent recording asks for confirmation first.
+          from.once("dialog", (dialog) => void dialog.accept());
           await from.reload();
           await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible(
             {
@@ -624,7 +695,8 @@ for (const exit of [
       if (
         exit === "drive-offline" ||
         exit === "media-priority" ||
-        exit === "opaque-checkpoint"
+        exit === "opaque-checkpoint" ||
+        exit === "signaling-blip"
       ) {
         const localProgress = from.getByText(/Đang ghi buổi dạy · Máy /);
         const localBytes = async () =>
@@ -641,6 +713,20 @@ for (const exit of [
           await expect(
             from.getByText(/Đang hoãn tải lên để ưu tiên âm thanh/),
           ).toBeVisible();
+        }
+        if (exit === "signaling-blip") {
+          // Drop classroom signaling on both seats. The call and the recording continue.
+          for (const page of [from, to])
+            await page.evaluate(() =>
+              (
+                window as Window & { classroomSockets?: WebSocket[] }
+              ).classroomSockets?.forEach((socket) => socket.close()),
+            );
+          await expect(to.getByText("Đã kết nối", { exact: true })).toBeVisible(
+            {
+              timeout: 20_000,
+            },
+          );
         }
         const countBefore = ranges.length;
         for (let checkpoint = 0; checkpoint < 3; checkpoint++) {
@@ -669,6 +755,14 @@ for (const exit of [
             new RegExp(`^bytes ${endBefore + 1}-`),
           );
         }
+        if (exit === "signaling-blip")
+          expect(
+            await from.evaluate(
+              () =>
+                (window as Window & { recordingPauses?: number })
+                  .recordingPauses ?? 0,
+            ),
+          ).toBe(0);
         await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
         blockDrive = false;
         liveRangeCount = ranges.length;
@@ -695,7 +789,25 @@ for (const exit of [
             )
             .toBe(202);
       } else {
+        // Hold Drive so the browser has a real backlog when the tab closes.
+        const localProgress = from.getByText(/Đang ghi buổi dạy · Máy /);
+        const localBytes = async () =>
+          (await localProgress.innerText()).split(" · ")[1];
+        blockDrive = true;
+        let previous = await localBytes();
+        for (let checkpoint = 0; checkpoint < 4; checkpoint++) {
+          await expect.poll(localBytes, { timeout: 26_000 }).not.toBe(previous);
+          previous = await localBytes();
+        }
+        liveRangeCount = ranges.length;
+        // Closing with unsent data asks for confirmation first.
+        let prompted = false;
+        from.on("dialog", (dialog) => {
+          prompted = dialog.type() === "beforeunload";
+          void dialog.accept();
+        });
         await from.close({ runBeforeUnload: true });
+        await expect.poll(() => prompted).toBe(true);
         // Browser tools can detach from a closing tab before reporting its
         // beacon. Observe the state change committed by the server.
         await expect
@@ -703,6 +815,35 @@ for (const exit of [
             timeout: 9_000,
           })
           .toBe("closing");
+        if (exit === "close-tab") {
+          // The server must not publish a prefix while the browser reports a backlog.
+          await to.waitForTimeout(15_000);
+          expect((await history())[0].parts[0]?.status).not.toBe("ready");
+        } else {
+          // After the backlog grace the server publishes Drive's prefix.
+          await expect
+            .poll(async () => (await history())[0].parts[0]?.status, {
+              timeout: 110_000,
+            })
+            .toBe("ready");
+          const prefix = (await history())[0].parts[0];
+          expect(prefix.partial).toBe(true);
+          expect(prefix.bytes).toBeLessThan(prefix.localBytes ?? 0);
+        }
+        // Reopening the teacher link on the same Chrome profile sends the rest
+        // without joining the class or choosing a screen.
+        blockDrive = false;
+        const reopened = await teacher.newPage();
+        reopened.on("dialog", (dialog) => void dialog.accept());
+        await reopened.addInitScript(useSyntheticScreen, false);
+        await reopened.goto(room.teacherPath);
+        await expect(
+          reopened.getByText("Đã lưu bản ghi lên Drive."),
+        ).toBeVisible({ timeout: 60_000 });
+        const complete = (await history())[0].parts[0];
+        expect(complete).toMatchObject({ status: "ready", partial: false });
+        expect(complete.bytes).toBe(complete.localBytes);
+        await reopened.close();
       }
       await expect
         .poll(async () => (await history())[0].parts[0]?.status, {
@@ -715,7 +856,8 @@ for (const exit of [
       if (
         exit === "drive-offline" ||
         exit === "media-priority" ||
-        exit === "opaque-checkpoint"
+        exit === "opaque-checkpoint" ||
+        exit === "signaling-blip"
       )
         expect(ready[0].bytes).toBe(
           Number(
@@ -750,6 +892,17 @@ for (const exit of [
           player.evaluate((video: HTMLVideoElement) => video.videoWidth),
         )
         .toBe(480);
+      // The WebM has no duration header; the player seeks with the server's part length.
+      // A published prefix is short; check seeking on files that hold the whole capture.
+      if (exit !== "power-loss" && exit !== "admin-salvage") {
+        const seek = to.getByRole("slider", { name: "Tua bản ghi" });
+        await seek.fill("3", { timeout: 10_000 });
+        await expect
+          .poll(() =>
+            player.evaluate((video: HTMLVideoElement) => video.currentTime),
+          )
+          .toBeGreaterThanOrEqual(3);
+      }
       await expect(
         to.getByRole("link", { name: "Tải bản ghi về máy" }),
       ).toHaveAttribute("download", /\.webm$/);
@@ -798,6 +951,182 @@ for (const exit of [
     }
   });
 }
+
+test("rolls over a continuous Drive recording before the per-file size limit", async ({
+  browser,
+  baseURL,
+  admin,
+}) => {
+  test.skip(
+    !process.env.ILW_TEST_DRIVE_MOCK,
+    "Uses a lowered per-file policy cap against the isolated Drive double.",
+  );
+  test.setTimeout(95_000);
+  const route = "/api/v1/recordings";
+  const label = `Rollover fixture ${crypto.randomUUID().slice(0, 8)}`;
+  const room = await createRoom(admin, label);
+  const teacher = await browser.newContext({ baseURL });
+  const student = await browser.newContext({ baseURL });
+  const operator = await browser.newContext({
+    baseURL,
+    storageState: await admin.storageState(),
+  });
+  const headers = {
+    Authorization: "Bearer " + room.studentPath.split("#")[1],
+  };
+  const history = async () =>
+    (await (
+      await student.request.get(route + "/history", { headers })
+    ).json()) as {
+      id: string;
+      parts: {
+        id: string;
+        number: number;
+        bytes: number;
+        localBytes?: number;
+        status: string;
+      }[];
+    }[];
+  let recordedSession: string | undefined;
+  try {
+    await teacher.route("**/api/v1/recordings/policy", async (request) => {
+      const response = await request.fetch();
+      const body = await response.json();
+      await request.fulfill({
+        response,
+        json: { ...body, maxBytes: 3_000_000 },
+      });
+    });
+    let blockDrive = false;
+    await teacher.route(
+      (url) => url.searchParams.has("upload_id"),
+      async (request) => {
+        if (blockDrive) await request.abort("internetdisconnected");
+        else await request.continue();
+      },
+    );
+    await teacher.addInitScript(() => {
+      const fixture = window as RecordingFixture & {
+        padActiveRecording?: (bytes: number) => void;
+      };
+      const NativeRecorder = window.MediaRecorder;
+      window.MediaRecorder = class extends NativeRecorder {
+        start(timeslice?: number) {
+          super.start(timeslice);
+          fixture.padActiveRecording = (bytes: number) =>
+            this.dispatchEvent(
+              new BlobEvent("dataavailable", {
+                data: new Blob([new Uint8Array(bytes)]),
+              }),
+            );
+        }
+      };
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        if (!navigator.userActivation.isActive)
+          throw new Error("Expected a teacher gesture.");
+        fixture.recordingScreenPicks = (fixture.recordingScreenPicks ?? 0) + 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 180;
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = "#184f7c";
+        context.fillRect(0, 0, 320, 180);
+        const stream = canvas.captureStream(8);
+        const video = stream.getVideoTracks()[0];
+        const settings = video.getSettings.bind(video);
+        video.getSettings = () => ({
+          ...settings(),
+          displaySurface: "monitor",
+        });
+        const paint = window.setInterval(() => {
+          if (video.readyState === "ended") window.clearInterval(paint);
+          else context.fillRect(4, 4, 24, 24);
+        }, 120);
+        return stream;
+      };
+    });
+    const from = await teacher.newPage();
+    const to = await student.newPage();
+    await Promise.all([from.goto(room.teacherPath), to.goto(room.studentPath)]);
+    await from
+      .getByRole("button", { name: "Vào phòng và ghi buổi dạy" })
+      .click();
+    await to.getByRole("button", { name: "Vào phòng", exact: true }).click();
+    await expect(from.getByText(/Đang ghi buổi dạy/)).toBeVisible();
+    await expect.poll(async () => (await history())[0]?.parts.length).toBe(1);
+    // Cross 90% of the 3 MB cap so the recorder rotates without re-opening the picker.
+    await from.evaluate(() =>
+      (
+        window as Window & { padActiveRecording?: (bytes: number) => void }
+      ).padActiveRecording?.(2_720_000),
+    );
+    await expect
+      .poll(async () => (await history())[0]?.parts.length, { timeout: 30_000 })
+      .toBe(2);
+    recordedSession = (await history())[0].id;
+    expect(
+      await from.evaluate(
+        () => (window as RecordingFixture).recordingScreenPicks,
+      ),
+    ).toBe(1);
+    await expect
+      .poll(async () => (await history())[0]?.parts[0]?.status, {
+        timeout: 30_000,
+      })
+      .toBe("ready");
+    // Hold Drive on part 2 so the operator sees the backlog confirmation before salvaging.
+    blockDrive = true;
+    await from.evaluate(() =>
+      (
+        window as Window & { padActiveRecording?: (bytes: number) => void }
+      ).padActiveRecording?.(600_000),
+    );
+    await expect
+      .poll(
+        async () => {
+          const part = (await history())[0]?.parts[1];
+          return (part?.localBytes ?? 0) > (part?.bytes ?? 0);
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+    const dashboard = await operator.newPage();
+    await dashboard.goto("/admin");
+    await dashboard
+      .getByRole("row")
+      .filter({ hasText: label })
+      .getByRole("button", { name: "Lịch sử" })
+      .click();
+    const dialog = dashboard.getByRole("dialog", { name: label });
+    await dialog.getByText("Các buổi học gần đây (30 ngày)").click();
+    let confirmText = "";
+    dashboard.once("dialog", (prompt) => {
+      confirmText = prompt.message();
+      void prompt.dismiss();
+    });
+    await dialog.getByRole("button", { name: "Thử chốt tệp 2" }).click();
+    expect(confirmText).toMatch(/Chốt sớm sẽ cắt phần chưa gửi/);
+    expect((await history())[0]?.parts[1]?.status).toBe("uploading");
+    blockDrive = false;
+    await from.getByRole("button", { name: "Rời phòng" }).click();
+    await expect(from.getByText("Đã lưu bản ghi lên Drive.")).toBeVisible({
+      timeout: 35_000,
+    });
+    const final = (await history())[0];
+    expect(final.parts.map((part) => [part.number, part.status])).toEqual([
+      [1, "ready"],
+      [2, "ready"],
+    ]);
+    expect(final.parts[0].bytes).toBeGreaterThanOrEqual(2_720_000);
+    expect(final.parts[1].bytes).toBeGreaterThanOrEqual(600_000);
+  } finally {
+    await Promise.all([teacher.close(), student.close(), operator.close()]);
+    if (recordedSession)
+      await admin.delete(
+        `${route}/admin/workspaces/${room.workspaceId}/history/${recordedSession}`,
+      );
+  }
+});
 
 test("uploads a teacher recording directly and recovers its Drive checkpoint after reload", async ({
   browser,
@@ -1206,11 +1535,13 @@ test("uploads a teacher recording directly and recovers its Drive checkpoint aft
         ),
       );
       expect(completions.map((response) => response.status()).sort()).toEqual([
-        204, 409,
+        204, 204,
       ]);
-      expect(
-        (await (await admin.get(mock + "/stats")).json()).deletes,
-      ).toBeGreaterThan(initialDeletes + 1);
+      // A full history entry never deletes a file that was recorded within the
+      // per-file limit; the next file starts a new entry instead.
+      expect((await (await admin.get(mock + "/stats")).json()).deletes).toBe(
+        initialDeletes + 1,
+      );
     }
     await from.getByRole("button", { name: "Rời phòng" }).click();
   } finally {

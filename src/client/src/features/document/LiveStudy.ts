@@ -35,6 +35,14 @@ type Preview =
     };
 type Activity = Partial<Record<Preview["kind"], Preview>>;
 
+// Normalized coordinates need four decimals (0.01% of the page) for previews.
+function round({ x, y, pressure }: Point): Point {
+  const point = { x: Math.round(x * 1e4) / 1e4, y: Math.round(y * 1e4) / 1e4 };
+  return pressure === undefined
+    ? point
+    : { ...point, pressure: Math.round(pressure * 100) / 100 };
+}
+
 export class LiveStudy {
   private workspace?: string;
   private documentId?: string;
@@ -46,6 +54,9 @@ export class LiveStudy {
   private viewportTimer?: number;
   private lastViewport?: StudyViewport;
   private lastCursor = 0;
+  private lastStroke = 0;
+  private peerPresent = true;
+  private constrained = false;
 
   constructor(private readonly hub: HubConnection) {
     hub.on("StudySignal", (workspace: string, preview: Preview) => {
@@ -148,15 +159,35 @@ export class LiveStudy {
         .catch(() => undefined);
   }
 
+  /**
+   * Live previews are a courtesy for the other seat. Skip them when nobody can see them
+   * and slow them down while the call is protecting audio on a weak link.
+   */
+  setConditions(peerPresent: boolean, constrained: boolean) {
+    this.peerPresent = peerPresent;
+    this.constrained = constrained;
+  }
+
   cursor(pageId: string, position: Point) {
+    if (!this.peerPresent) return;
     const now = performance.now();
-    if (now - this.lastCursor < 50) return;
+    if (now - this.lastCursor < (this.constrained ? 250 : 50)) return;
     this.lastCursor = now;
-    this.send({ pageId, kind: "cursor", payload: position });
+    this.send({ pageId, kind: "cursor", payload: round(position) });
   }
 
   stroke(pageId: string, tool: "pen" | "highlight", points: Point[]) {
-    this.send({ pageId, kind: "stroke", payload: { tool, points } });
+    if (points.length) {
+      if (!this.peerPresent) return;
+      const now = performance.now();
+      if (this.constrained && now - this.lastStroke < 250) return;
+      this.lastStroke = now;
+    }
+    this.send({
+      pageId,
+      kind: "stroke",
+      payload: { tool, points: points.map(round) },
+    });
   }
 
   draft(pageId: string, fieldId: string, text: string) {

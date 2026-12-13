@@ -2,6 +2,8 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Gia cố ghi hình Drive, kết nối lại và lưu bài làm | [Thay đổi, kiểm thử và việc còn lại](068-recording-and-reconnect-hardening.md) |
+| Review độc lập: học bài, ghi hình và lưu Drive | [Phát hiện, thiết kế đích và thứ tự sửa](067-independent-core-review.md) |
 | Thực nghiệm 3 Học sinh Độc lập (Giỏi · Khá · Trung bình) trên Chromium `1366×768` & Tinh chỉnh UX Không che khuất | [Phát hiện từ 91 ảnh chụp thực tế, cắt ảnh dẫn chứng tại chỗ và kết quả kiểm thử](066-student-persona-trials-and-ux-refinement.md) |
 | Giao diện Không gian Tutor trên Trang Sách Thật (`0%` OCR), Auditor 9 Sách & Reviewer Độc lập | [Đặc tả kỹ thuật, bộ Schema/Skills, kết quả 4 Reviewer phiên sạch và demo trang thật Unit 1A](065-spatial-tutor-ui-and-multibook-auditor.md) |
 | Kiểm toán Đa tác nhân 4 vòng & Chuẩn hóa `Auditor → Tutor → AI` | [Đồng thuận 5 chuyên gia, dữ liệu RE1 chuẩn hóa, cổng P1–P8 và kết quả nghiệm thu](064-multi-agent-pedagogy-review.md) |

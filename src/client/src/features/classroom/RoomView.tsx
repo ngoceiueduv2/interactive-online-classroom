@@ -464,7 +464,15 @@ export function RoomView({ classroom }: { classroom: Classroom }) {
           close={() => setSettingsOpen(false)}
         />
       )}
-      <Media stream={view.remoteAudio} audio />
+      <Media
+        stream={view.remoteAudio}
+        audio
+        unblockLabel={
+          language === "vi"
+            ? "Bấm để nghe tiếng người còn lại"
+            : "Click to hear the other person"
+        }
+      />
     </main>
   );
 }

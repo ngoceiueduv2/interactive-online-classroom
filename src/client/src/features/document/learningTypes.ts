@@ -87,7 +87,7 @@ export type Draft = {
   before?: string;
   attempted: boolean;
   sendAfter?: number;
-  issue?: "conflict" | "retry";
+  issue?: "conflict" | "retry" | "rejected";
   conflictRevision?: number;
   change: Change;
 };

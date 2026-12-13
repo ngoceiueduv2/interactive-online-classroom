@@ -4,7 +4,8 @@ export type Signal =
       kind: "offer" | "answer";
       payload: RTCSessionDescriptionInit;
     }
-  | { epoch: number; kind: "ice"; payload: RTCIceCandidateInit };
+  | { epoch: number; kind: "ice"; payload: RTCIceCandidateInit }
+  | { epoch: number; kind: "restart"; payload: Record<string, never> };
 
 export const screenFrameRate = 24;
 
@@ -47,6 +48,7 @@ export class Peer {
   private lossReports = new Map<string, LossReport>();
   private recordingSample?: RecordingNetworkSample;
   private closed = false;
+  private offerer = false;
 
   constructor(
     readonly epoch: number,
@@ -79,6 +81,7 @@ export class Peer {
       this.microphone = microphone;
       this.camera = camera;
       if (!teacher) return;
+      this.offerer = true;
       this.audio = this.connection.addTransceiver("audio", {
         direction: "sendrecv",
       }).sender;
@@ -93,6 +96,10 @@ export class Peer {
   receive(signal: Signal) {
     return this.enqueue(async () => {
       const pc = this.connection;
+      if (signal.kind === "restart") {
+        if (this.offerer) await this.iceRestart();
+        return;
+      }
       if (signal.kind === "ice") {
         if (pc.remoteDescription) await pc.addIceCandidate(signal.payload);
         else if (this.candidates.length < 64)
@@ -146,6 +153,29 @@ export class Peer {
     });
   }
 
+  /**
+   * Recover the transport without rebuilding the call. The teacher re-offers with new ICE
+   * credentials; the student asks the teacher to do so.
+   */
+  restartIce() {
+    return this.enqueue(async () => {
+      if (this.offerer) await this.iceRestart();
+      else
+        await this.events.signal({
+          epoch: this.epoch,
+          kind: "restart",
+          payload: {},
+        });
+    });
+  }
+
+  private async iceRestart() {
+    const pc = this.connection;
+    if (pc.signalingState !== "stable") return;
+    pc.restartIce();
+    await this.description("offer");
+  }
+
   close() {
     this.closed = true;
     window.clearInterval(this.statsTimer);
@@ -179,7 +209,23 @@ export class Peer {
 
   private async applyTracks() {
     await this.audio?.replaceTrack(this.microphone);
+    await this.prioritizeAudio();
     await this.applyVideo();
+  }
+
+  // Ask Chrome to schedule speech ahead of video and other traffic on a congested link.
+  private async prioritizeAudio() {
+    if (!this.audio) return;
+    const params = this.audio.getParameters();
+    if (!params.encodings.length) return;
+    for (const encoding of params.encodings as (RTCRtpEncodingParameters & {
+      priority?: string;
+      networkPriority?: string;
+    })[]) {
+      encoding.priority = "high";
+      encoding.networkPriority = "high";
+    }
+    await this.audio.setParameters(params).catch(() => undefined);
   }
 
   private async applyVideo() {

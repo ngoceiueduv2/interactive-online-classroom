@@ -273,6 +273,7 @@ export class LessonPages {
     const url = (name: string) =>
       new URL(name, location.origin + this.manifestPath);
     const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), 25_000);
     const options = { signal: abort.signal, priority };
     const data = Promise.all([
       fetch(url(page.pdf ?? page.image), options),
@@ -304,7 +305,8 @@ export class LessonPages {
         if (this.transfers.get(index)?.abort === abort)
           this.transfers.delete(index);
         throw error;
-      });
+      })
+      .finally(() => window.clearTimeout(timer));
     this.transfers.set(index, { abort, data, ready: false });
     return data;
   }

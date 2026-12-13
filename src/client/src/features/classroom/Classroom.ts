@@ -42,6 +42,7 @@ type RoomState = {
   mediaEpoch: number;
   teacherOnline: boolean;
   teacherReserved?: boolean;
+  studentReserved?: boolean;
   tutorMode?: string;
   cloudRecordingEnabled?: boolean;
   studentOnline: boolean;
@@ -101,7 +102,15 @@ export class Classroom {
       transport: HttpTransportType.WebSockets,
       skipNegotiation: true,
     })
-    .withAutomaticReconnect([0, 1000, 2000, 4000, 8000, 12000])
+    .withAutomaticReconnect({
+      // Keep trying while the page is open. A family Wi-Fi or 4G outage can last longer
+      // than half a minute, and non-technical users should not need a reconnect button.
+      nextRetryDelayInMilliseconds: ({ previousRetryCount }) =>
+        [0, 1000, 2000, 4000, 8000][previousRetryCount] ?? 10_000,
+    })
+    // Match the server's 5-second keep-alive and 20-second client timeout.
+    .withKeepAliveInterval(5_000)
+    .withServerTimeout(20_000)
     .configureLogging(LogLevel.None)
     .build();
   readonly chat = new ChatThread(this.hub);
@@ -157,15 +166,22 @@ export class Classroom {
       else if (this.pendingSignals.length < 64)
         this.pendingSignals.push(signal);
     });
+    this.hub.on("SeatReplaced", () => {
+      // Another tab of this browser took over the same seat (for example a duplicated tab).
+      if (this.view.phase === "idle" || this.view.phase === "leaving") return;
+      sessionStorage.removeItem(this.tabKey);
+      this.reset("busy");
+      void this.hub.stop();
+    });
     this.hub.onreconnecting(() => {
       if (this.view.phase === "idle" || this.view.phase === "leaving") return;
       this.chat.disconnect();
       this.learning.disconnect();
       this.live.reset(false);
       this.recording.connectionLost();
-      if (this.peer && this.view.media === "connected")
-        this.stopSendingScreen();
-      else this.resetPeer();
+      // A healthy peer connection keeps audio, video and an active screen share while
+      // only the classroom signaling reconnects.
+      if (!this.peer || this.view.media !== "connected") this.resetPeer();
       this.update({
         phase: "reconnecting",
         notice: "reconnecting",
@@ -175,6 +191,9 @@ export class Classroom {
     this.hub.onclose(() => {
       if (this.view.phase !== "idle" && this.view.phase !== "leaving")
         this.offline();
+    });
+    window.addEventListener("online", () => {
+      if (this.view.linkOffline) void this.reconnect();
     });
   }
 
@@ -200,6 +219,9 @@ export class Classroom {
       }
       if (policy) this.recording.configure(policy, this.token, this.resumeKey);
       this.update({ recordingPolicy: policy });
+      // Resume unsent recordings as soon as the teacher's link opens, before Join.
+      if (policy?.cloud && policy.role === "teacher")
+        void this.recording.recoverOnJoin();
     })());
   }
 
@@ -444,10 +466,10 @@ export class Classroom {
       if (kind === "mic") {
         this.mic = track;
         this.audioActivity.setInput("local", track);
-        this.update({ muted: !track.enabled, notice: "" });
+        this.update({ muted: !track.enabled, notice: this.noticeAfter(kind) });
       } else {
         this.camera = track;
-        this.update({ camera: stream, notice: "" });
+        this.update({ camera: stream, notice: this.noticeAfter(kind) });
       }
       committed = true;
       this.rememberInput(kind, track.enabled);
@@ -456,16 +478,34 @@ export class Classroom {
       track.onended = () => this.inputEnded(kind, track);
       if (!stream.active) this.inputEnded(kind, track);
       void this.refreshInputs();
-    } catch {
+    } catch (failure) {
       if (generation !== this.generation) return;
       const error = listOnly ? "list" : wasLive ? "switch" : "enable";
       this.updateInput(kind, { error });
-      if (action !== "join") this.update({ notice: { kind, action: error } });
+      const name = failure instanceof DOMException ? failure.name : "";
+      const problem =
+        name === "NotAllowedError" || name === "SecurityError"
+          ? "blocked"
+          : name === "NotFoundError" || name === "OverconstrainedError"
+            ? "missing"
+            : name === "NotReadableError" || name === "AbortError"
+              ? "busy"
+              : undefined;
+      // A missing microphone at Join must be obvious: the other seat hears nothing.
+      // A missing camera stays a quiet device status.
+      if (action !== "join" || kind === "mic")
+        this.update({ notice: { kind, action: error, problem } });
     } finally {
       if (!committed) stream?.getTracks().forEach((track) => track.stop());
       if (generation === this.generation)
         this.updateInput(kind, { busy: false });
     }
+  }
+
+  // A device that starts clears its own warning, not the other device's warning.
+  private noticeAfter(kind: InputKind): RoomNotice {
+    const { notice } = this.view;
+    return typeof notice === "object" && notice.kind !== kind ? notice : "";
   }
 
   private async replaceInput(
@@ -685,15 +725,16 @@ export class Classroom {
       ],
       state.independentRecording === true,
       state.recordings ?? [],
-      state.teacherOnline && state.studentOnline,
+      this.recordingPaired(),
     );
     if (!state.teacherOnline || !state.studentOnline) {
+      // Keep a healthy call (and any screen share) while the other seat reconnects within
+      // its grace. Rebuild only when media is not connected.
       if (
-        this.peer?.epoch === state.mediaEpoch &&
-        this.view.media === "connected"
+        this.peer?.epoch !== state.mediaEpoch ||
+        this.view.media !== "connected"
       )
-        this.stopSendingScreen();
-      else this.resetPeer();
+        this.resetPeer();
       return;
     }
     if (this.peer?.epoch === state.mediaEpoch) {
@@ -764,9 +805,31 @@ export class Classroom {
     if (media === "connected") {
       window.clearTimeout(this.restartTimer);
       this.restartTimer = undefined;
+      window.clearTimeout(this.iceRestartTimer);
+      this.iceRestartTimer = undefined;
     } else if (media === "failed" || media === "disconnected") {
+      // First try an ICE restart on the same call (network switch, NAT rebinding). It
+      // keeps tracks and needs one offer/answer. Rebuild the call only if that fails.
+      this.scheduleIceRestart(epoch, media === "failed" ? 0 : 2_000);
       this.scheduleRestart(epoch);
     }
+  }
+
+  private iceRestartTimer?: number;
+  private scheduleIceRestart(epoch: number, delay: number) {
+    if (this.iceRestartTimer !== undefined) return;
+    this.iceRestartTimer = window.setTimeout(() => {
+      this.iceRestartTimer = undefined;
+      const peer = this.peer;
+      if (
+        !peer ||
+        peer.epoch !== epoch ||
+        this.view.phase !== "joined" ||
+        this.view.media === "connected"
+      )
+        return;
+      void peer.restartIce().catch(() => undefined);
+    }, delay);
   }
 
   private scheduleRestart(epoch: number) {
@@ -775,12 +838,13 @@ export class Classroom {
       this.restartTimer = undefined;
       if (
         this.view.phase !== "joined" ||
-        this.view.room?.state.mediaEpoch !== epoch
+        this.view.room?.state.mediaEpoch !== epoch ||
+        this.view.media === "connected"
       )
         return;
       this.update({ notice: "mediaRestarting" });
       void this.hub.invoke("RestartMedia", epoch).catch(() => undefined);
-    }, 5500);
+    }, 9_000);
   }
 
   private attachRemote(track: MediaStreamTrack, epoch: number) {
@@ -818,6 +882,8 @@ export class Classroom {
     this.audioActivity.setInput("remote");
     window.clearTimeout(this.restartTimer);
     this.restartTimer = undefined;
+    window.clearTimeout(this.iceRestartTimer);
+    this.iceRestartTimer = undefined;
     this.configuring = undefined;
     this.peer?.close();
     this.peer = undefined;
@@ -869,9 +935,36 @@ export class Classroom {
     return "offline";
   }
 
+  /**
+   * The teacher's recorder pauses only when the student has really left: not online, not
+   * reconnecting within the seat grace, and not connected on the call.
+   */
+  private recordingPaired() {
+    const room = this.view.room;
+    if (
+      !room ||
+      (this.view.phase !== "joined" && this.view.phase !== "reconnecting")
+    )
+      return false;
+    return (
+      room.state.studentOnline ||
+      room.state.studentReserved === true ||
+      this.view.media === "connected"
+    );
+  }
+
   private update(patch: Partial<View>) {
     this.view = { ...this.view, ...patch };
+    this.recording.setPairing(this.recordingPaired());
     this.recording.synchronizeAudio();
+    const room = this.view.room;
+    this.live.setConditions(
+      !!room &&
+        (room.role === "teacher"
+          ? room.state.studentOnline
+          : room.state.teacherOnline),
+      this.view.constrained,
+    );
     this.listeners.forEach((listener) => listener());
   }
 }

@@ -75,6 +75,16 @@ export function PageWorkbench({
     () => state.drafts.filter((draft) => draft.page === pageId),
     [state.drafts, pageId],
   );
+  // Edits refused by the device outbox are still shown, newest first.
+  const unsaved = useMemo(
+    () =>
+      new Map(
+        state.unsavedChanges
+          .filter((item) => item.page === pageId)
+          .map((item) => [item.target, item.change]),
+      ),
+    [state.unsavedChanges, pageId],
+  );
   const responses = new Map(
     objects
       .filter((object) => object.kind === "responses")
@@ -109,8 +119,17 @@ export function PageWorkbench({
       if (draft.change.kind === "annotation.delete")
         strokeMap.delete(draft.change.payload.annotationId);
     }
+    for (const change of unsaved.values()) {
+      if (change.kind === "annotation.upsert")
+        strokeMap.set(change.payload.annotationId, {
+          stroke: change.payload,
+          mine: true,
+        });
+      if (change.kind === "annotation.delete")
+        strokeMap.delete(change.payload.annotationId);
+    }
     return [...strokeMap.values()];
-  }, [state.page, state.objects, drafts, role, pageId]);
+  }, [state.page, state.objects, drafts, unsaved, role, pageId]);
   const marker =
     activity.cursor?.kind === "cursor" && activity.cursor.pageId === pageId
       ? activity.cursor.payload
@@ -162,7 +181,8 @@ export function PageWorkbench({
       )}
       {fields.map((field) => {
         const target = "responses/" + field.id;
-        const optimistic = latestDraft(drafts, target)?.change;
+        const optimistic =
+          unsaved.get(target) ?? latestDraft(drafts, target)?.change;
         const stored = responses.get(field.id);
         const value: AnswerValue =
           optimistic?.kind === "response.upsert"
@@ -178,7 +198,8 @@ export function PageWorkbench({
             grade={gradeByField.get(field.id)}
             role={role}
             language={language}
-            writable={valid && role === "student" && !state.storageError}
+            // An edit the device outbox refuses stays in memory as unsaved; keep typing possible.
+            writable={valid && role === "student"}
             focus={() => focus?.(pageId, field.questionId)}
             draftPreview={(text) => live.draft(pageId, field.id, text)}
             submit={(value, debounce) => {

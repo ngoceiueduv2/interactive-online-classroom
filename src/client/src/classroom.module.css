@@ -489,3 +489,16 @@
     max-height: 4.5rem;
   }
 }
+
+.unmuteAudio {
+  position: fixed;
+  z-index: 40;
+  inset: auto 50% 5.5rem auto;
+  transform: translateX(50%);
+  padding: 0.6rem 1rem;
+  border: 1px solid #a52937;
+  border-radius: 0.5rem;
+  background: #fff0ee;
+  color: #8b2632;
+  font-weight: 600;
+}

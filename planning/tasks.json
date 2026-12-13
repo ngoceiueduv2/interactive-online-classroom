@@ -1237,6 +1237,19 @@
       "evidence": ["reports/052-safe-plesk-update.md", "reports/053-mathbook-site-and-test-release.md", "reports/056-open-tasks-and-books.md", "reports/057-plesk-full-test-package.md", "reports/058-room-ux-and-paired-drive.md"]
     },
     {
+      "id": "ILW-063",
+      "title": "Harden Drive recording, signaling recovery and the learning outbox after independent review",
+      "gate": "Post-MVP",
+      "priority": "MVP",
+      "status": "in_progress",
+      "dependsOn": ["ILW-055", "ILW-056", "ILW-057"],
+      "requirements": ["FR-05", "FR-08", "FR-09", "FR-13", "FR-21"],
+      "outputs": ["deploy/migrations/012_recording_backlog.sql", "src/server/ILW.Api", "src/client/src/features/recording", "src/client/src/features/classroom", "src/client/src/features/document", "docs/drive-recording-finalization.md", "reports/067-independent-core-review.md", "reports/068-recording-and-reconnect-hardening.md"],
+      "acceptance": ["Never publish a truncated Drive file while the teacher's browser reports unsent data within the backlog grace; a complete copy replaces a published prefix; no recorded file is deleted for session totals or age; recording continues through signaling interruptions; a refused learning edit is never shown as saved."],
+      "verification": ["recording-resilience.spec.ts and classroom.spec.ts on the Drive double and MariaDB; then a 50-minute class on a real throttled 1-2 Mbps uplink with real Drive, closing the tab right after Leave, a 60-second network loss and a Wi-Fi to 4G switch."],
+      "evidence": ["reports/067-independent-core-review.md", "reports/068-recording-and-reconnect-hardening.md"]
+    },
+    {
       "id": "ILW-012",
       "title": "Release qualification and staging readiness",
       "gate": "G5",

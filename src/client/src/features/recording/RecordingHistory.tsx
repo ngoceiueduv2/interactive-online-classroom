@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recordingRequest } from "./DriveChunkUploader";
 import styles from "./recordingControl.module.css";
 
@@ -8,6 +8,8 @@ type Part = {
   bytes: number;
   seconds: number;
   status: string;
+  localBytes?: number;
+  partial?: boolean;
 };
 type Session = {
   id: string;
@@ -73,6 +75,14 @@ export function RecordingHistory({
   }
 
   async function salvage(part: Part) {
+    const local = part.localBytes ?? 0;
+    if (
+      local > part.bytes &&
+      !window.confirm(
+        `Drive mới nhận ${megabytes(part.bytes)} / ${megabytes(local)} từ máy giáo viên. Chốt sớm sẽ cắt phần chưa gửi (trừ khi giáo viên mở lại link sau đó). Vẫn thử chốt tệp ${part.number}?`,
+      )
+    )
+      return;
     setSalvaging(part.id);
     setSalvageNotice("");
     try {
@@ -117,6 +127,7 @@ export function RecordingHistory({
                 (Date.parse(session.expiresAt) - Date.now()) / 86_400_000,
               ),
             );
+            const hasPartial = ready.some((part) => part.partial);
             return (
               <li key={session.id}>
                 <time dateTime={session.startedAt}>
@@ -135,6 +146,7 @@ export function RecordingHistory({
                       ? `${seconds} giây`
                       : `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`}{" "}
                   · còn {days} ngày
+                  {hasPartial && " · bản tạm, chờ máy giáo viên gửi phần cuối"}
                   {workspace &&
                     ` · ${ready.length} phần · ${Math.round(bytes / 1048576)} MiB`}
                 </small>
@@ -205,8 +217,13 @@ function SessionPlaylistPlayer({
   const [rate, setRate] = useState(1);
   const [error, setError] = useState(false);
   const [autoplay, setAutoplay] = useState(false);
+  const [position, setPosition] = useState(0);
+  const player = useRef<HTMLVideoElement | null>(null);
   const id = parts[index]?.id;
   const next = parts[index + 1]?.id;
+  // Chrome's MediaRecorder WebM has no duration header, so the built-in seek bar
+  // cannot be dragged. The server knows each part's length; seek by setting the time.
+  const length = parts[index]?.seconds ?? 0;
   useEffect(() => {
     if (!id) return;
     let current = true;
@@ -266,12 +283,14 @@ function SessionPlaylistPlayer({
           value={index}
           onChange={(event) => {
             setAutoplay(false);
+            setPosition(0);
             setIndex(Number(event.target.value));
           }}
         >
           {parts.map((part, i) => (
             <option key={part.id} value={i}>
               Phần {part.number}
+              {part.partial ? " (bản tạm)" : ""}
             </option>
           ))}
         </select>
@@ -306,18 +325,51 @@ function SessionPlaylistPlayer({
           controls
           preload="metadata"
           autoPlay={autoplay}
-          ref={(player) => {
-            if (player) player.playbackRate = rate;
+          ref={(node) => {
+            player.current = node;
+            if (node) node.playbackRate = rate;
           }}
+          onTimeUpdate={(event) =>
+            setPosition(Math.floor(event.currentTarget.currentTime))
+          }
           onEnded={() => {
             if (next) {
               setAutoplay(true);
+              setPosition(0);
               setIndex(index + 1);
             }
           }}
           onError={() => setError(true)}
         />
       )}
+      {!error && id === loaded && length > 0 && (
+        <label className={styles.seek}>
+          <span>
+            {clock(Math.min(position, length))} / {clock(length)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={length}
+            step={1}
+            value={Math.min(position, length)}
+            aria-label="Tua bản ghi"
+            onChange={(event) => {
+              const target = Number(event.target.value);
+              setPosition(target);
+              if (player.current) player.current.currentTime = target;
+            }}
+          />
+        </label>
+      )}
     </section>
   );
+}
+
+function clock(seconds: number) {
+  return new Date(seconds * 1000).toISOString().slice(11, 19);
+}
+
+function megabytes(bytes: number) {
+  return `${(bytes / 1_048_576).toFixed(1)} MB`;
 }

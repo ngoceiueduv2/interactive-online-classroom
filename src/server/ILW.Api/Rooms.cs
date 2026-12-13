@@ -3,7 +3,7 @@ using MySqlConnector;
 
 internal sealed record RoomState(string SessionId, long Revision, long MediaEpoch, bool TeacherOnline, bool StudentOnline, bool TeacherReserved,
     string? ShareOwner, IReadOnlyList<RecordingActivity> Recordings, StudyFocus? Focus, string? StudentPage, Guid? StudentDocumentId,
-    ListeningCue? Listening, StudyViewport? Viewport, string TutorMode, bool CloudRecordingEnabled)
+    ListeningCue? Listening, StudyViewport? Viewport, string TutorMode, bool CloudRecordingEnabled, bool StudentReserved = false)
 {
     public bool IndependentRecording => true;
 }
@@ -62,10 +62,19 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             room.Documents = documents;
             room.Document = documents.FirstOrDefault(book => book.DocumentId == Guid.Parse(member.WorkspaceId));
             room.Seats.TryGetValue(member.Role, out var previous);
+            string? replaced = null;
+            if (previous?.Connection is { } existing)
+            {
+                // The same browser tab reconnecting (for example after a Wi-Fi to 4G switch)
+                // takes over its seat at once instead of waiting for the stale connection to
+                // time out. Any other browser still gets the busy answer.
+                if (previous.ResumeKey != resumeKey) throw new HubException("This seat is already in use.");
+                connections.Remove(existing);
+                previous.Connection = null;
+                previous.ExpiresAt = DateTimeOffset.UtcNow.Add(ReconnectGrace);
+                replaced = existing;
+            }
             var reserved = previous is not null && previous.ExpiresAt > DateTimeOffset.UtcNow;
-            if (previous?.Connection is not null)
-                throw new HubException("This seat is already in use.");
-
             var resumed = reserved && previous!.ResumeKey == resumeKey;
             var participant = resumed ? previous!.Id : Guid.NewGuid().ToString();
             var bothPresent = room.Seats.Values.Any(seat => seat.Connection is not null);
@@ -89,6 +98,8 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             rooms[member.WorkspaceId] = room;
             connections.Add(connection, (room, seat));
             await PublishAsync(room, connection);
+            if (replaced is not null)
+                await hub.Clients.Client(replaced).SendAsync("SeatReplaced", cancellationToken);
             return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents, member.Label);
         }
         finally { gate.Release(); }
@@ -114,8 +125,10 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             var bothLeft = !keepSeat && !brokePair && room.PairBrokenExplicitly;
             room.Recordings.Remove(seat.Role);
             if (seat.Role == "teacher" && !keepSeat) room.Listening = null;
-            if (keepSeat) room.Share = null;
-            else
+            // A reconnecting seat keeps the screen reservation through the grace. The sharer's
+            // browser keeps sending while the peer connection stays up; seat expiry or a new
+            // media epoch clears it.
+            if (!keepSeat)
             {
                 room.Seats.Remove(seat.Role);
                 room.ResetMedia();
@@ -168,7 +181,8 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             if (!connections.TryGetValue(connection, out var active)) throw new HubException("Join a room first.");
             var (room, seat) = active;
             if (room.MediaEpoch != signal.Epoch || !room.BothOnline) return;
-            if (signal.Kind == "offer" && seat.Role != "teacher" || signal.Kind == "answer" && seat.Role != "student")
+            if (signal.Kind == "offer" && seat.Role != "teacher" || signal.Kind == "answer" && seat.Role != "student" ||
+                signal.Kind == "restart" && seat.Role != "student")
                 throw new HubException("Invalid signaling role.");
             var peer = room.Seats.Values.Single(other => other.Role != seat.Role);
             await hub.Clients.Client(peer.Connection!).SendAsync("Signal", signal, cancellationToken);
@@ -546,9 +560,15 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
         }
 
         public RoomState Snapshot() => new(Id, Revision, MediaEpoch, Online("teacher"), Online("student"), TeacherReserved, Share?.Role,
-            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode, CloudRecordingEnabled);
+            Recordings.Values.ToArray(), Focus, StudentPlace?.PageId, StudentPlace?.DocumentId, Listening, Viewport, TutorMode, CloudRecordingEnabled,
+            StudentReserved);
 
         public bool Online(string role) => Seats.TryGetValue(role, out var seat) && seat.Connection is not null;
+
+        // A student who lost signaling keeps the seat during the reconnect grace. The teacher's
+        // recorder keeps capturing through that window instead of pausing on every blip.
+        public bool StudentReserved => Seats.TryGetValue("student", out var student) &&
+            student.Connection is null && student.ExpiresAt > DateTimeOffset.UtcNow;
 
         public bool TeacherReserved => Seats.TryGetValue("teacher", out var teacher) &&
             (teacher.Connection is not null || teacher.ExpiresAt > DateTimeOffset.UtcNow);

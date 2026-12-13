@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { RoomWords } from "../classroom/roomLanguage";
 import type { LocalRecorder } from "./LocalRecorder";
 import { formatRecordingSize } from "./recordingSize";
@@ -100,6 +100,37 @@ export function PeerRecording({
   );
 }
 
+function UploadProgress({
+  backlog,
+  rate,
+  issue,
+}: {
+  backlog: number;
+  rate?: number;
+  issue?: string;
+}) {
+  // Progress is measured against the largest backlog seen since the upload began.
+  const peak = useRef(0);
+  peak.current = Math.max(peak.current, backlog, 1);
+  const percent = Math.max(
+    0,
+    Math.min(100, Math.round(100 * (1 - backlog / peak.current))),
+  );
+  const minutes = rate && rate > 0 ? Math.ceil(backlog / rate / 60) : undefined;
+  return (
+    <div className={styles.upload} role="status" aria-live="polite">
+      <strong>Đang lưu bản ghi lên Drive… {percent}%</strong>
+      <progress max={100} value={percent} aria-label="Tiến độ lưu bản ghi" />
+      <span>
+        Còn {formatRecordingSize(backlog)}
+        {minutes !== undefined && ` · khoảng ${minutes} phút`}. Vui lòng giữ
+        trang này mở cho tới khi lưu xong.
+      </span>
+      {issue && <span className={styles.uploadIssue}>{issue}</span>}
+    </div>
+  );
+}
+
 export function RecordingResult({ recorder, text }: Props) {
   const {
     phase,
@@ -119,9 +150,27 @@ export function RecordingResult({ recorder, text }: Props) {
     screenEnded,
     audioWarning,
     seconds,
+    backlogBytes,
+    uploadRate,
   } = useRecording(recorder);
   if (cloud || canEnableCloud) {
     const active = phase === "recording" || phase === "paused";
+    const backlog = backlogBytes ?? 0;
+    const uploading = phase === "saving" || (!active && backlog > 0);
+    // One plain-language health line for the teacher; byte details stay secondary.
+    const health: { tone: "good" | "wait" | "bad"; label: string } | undefined =
+      active
+        ? driveIssue
+          ? { tone: "bad", label: "Drive tạm lỗi, bản ghi vẫn giữ trên máy" }
+          : phase === "paused"
+            ? { tone: "wait", label: "chờ học sinh quay lại" }
+            : backlog >= 4 * 1024 * 1024 || driveYielding
+              ? {
+                  tone: "wait",
+                  label: `Đang giữ trên máy ${formatRecordingSize(backlog)}, sẽ tự gửi lên Drive`,
+                }
+              : { tone: "good", label: "Đang lưu an toàn lên Drive" }
+        : undefined;
     const message = recovering
       ? "Đang khôi phục bản ghi…"
       : phase === "starting"
@@ -130,8 +179,8 @@ export function RecordingResult({ recorder, text }: Props) {
           ? "Đã chọn màn hình. Ghi tự động khi học sinh vào lớp."
           : phase === "paused"
             ? "Đã tạm dừng ghi. Ghi tiếp khi cả hai kết nối lại."
-            : phase === "saving"
-              ? "Đang đồng bộ bản ghi lên Drive…"
+            : uploading
+              ? undefined
               : active
                 ? `Đang ghi buổi dạy · ${localBytes ? "Máy " + formatRecordingSize(localBytes) : "chờ dữ liệu từ Chrome"} · ${cloudBytes ? "Drive đã nhận " + formatRecordingSize(cloudBytes) : "Drive đang chờ dữ liệu đầu tiên"}`
                 : partial
@@ -143,14 +192,28 @@ export function RecordingResult({ recorder, text }: Props) {
                       : available || canEnableCloud
                         ? "Chọn Toàn màn hình trên Chrome để ghi tự động."
                         : undefined;
-    if (!message) return null;
+    if (!message && !uploading) return null;
     return (
       <div className={styles.result}>
         {screenEnded && (
           <p role="alert">
-            Chrome đã dừng chia sẻ màn hình. Khi lưu xong, bấm Ghi hình để tiếp
-            tục buổi học.
+            Chrome đã dừng chia sẻ màn hình. Bấm Ghi hình để ghi tiếp buổi học.
           </p>
+        )}
+        {health && (
+          <p className={styles.health} data-tone={health.tone} role="status">
+            <span className={styles.liveDot} aria-hidden="true" />
+            {phase === "paused" ? "Tạm dừng" : "Đang ghi"}{" "}
+            {new Date((seconds ?? 0) * 1000).toISOString().slice(11, 19)} ·{" "}
+            {health.label}
+          </p>
+        )}
+        {uploading && (
+          <UploadProgress
+            backlog={backlog}
+            rate={uploadRate}
+            issue={driveIssue && text.recording.driveIssues[driveIssue]}
+          />
         )}
         {active && audioWarning && (
           <p role="alert">
@@ -160,35 +223,41 @@ export function RecordingResult({ recorder, text }: Props) {
             </button>
           </p>
         )}
-        <span role="status">{message}</span>{" "}
+        {message && (
+          <span role="status" className={active ? styles.detail : undefined}>
+            {message}
+          </span>
+        )}{" "}
         {active && (
-          <span>
+          <span className={styles.detail}>
             {" "}
-            · {text.recording.recordedSource} ·{" "}
-            {new Date((seconds ?? 0) * 1000).toISOString().slice(11, 19)}{" "}
+            · {text.recording.recordedSource}{" "}
+          </span>
+        )}
+        {!!pendingParts && active && (
+          <span role="status" className={styles.detail}>
+            {pendingParts} đoạn đang chờ Drive xác nhận.{" "}
+          </span>
+        )}
+        {active && (localBytes ?? 0) > (cloudBytes ?? 0) && (
+          <span className={styles.detail}>
+            {text.recording.pendingBytes(
+              formatRecordingSize((localBytes ?? 0) - (cloudBytes ?? 0)),
+            )}
+          </span>
+        )}
+        {active && driveIssue && (
+          <span role="status" className={styles.detail}>
+            {text.recording.driveIssues[driveIssue]}
+          </span>
+        )}{" "}
+        {active && driveYielding && (
+          <span role="status" className={styles.detail}>
+            Đang hoãn tải lên để ưu tiên âm thanh.
           </span>
         )}
         {phase === "requested" && error && (
           <p role="alert">{text.recording.errors[error]}</p>
-        )}
-        {!!pendingParts && (active || phase === "saving") && (
-          <span role="status">
-            {pendingParts} đoạn đang chờ Drive xác nhận.{" "}
-          </span>
-        )}
-        {(active || phase === "saving") &&
-          (localBytes ?? 0) > (cloudBytes ?? 0) && (
-            <span>
-              {text.recording.pendingBytes(
-                formatRecordingSize((localBytes ?? 0) - (cloudBytes ?? 0)),
-              )}
-            </span>
-          )}
-        {(active || phase === "saving") && driveIssue && (
-          <span role="status">{text.recording.driveIssues[driveIssue]}</span>
-        )}{" "}
-        {(active || phase === "saving") && driveYielding && (
-          <span role="status">Đang hoãn tải lên để ưu tiên âm thanh.</span>
         )}
         {(error === "write" || error === "download") &&
           available &&

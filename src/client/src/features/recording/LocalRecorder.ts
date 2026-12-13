@@ -5,8 +5,10 @@ import {
   DriveChunkUploader,
   PublishedRecording,
   RecordingTransferError,
+  ReplacementRejected,
   type DriveIssue,
   type RecordingPolicy,
+  type UploadMode,
 } from "./DriveChunkUploader";
 import {
   RecordingDownloads,
@@ -63,6 +65,10 @@ type Status = {
   screenEnded?: boolean;
   audioWarning?: boolean;
   seconds?: number;
+  /** Bytes saved on this device that Drive has not confirmed yet. */
+  backlogBytes?: number;
+  /** Measured Drive upload throughput in bytes per second. */
+  uploadRate?: number;
 };
 
 const mimeType = "video/webm;codecs=vp8,opus";
@@ -70,6 +76,8 @@ const cloudTimesliceMs = 2_000;
 const legacyTimesliceMs = 15_000;
 const heartbeatIntervalMs = 15_000;
 const uploadIntervalMs = 1_000;
+// Start the next file before the per-file Drive limit so long lessons continue recording.
+const rolloverRatio = 0.9;
 
 type Run = {
   id: string;
@@ -96,8 +104,14 @@ type Run = {
   replacedEncoder?: boolean;
   missingAudioSamples?: number;
   triedAudioReconnect?: boolean;
+  /** The capture continues in a newer run; finishing must keep the source and mixer. */
+  rotated?: boolean;
+  rotating?: boolean;
+  /** Recorded seconds of earlier files in the same continuous capture. */
+  baseSeconds?: number;
 };
 type ClosedPart = {
+  segment: string;
   draftKey: string;
   name: string;
   bytes: number;
@@ -138,6 +152,7 @@ export class LocalRecorder {
   private publishingParts = false;
   private retryPartsTimer?: number;
   private readonly uploadPacer: RecordingUploadPacer;
+  private guarding = false;
 
   constructor(
     private readonly hub: HubConnection,
@@ -160,7 +175,9 @@ export class LocalRecorder {
       MediaRecorder.isTypeSupported(mimeType)
     );
     window.addEventListener("focus", () => void this.refreshDraft());
-    window.addEventListener("beforeunload", this.requestPageClose);
+    // Closing a tab with unsent recording data asks for confirmation first. The close
+    // signal is sent only when the page actually goes away, so a cancelled prompt
+    // keeps the upload running.
     window.addEventListener("pagehide", this.closePage);
     document.addEventListener("visibilitychange", () => {
       if (
@@ -182,6 +199,12 @@ export class LocalRecorder {
     this.policy = policy;
     this.cloudCredentials =
       policy.cloud && policy.role === "teacher" ? { token, seat } : undefined;
+    // Knowing the scope before Join lets the teacher's link resume unsent recordings
+    // as soon as the page opens.
+    if (policy.workspaceId && !this.scope) {
+      this.scope = policy.workspaceId.toLowerCase() + "." + policy.role;
+      this.role ??= policy.role;
+    }
     if (wasCloud && !this.cloudCredentials) {
       if (this.run?.uploader) this.stop();
       else this.cancelPendingSource();
@@ -246,10 +269,16 @@ export class LocalRecorder {
   }
 
   connectionLost() {
+    // Losing classroom signaling does not stop a local capture. The teacher's screen and
+    // voice are still recorded; pairing changes only when the student really leaves.
     this.statusOnline = false;
     this.announced = undefined;
-    this.setPaired(false);
     this.update({ peerRecording: false });
+  }
+
+  /** Whether the student is present, reconnecting within grace, or still on the call. */
+  setPairing(paired: boolean) {
+    this.setPaired(paired);
   }
 
   leave() {
@@ -262,6 +291,7 @@ export class LocalRecorder {
     });
     if (this.run) this.stop(false);
     else this.cancelPendingSource();
+    this.paired = false;
   }
 
   private cancelPendingSource() {
@@ -340,8 +370,7 @@ export class LocalRecorder {
       this.run ||
       this.view.recovering ||
       this.view.phase === "starting" ||
-      this.view.phase === "waiting" ||
-      this.view.phase === "saving"
+      this.view.phase === "waiting"
     ) {
       void source?.then((capture) => {
         if (!("error" in capture))
@@ -437,7 +466,6 @@ export class LocalRecorder {
         });
       }
       void navigator.storage.persist().catch(() => undefined);
-      if (!cloud) window.addEventListener("beforeunload", this.confirmLeaving);
       this.update({ phase: "recording" });
       this.announce();
       this.upload(run);
@@ -510,24 +538,33 @@ export class LocalRecorder {
       encoded: false,
       encoderCheckAt: 0,
       maxBytes: cloud ? this.policy?.maxBytes : undefined,
-      uploader:
-        cloud &&
-        new DriveChunkUploader(
-          cloud.token,
-          cloud.seat,
-          id,
-          draftKey,
-          (bytes) => {
-            if (
-              this.run === run ||
-              (!this.run && this.pendingParts[0]?.draftKey === draftKey)
-            )
-              this.update({ cloudBytes: bytes });
-          },
-        ),
+      uploader: cloud && this.createUploader(cloud, id, draftKey, "segment"),
     };
     this.observeEncoder(run);
     return run;
+  }
+
+  private createUploader(
+    cloud: CloudCredentials,
+    segment: string,
+    draftKey: string,
+    mode: UploadMode,
+  ) {
+    return new DriveChunkUploader(
+      cloud.token,
+      cloud.seat,
+      segment,
+      draftKey,
+      (bytes) => {
+        if (
+          this.run?.draftKey === draftKey ||
+          (!this.run && this.pendingParts[0]?.draftKey === draftKey)
+        )
+          this.update({ cloudBytes: bytes });
+        this.refreshBacklog();
+      },
+      mode,
+    );
   }
 
   private createEncoder(source: MediaStream, mixer: ClassroomAudioMixer) {
@@ -570,7 +607,7 @@ export class LocalRecorder {
 
   private watchCapture(run: Run) {
     if (this.run !== run || this.view.phase !== "recording") return;
-    const seconds = this.duration(run);
+    const seconds = (run.baseSeconds ?? 0) + this.duration(run);
     if (seconds !== this.view.seconds) this.update({ seconds });
     const now = performance.now();
     if (
@@ -682,7 +719,10 @@ export class LocalRecorder {
     window.clearInterval(this.uploadTimer);
     window.clearInterval(this.captureTimer);
     run.finishedAt = Date.now();
-    this.update({ phase: "saving", seconds: this.duration(run) });
+    this.update({
+      phase: "saving",
+      seconds: (run.baseSeconds ?? 0) + this.duration(run),
+    });
     run.source.getTracks().forEach((track) => track.stop());
     if (this.announced?.run === run) {
       this.announced = undefined;
@@ -692,7 +732,8 @@ export class LocalRecorder {
 
   private readonly closePage = () => {
     // Page teardown may cancel the last media request. Keep the small close
-    // signal independent of the encoder and let the server commit Drive's prefix.
+    // signal independent of the encoder. The server compares Drive's bytes with the
+    // reported local backlog before it publishes anything.
     const run = this.run;
     this.requestPageClose();
     if (run?.uploader) this.stop(false);
@@ -733,18 +774,84 @@ export class LocalRecorder {
     if (!data.size || run.error) return;
     run.encoded = true;
     if (run.maxBytes && run.spool.pendingSize + data.size > run.maxBytes) {
-      this.stop();
+      // The rollover below normally prevents this; never exceed the Drive file limit.
+      if (this.run === run) this.stop();
       return;
     }
     run.spool.append(
       data,
       () => {
-        if (run.uploader && this.run === run)
+        if (run.uploader && this.run === run) {
+          this.uploadPacer.noteProduced(run.spool.size);
           this.update({ localBytes: run.spool.size });
+          this.refreshBacklog();
+        }
+        if (
+          run.maxBytes &&
+          this.run === run &&
+          run.spool.size >= run.maxBytes * rolloverRatio
+        )
+          void this.rotate(run);
         this.upload(run);
       },
       () => this.fail(run, "write"),
     );
+  }
+
+  /**
+   * Continue the same capture in a new Drive file. Used before the per-file limit and when
+   * the server has already published this file (for example after a long outage).
+   */
+  private async rotate(run: Run) {
+    const scope = this.scope;
+    const role = this.role;
+    const cloud = this.cloudCredentials;
+    if (
+      run.rotating ||
+      this.run !== run ||
+      !scope ||
+      !role ||
+      !cloud ||
+      (this.view.phase !== "recording" && this.view.phase !== "paused") ||
+      run.source.getVideoTracks()[0]?.readyState !== "live"
+    )
+      return;
+    run.rotating = true;
+    let next: Run | undefined;
+    try {
+      next = await this.preparePart(run.source, run.mixer, scope, role, cloud);
+    } catch {
+      run.rotating = false;
+      return;
+    }
+    if (
+      this.run !== run ||
+      run.source.getVideoTracks()[0]?.readyState !== "live"
+    ) {
+      await next.spool.discard();
+      run.rotating = false;
+      return;
+    }
+    const paused = this.view.phase === "paused";
+    window.clearInterval(this.heartbeatTimer);
+    window.clearInterval(this.uploadTimer);
+    window.clearInterval(this.captureTimer);
+    run.rotated = true;
+    run.finishedAt = Date.now();
+    next.baseSeconds = (run.baseSeconds ?? 0) + this.duration(run);
+    next.systemAudio = run.systemAudio;
+    if (run.recorder.state !== "inactive") run.recorder.stop();
+    else void this.finish(run);
+    const announced = this.announced?.run === run;
+    this.announced = undefined;
+    this.startRun(next);
+    if (paused) {
+      next.recorder.pause();
+      next.pausedAt = Date.now();
+    }
+    this.update({ localBytes: 0, cloudBytes: 0 });
+    if (announced) void this.release(run.id).then(() => this.announce());
+    else this.announce();
   }
 
   private fail(run: Run, error: ErrorCode) {
@@ -789,7 +896,9 @@ export class LocalRecorder {
       })
       .catch((error: unknown) => {
         if (error instanceof PublishedRecording) {
-          if (this.run === run) this.stop();
+          // The server published this file while the lesson continued. Keep recording
+          // in a new file; the full copy of this one is uploaded as a replacement.
+          if (this.run === run) void this.rotate(run);
           return undefined;
         }
         run.retries = Math.min(5, (run.retries ?? 0) + 1);
@@ -813,6 +922,10 @@ export class LocalRecorder {
   }
 
   private async finish(run: Run) {
+    if (run.rotated) {
+      await this.finishRotated(run);
+      return;
+    }
     if (this.run !== run) return;
     this.releaseCapture(run, true);
     run.mixer.dispose();
@@ -825,6 +938,7 @@ export class LocalRecorder {
       await run.uploading;
       if (run.spool.size)
         this.pendingParts.push({
+          segment: run.id,
           draftKey: run.draftKey,
           name: run.name,
           bytes: run.spool.size,
@@ -834,10 +948,9 @@ export class LocalRecorder {
       else await removeDraft(run.draftKey).catch(() => undefined);
       this.update({ pendingParts: this.pendingParts.length, error: run.error });
       this.run = undefined;
-      if (!this.run && !this.pendingParts.length) {
-        window.removeEventListener("beforeunload", this.confirmLeaving);
+      if (!this.run && !this.pendingParts.length)
         this.update({ phase: "failed", error: run.error ?? "encoding" });
-      }
+      this.refreshBacklog();
       void this.publishParts();
       return;
     }
@@ -857,10 +970,32 @@ export class LocalRecorder {
     } catch {
       this.update({ phase: "failed", error: "download" });
     } finally {
-      window.removeEventListener("beforeunload", this.confirmLeaving);
       this.run = undefined;
+      this.refreshGuard();
       await this.refreshDraft();
     }
+  }
+
+  private async finishRotated(run: Run) {
+    try {
+      await run.spool.close();
+    } catch {
+      run.error ??= "write";
+    }
+    await run.uploading;
+    if (run.uploader && run.spool.size)
+      this.pendingParts.push({
+        segment: run.id,
+        draftKey: run.draftKey,
+        name: run.name,
+        bytes: run.spool.size,
+        seconds: this.duration(run),
+        uploader: run.uploader,
+      });
+    else await removeDraft(run.draftKey).catch(() => undefined);
+    this.update({ pendingParts: this.pendingParts.length });
+    this.refreshBacklog();
+    void this.publishParts();
   }
 
   private async publishParts() {
@@ -885,7 +1020,31 @@ export class LocalRecorder {
               ),
           );
         } catch (error) {
-          if (!(error instanceof PublishedRecording)) throw error;
+          const cloud = this.cloudCredentials;
+          if (
+            error instanceof PublishedRecording &&
+            part.uploader.mode === "segment" &&
+            error.bytes < part.bytes &&
+            cloud
+          ) {
+            // The server published a shorter prefix (for example after the backlog grace).
+            // Upload this device's complete copy so it supersedes that prefix.
+            this.pendingParts[0] = {
+              ...part,
+              uploader: this.createUploader(
+                cloud,
+                part.segment,
+                part.draftKey,
+                "replacement",
+              ),
+            };
+            continue;
+          }
+          if (
+            !(error instanceof PublishedRecording) &&
+            !(error instanceof ReplacementRejected)
+          )
+            throw error;
           this.pendingParts.shift();
           await this.offerLocalBackup({
             key: part.draftKey,
@@ -908,6 +1067,7 @@ export class LocalRecorder {
           driveIssue: undefined,
           driveYielding: false,
         });
+        this.refreshBacklog();
       }
     } catch (error) {
       const issue =
@@ -918,8 +1078,9 @@ export class LocalRecorder {
       );
     } finally {
       this.publishingParts = false;
-      if (!this.run && !this.pendingParts.length) {
-        window.removeEventListener("beforeunload", this.confirmLeaving);
+      this.refreshBacklog();
+      if (this.run && !this.pendingParts.length) this.upload(this.run);
+      else if (!this.run && !this.pendingParts.length) {
         if (this.view.phase === "saving")
           this.update({
             phase: "requested",
@@ -938,8 +1099,7 @@ export class LocalRecorder {
 
   private async offerLocalBackup(draft: Draft) {
     const url = await this.downloads.prepare(draft).catch(() => undefined);
-    this.update({
-      phase: "recovered",
+    const backup = {
       partial: true,
       draft,
       backupLink: url
@@ -947,9 +1107,16 @@ export class LocalRecorder {
         : undefined,
       pendingParts: this.pendingParts.length,
       recovering: false,
-      driveIssue: undefined,
-      error: undefined,
-    });
+    };
+    // A live recording keeps its own status; the download link stays available.
+    if (this.run) this.update(backup);
+    else
+      this.update({
+        ...backup,
+        phase: "recovered",
+        driveIssue: undefined,
+        error: undefined,
+      });
   }
 
   private duration(run: Run) {
@@ -1046,77 +1213,47 @@ export class LocalRecorder {
     const scope = this.scope + "-drive";
     this.update({ recovering: true });
     try {
+      // Queue every unsent journal of this seat. The shared upload queue then sends
+      // them in order without blocking a new recording from starting.
+      const queued = new Set(this.pendingParts.map((part) => part.draftKey));
+      if (this.run) queued.add(this.run.draftKey);
+      let found = 0;
       for (let count = 0; count < 8; count++) {
         const draft = await this.drafts.send({
           kind: "find",
           scope,
           oldest: true,
+          exclude: [...queued],
         });
-        if (!draft || !this.role) return;
-        this.update({ draft });
-        const segment = draft.key.slice(14, 50);
+        if (!draft) break;
+        queued.add(draft.key);
         const elapsed =
           ((draft.lastCheckpoint ?? 0) - Number(draft.key.slice(0, 13))) / 1000;
-        const seconds = Math.max(0, Math.min(14_400, Math.round(elapsed)));
-        const transfer = new DriveChunkUploader(
-          cloud.token,
-          cloud.seat,
+        const segment = draft.key.slice(14, 50);
+        this.pendingParts.push({
           segment,
-          draft.key,
-          (bytes) => {
-            if (!this.run && this.view.draft?.key === draft.key)
-              this.update({ cloudBytes: bytes });
-            else if (!this.run && this.pendingParts[0]?.draftKey === draft.key)
-              this.update({ cloudBytes: bytes });
-          },
-        );
-        let uploadIssue: DriveIssue | undefined;
-        const uploaded = await navigator.locks
-          .request("ilw-drive:" + draft.key, async () => {
-            const recovered = await transfer.sync(
-              draft.size,
-              true,
-              seconds,
-              this.uploadPacer,
-            );
-            if (recovered) await removeDraft(draft.key);
-            return recovered;
-          })
-          .catch((error: unknown) => {
-            if (error instanceof PublishedRecording) throw error;
-            uploadIssue =
-              error instanceof RecordingTransferError
-                ? error.code
-                : "unavailable";
-            return false;
-          });
-        if (!uploaded) {
-          this.pendingParts.push({
-            draftKey: draft.key,
-            name: draft.name,
-            bytes: draft.size,
-            seconds,
-            uploader: transfer,
-          });
+          draftKey: draft.key,
+          name: draft.name,
+          bytes: draft.size,
+          seconds: Math.max(0, Math.min(14_400, Math.round(elapsed))),
+          uploader: this.createUploader(cloud, segment, draft.key, "segment"),
+        });
+        found++;
+      }
+      if (found) {
+        if (!this.run)
           this.update({
             phase: "saving",
             draft: undefined,
-            pendingParts: this.pendingParts.length,
-            driveIssue: uploadIssue,
-            localBytes: draft.size,
-            seconds,
+            cloudBytes: undefined,
+            localBytes: undefined,
           });
-          void this.publishParts();
-          return;
-        }
-        this.update({ phase: "recovered", draft: undefined });
+        this.update({ pendingParts: this.pendingParts.length });
+        this.refreshBacklog();
+        void this.publishParts();
       }
-    } catch (error) {
-      if (error instanceof PublishedRecording && this.view.draft) {
-        await this.offerLocalBackup(this.view.draft);
-        return;
-      }
-      this.update({ phase: "failed", error: "download" });
+    } catch {
+      if (!this.run) this.update({ phase: "failed", error: "download" });
     } finally {
       this.update({ recovering: false });
     }
@@ -1167,8 +1304,43 @@ export class LocalRecorder {
     event.returnValue = "";
   };
 
+  /** Bytes on this device that Drive has not confirmed, across the live and queued files. */
+  private refreshBacklog() {
+    let backlog = 0;
+    const run = this.run;
+    if (run?.uploader)
+      backlog += Math.max(0, run.spool.size - run.uploader.confirmedBytes);
+    for (const part of this.pendingParts)
+      backlog += Math.max(0, part.bytes - part.uploader.confirmedBytes);
+    const rate =
+      this.pendingParts[0]?.uploader.throughput ?? run?.uploader?.throughput;
+    if (backlog !== this.view.backlogBytes || rate !== this.view.uploadRate)
+      this.update({ backlogBytes: backlog, uploadRate: rate });
+  }
+
+  /**
+   * Ask before closing the page while a recording is active or unsent data remains.
+   * Chrome shows its own generic prompt; the page shows the details.
+   */
+  private refreshGuard() {
+    const { phase, cloud, backlogBytes } = this.view;
+    const live =
+      !!this.run &&
+      (phase === "recording" || phase === "paused" || phase === "saving");
+    const needed =
+      live ||
+      this.pendingParts.length > 0 ||
+      (!!cloud && phase === "saving") ||
+      (backlogBytes ?? 0) > 0;
+    if (needed === this.guarding) return;
+    this.guarding = needed;
+    if (needed) window.addEventListener("beforeunload", this.confirmLeaving);
+    else window.removeEventListener("beforeunload", this.confirmLeaving);
+  }
+
   private update(patch: Partial<Status>) {
     this.view = { ...this.view, ...patch };
+    this.refreshGuard();
     this.listeners.forEach((listener) => listener());
   }
 }

@@ -3310,10 +3310,10 @@ test("cancel and reconnect return the screen slot to both roles", async ({
     await teacher.page.evaluate(() =>
       (window as FixtureWindow).testCloseSocket!(),
     );
-    await expect(student.page.getByText("teacher1 đang chia sẻ")).toHaveCount(
-      0,
-    );
+    // A signaling blip keeps the call and the active screen share.
     await connected(teacher, student);
+    await expect(student.page.getByText("teacher1 đang chia sẻ")).toBeVisible();
+    await seesColor(student.page, "red");
     for (const { page } of [teacher, student]) {
       expect(
         await page.evaluate(() =>
@@ -3322,6 +3322,10 @@ test("cancel and reconnect return the screen slot to both roles", async ({
       ).toBe(1);
     }
     await expect.poll(incoming).toBeGreaterThan(before);
+    await teacher.page.getByRole("button", { name: "Dừng chia sẻ" }).click();
+    await expect(student.page.getByText("teacher1 đang chia sẻ")).toHaveCount(
+      0,
+    );
     await student.page
       .getByRole("button", { name: "Chia sẻ màn hình" })
       .click();
@@ -3485,6 +3489,74 @@ test("rejects direct hint calls while the teacher is present or reserved", async
     expect(await readHint()).toHaveProperty("vi");
   } finally {
     await Promise.all([student.stop(), teacher.stop()]);
+  }
+});
+
+test("keeps an answer visible as unsaved when the device outbox refuses it", async ({
+  browser,
+  baseURL,
+  admin,
+  request: anonymous,
+}) => {
+  const links = await createRoom(admin);
+  expect(
+    (
+      await admin.put(`/api/v1/workspaces/${links.workspaceId}/lesson`, {
+        data: { lessonId: "lesson-001", version: 1 },
+      })
+    ).status(),
+  ).toBe(204);
+  const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
+  const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
+  const saved = student.page.getByText("Đã lưu", { exact: true });
+  const persisted = async () => {
+    const invite = new URL(links.studentPath, baseURL).hash.slice(1);
+    const reply = await anonymous.get(
+      `/api/v1/workspaces/${links.workspaceId}/snapshot?page=p001`,
+      { headers: { Authorization: "Bearer " + invite } },
+    );
+    const body = (await reply.json()) as {
+      objects: { kind: string; payload: { value?: unknown } }[];
+    };
+    return body.objects
+      .filter((row) => row.kind === "responses")
+      .map((row) => row.payload.value);
+  };
+  try {
+    await Promise.all([join(teacher), join(student)]);
+    await expect(saved).toBeVisible({ timeout: 12_000 });
+    await student.page.evaluate(() => {
+      const fixture = window as Window & { failOutbox?: boolean };
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (
+        this: IDBObjectStore,
+        ...args: Parameters<IDBObjectStore["put"]>
+      ) {
+        if (fixture.failOutbox)
+          throw new DOMException("Synthetic full disk", "QuotaExceededError");
+        return Reflect.apply(put, this, args);
+      };
+      fixture.failOutbox = true;
+    });
+    const answer = student.page.getByRole("textbox", {
+      name: "Câu q1 · q1-solution",
+    });
+    await answer.fill("Bài làm giữ tạm");
+    await answer.blur();
+    await expect(student.page.getByText(/1 thay đổi chưa lưu/)).toBeVisible();
+    await expect(saved).toHaveCount(0);
+    // The text stays on screen and editable instead of silently disappearing.
+    await expect(answer).toHaveValue("Bài làm giữ tạm");
+    await expect(answer).toBeEditable();
+    expect(await persisted()).not.toContain("Bài làm giữ tạm");
+    await student.page.evaluate(() => {
+      (window as Window & { failOutbox?: boolean }).failOutbox = false;
+    });
+    await student.page.getByRole("button", { name: "Gửi lại" }).click();
+    await expect(saved).toBeVisible();
+    await expect.poll(persisted).toContain("Bài làm giữ tạm");
+  } finally {
+    await Promise.all([teacher.context.close(), student.context.close()]);
   }
 });
 

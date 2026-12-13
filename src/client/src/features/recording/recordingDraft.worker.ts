@@ -39,11 +39,14 @@ async function find(
   scope?: string,
   pending = false,
   oldest = false,
+  exclude: string[] = [],
 ): Promise<Draft | undefined> {
   const keys = new Set<string>();
   for await (const key of folder.keys()) keys.add(key);
+  const skipped = new Set(exclude);
   let selected: Draft | undefined;
   for (const key of keys) {
+    if (skipped.has(key)) continue;
     const match =
       /^\d{13}-[a-f0-9-]{36} (?:(?<scope>[a-f0-9-]{36}\.(?:teacher-drive|teacher|student)) )?(?<name>.+\.webm)$/u.exec(
         key,
@@ -145,6 +148,7 @@ async function execute(action: DraftAction) {
         action.scope,
         action.pending,
         action.oldest,
+        action.exclude,
       );
   }
 }
