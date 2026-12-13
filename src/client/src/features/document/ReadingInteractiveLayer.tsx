@@ -4,6 +4,10 @@ import type { LearningWorkspace } from "./LearningWorkspace";
 import type { Role } from "./learningTypes";
 import { placement } from "./AnswerFields";
 import {
+  setServerDefaultLexicalLevel,
+  useLexicalSupportLevel,
+} from "./lexicalSupportSetting";
+import {
   computeVoronoiHitRect,
   type TutorControl,
   type TutorSpatialPage,
@@ -38,6 +42,7 @@ export function ReadingInteractiveLayer({
   disabled,
 }: Props) {
   const audio = useSyncExternalStore(controller.subscribe, controller.snapshot);
+  const { level: lexicalLevel } = useLexicalSupportLevel();
   const [hovered, setHovered] = useState<HoverTarget>(null);
   const [selectedWord, setSelectedWord] = useState<{
     controlId: string;
@@ -77,7 +82,12 @@ export function ReadingInteractiveLayer({
     let active = true;
     void workspace.study("ReadPageReadingSupport", pageId).then(
       (result) => {
-        if (active) setSupport(result);
+        if (active) {
+          if (typeof result.defaultLexicalLevel === "number") {
+            setServerDefaultLexicalLevel(result.defaultLexicalLevel);
+          }
+          setSupport(result);
+        }
       },
       () => {
         if (active) setSupport(null);
@@ -98,7 +108,12 @@ export function ReadingInteractiveLayer({
     useMemo(() => {
       const all = spatialPage?.controls ?? [];
       const sList = all.filter((c) => c.kind === "sentence");
-      const wList = all.filter((c) => c.kind === "word");
+      const wList = all.filter(
+        (c) =>
+          c.kind === "word" &&
+          lexicalLevel > 0 &&
+          (c.lexicalLevel ?? 1) <= lexicalLevel,
+      );
       const byId = new Map<string, TutorControl>();
       for (const item of all) byId.set(item.controlId, item);
       return {
@@ -108,7 +123,17 @@ export function ReadingInteractiveLayer({
         wordRects: wList.flatMap((c) => c.regions),
         controlById: byId,
       };
-    }, [spatialPage]);
+    }, [spatialPage, lexicalLevel]);
+
+  // Close open word popup if student lowers lexical support level below that word's tier.
+  useEffect(() => {
+    if (
+      selectedWord &&
+      !words.some((w) => w.controlId === selectedWord.controlId)
+    ) {
+      setSelectedWord(null);
+    }
+  }, [selectedWord, words]);
 
   if (!spatialPage || (sentences.length === 0 && words.length === 0)) {
     return null;
@@ -239,6 +264,8 @@ export function ReadingInteractiveLayer({
                 aria-pressed={isSelected}
                 data-control-kind="word"
                 data-control-id={ctrl.controlId}
+                data-lexical-level={ctrl.lexicalLevel ?? 1}
+                data-phrase={ctrl.isPhrase ? "true" : undefined}
                 data-pass-through={passThrough ? "true" : undefined}
                 data-hovered={isHovered ? "true" : undefined}
                 data-selected-kind={isSelected ? "word" : undefined}

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "entries": {
+    "intelligent": {
+      "lemma": "intelligent",
+      "isPhrase": false,
+      "partOfSpeech": "adj.",
+      "phonetic": "/ɪnˈtelɪdʒənt/",
+      "meaningEn": "good at thinking, understanding, and learning quickly",
+      "exampleEn": "Crows are intelligent birds that can solve simple puzzles.",
+      "meaningVi": "thông minh, có trí tuệ cao"
+    },
+    "assist": {
+      "lemma": "assist",
+      "isPhrase": false,
+      "partOfSpeech": "v.",
+      "phonetic": "/əˈsɪst/",
+      "meaningEn": "to help someone do a job or task",
+      "exampleEn": "Volunteers assist researchers with measuring sea turtles.",
+      "meaningVi": "giúp đỡ, hỗ trợ"
+    },
+    "in-the-open-ocean": {
+      "lemma": "in the open ocean",
+      "isPhrase": true,
+      "partOfSpeech": "phr.",
+      "phonetic": "/ɪn ði ˈoʊpən ˈoʊʃən/",
+      "meaningEn": "far out at sea, away from the coast or land",
+      "exampleEn": "Blue whales spend most of the year swimming in the open ocean.",
+      "meaningVi": "ngoài khơi đại dương, xa bờ",
+      "noteVi": "Cụm giới từ cố định chỉ vùng biển rộng xa đất liền."
+    },
+    "remember": {
+      "lemma": "remember",
+      "isPhrase": false,
+      "partOfSpeech": "v.",
+      "phonetic": "/rɪˈmembər/",
+      "meaningEn": "to keep information in your mind and think of it again later",
+      "exampleEn": "Elephants can remember water holes for many years.",
+      "meaningVi": "ghi nhớ, nhớ lại"
+    }
+  }
+}

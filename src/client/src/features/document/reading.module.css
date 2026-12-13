@@ -196,7 +196,22 @@
   pointer-events: auto;
   transition:
     background-color 110ms ease,
+    border-color 110ms ease,
     outline-color 110ms ease;
+}
+
+.wordHit[data-lexical-level="2"],
+.wordHit[data-lexical-level="3"],
+.wordHit[data-lexical-level="4"] {
+  border-bottom: 1.25px dotted rgba(37, 99, 235, 0.44);
+  background: transparent;
+}
+
+.wordHit[data-phrase="true"][data-lexical-level="2"],
+.wordHit[data-phrase="true"][data-lexical-level="3"],
+.wordHit[data-phrase="true"][data-lexical-level="4"] {
+  border-bottom: 1.4px dashed rgba(13, 148, 136, 0.56);
+  background: transparent;
 }
 
 .wordHit[data-pass-through="true"] {
@@ -211,12 +226,33 @@
   border-bottom: 1.5px solid #b45309;
 }
 
+.wordHit[data-hovered="true"][data-lexical-level="2"],
+.wordHit[data-hovered="true"][data-lexical-level="3"],
+.wordHit[data-hovered="true"][data-lexical-level="4"] {
+  background: rgba(59, 130, 246, 0.16);
+  border-bottom: 1.5px solid #2563eb;
+}
+
+.wordHit[data-hovered="true"][data-phrase="true"][data-lexical-level="2"],
+.wordHit[data-hovered="true"][data-phrase="true"][data-lexical-level="3"],
+.wordHit[data-hovered="true"][data-phrase="true"][data-lexical-level="4"] {
+  background: rgba(20, 184, 166, 0.18);
+  border-bottom: 1.5px solid #0d9488;
+}
+
 .wordHit[data-selected-kind="word"] {
   background: rgba(245, 158, 11, 0.3);
   mix-blend-mode: multiply;
   outline: 2px solid #d97706;
   outline-offset: 0;
   border-bottom-color: transparent;
+}
+
+.wordHit[data-selected-kind="word"][data-phrase="true"][data-lexical-level="2"],
+.wordHit[data-selected-kind="word"][data-phrase="true"][data-lexical-level="3"],
+.wordHit[data-selected-kind="word"][data-phrase="true"][data-lexical-level="4"] {
+  background: rgba(20, 184, 166, 0.22);
+  outline: 2px solid #0d9488;
 }
 
 .wordHit:focus-visible,
@@ -267,6 +303,15 @@
   background: #fef3c7;
   color: #92400e;
   font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.phraseBadge {
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #115e59;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 

@@ -209,6 +209,66 @@ test("supports two-page audio taskbar, sentence mode, conflict-free word lookup 
     // Re-open word popup directly (words & sentences always active together).
     await wordIntelligent.click();
     await expect(student.getByTestId("word-lookup-popover")).toBeVisible();
+    await student.getByTestId("word-popup-close").click();
+
+    // 3b. Multi-tier shared glossary & Classroom Settings ("Cài đặt lớp học") level switching:
+    // Default Level 2 shows Level 1 target word + Level 2 phrase (from v1.glossary.json), while hiding Level 3.
+    const phraseL2 = student.getByTestId(
+      "reading-word-p001-w-in-the-open-ocean",
+    );
+    const wordL3 = student.getByTestId("reading-word-p001-w-remember");
+    await expect(phraseL2).toBeVisible();
+    await expect(phraseL2).toHaveAttribute("data-phrase", "true");
+    await expect(wordL3).toHaveCount(0);
+    await phraseL2.click();
+    await expect(student.getByTestId("word-lookup-popover")).toContainText(
+      "Cụm từ",
+    );
+    await expect(student.getByTestId("word-meaning-en")).toContainText(
+      "far out at sea",
+    );
+    await student.getByTestId("word-popup-close").click();
+
+    // Open redesigned "Cài đặt lớp học", switch to Level 3 -> Level 3 word appears immediately.
+    await student.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    const settingsDialog = student.getByRole("dialog", {
+      name: "Cài đặt lớp học",
+    });
+    await expect(
+      settingsDialog.getByTestId("lexical-support-section"),
+    ).toBeVisible();
+    await expect(settingsDialog.getByTestId("lexical-level-2")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await settingsDialog.getByTestId("lexical-level-3").click();
+    await settingsDialog
+      .getByRole("button", { name: "Đóng", exact: true })
+      .click();
+    await expect(wordL3).toBeVisible();
+    await wordL3.click();
+    await expect(student.getByTestId("word-meaning-en")).toContainText(
+      "keep information in your mind",
+    );
+    await student.getByTestId("word-popup-close").click();
+
+    // Turn lexical hints Off (0) -> all word hitboxes hidden; restore Level 2.
+    await student.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    await settingsDialog.getByTestId("lexical-level-0").click();
+    await settingsDialog
+      .getByRole("button", { name: "Đóng", exact: true })
+      .click();
+    await expect(student.locator('[data-control-kind="word"]')).toHaveCount(0);
+    await student.getByRole("button", { name: "Cài đặt lớp học" }).click();
+    await settingsDialog.getByTestId("lexical-level-2").click();
+    await settingsDialog
+      .getByRole("button", { name: "Đóng", exact: true })
+      .click();
+    await expect(wordIntelligent).toBeVisible();
+    await expect(phraseL2).toBeVisible();
+    await expect(wordL3).toHaveCount(0);
+    await wordIntelligent.click();
+    await expect(student.getByTestId("word-lookup-popover")).toBeVisible();
 
     // 4. Teacher joins the classroom: word lookup immediately yields and Student follows Teacher.
     await teacher.goto(links.teacherPath);

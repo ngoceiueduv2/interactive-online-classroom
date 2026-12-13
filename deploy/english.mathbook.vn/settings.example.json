@@ -30,6 +30,7 @@
     }
   },
   "Study": {
-    "WordVietnameseDelaySeconds": 15
+    "WordVietnameseDelaySeconds": 15,
+    "DefaultLexicalSupportLevel": 2
   }
 }

@@ -38,6 +38,9 @@ export type TutorControl = {
     | "ILLUSTRATION";
   isTargetVocab?: boolean;
   isParagraphLead?: boolean;
+  lexicalLevel?: 1 | 2 | 3 | 4;
+  isPhrase?: boolean;
+  importanceRank?: number;
   tier: "scripted" | "ai1";
   segmentId?: string;
   order?: number;
@@ -102,6 +105,23 @@ function validControl(ctrl: TutorControl | undefined): ctrl is TutorControl {
     ctrl.regions.length < 1 ||
     ctrl.regions.length > 12 ||
     !ctrl.regions.every(validRect)
+  )
+    return false;
+  if (
+    ctrl.lexicalLevel !== undefined &&
+    ctrl.lexicalLevel !== 1 &&
+    ctrl.lexicalLevel !== 2 &&
+    ctrl.lexicalLevel !== 3 &&
+    ctrl.lexicalLevel !== 4
+  )
+    return false;
+  if (ctrl.isPhrase !== undefined && typeof ctrl.isPhrase !== "boolean")
+    return false;
+  if (
+    ctrl.importanceRank !== undefined &&
+    (!Number.isInteger(ctrl.importanceRank) ||
+      ctrl.importanceRank < 1 ||
+      ctrl.importanceRank > 1000)
   )
     return false;
   if (

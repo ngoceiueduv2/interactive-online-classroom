@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lesson-glossary.schema.json",
+  "title": "Deduplicated sense-keyed lexical and phrase glossary per lesson edition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "lessonId", "version", "entries"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "lessonId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "entries": {
+      "type": "object",
+      "maxProperties": 5000,
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#-]{0,99}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lemma", "meaningEn", "exampleEn", "meaningVi"],
+        "properties": {
+          "lemma": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "isPhrase": {
+            "type": "boolean"
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "phonetic": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "meaningEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          },
+          "exampleEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          },
+          "meaningVi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "noteVi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          }
+        }
+      }
+    }
+  }
+}

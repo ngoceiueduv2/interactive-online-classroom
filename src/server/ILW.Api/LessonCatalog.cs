@@ -213,7 +213,7 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
                 if (spatialInfo.Length > 256 * 1024) throw InvalidPackage();
                 var spatial = await LoadAsync<SpatialPage>(spatialInfo, digest, cancellationToken);
                 if (spatial.SchemaVersion != 1 || spatial.LessonId != id || spatial.Version != version ||
-                    spatial.PageId != pageId || spatial.Controls is not { Length: <= 160 })
+                    spatial.PageId != pageId || spatial.Controls is not { Length: <= 240 })
                     throw InvalidPackage();
                 foreach (var ctrl in spatial.Controls)
                 {

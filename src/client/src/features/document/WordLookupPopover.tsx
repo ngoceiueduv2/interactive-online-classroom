@@ -99,6 +99,11 @@ export function WordLookupPopover({
       <div className={styles.popoverHeader}>
         <div className={styles.wordTitleRow}>
           <strong className={styles.wordTitle}>{surface}</strong>
+          {control.isPhrase && (
+            <span className={styles.phraseBadge}>
+              {language === "vi" ? "Cụm từ" : "Phrase"}
+            </span>
+          )}
           {support?.partOfSpeech && (
             <span className={styles.posTag}>{support.partOfSpeech}</span>
           )}
@@ -123,7 +128,14 @@ export function WordLookupPopover({
           onClick={() => onPlayWord(false)}
           data-testid="word-popup-play"
         >
-          🔊 {language === "vi" ? "Nghe từ" : "Pronounce"}
+          🔊{" "}
+          {control.isPhrase
+            ? language === "vi"
+              ? "Nghe cụm từ"
+              : "Hear phrase"
+            : language === "vi"
+              ? "Nghe từ"
+              : "Pronounce"}
         </button>
         <button
           type="button"

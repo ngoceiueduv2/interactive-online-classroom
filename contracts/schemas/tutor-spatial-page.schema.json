@@ -121,6 +121,17 @@
         },
         "isTargetVocab": { "type": "boolean" },
         "isParagraphLead": { "type": "boolean" },
+        "lexicalLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "isPhrase": { "type": "boolean" },
+        "importanceRank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
         "tier": {
           "enum": ["scripted", "ai1"]
         },
@@ -186,7 +197,7 @@
     },
     "controls": {
       "type": "array",
-      "maxItems": 160,
+      "maxItems": 240,
       "items": { "$ref": "#/$defs/tutorControl" }
     }
   }

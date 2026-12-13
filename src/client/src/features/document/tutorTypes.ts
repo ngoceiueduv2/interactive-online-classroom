@@ -96,6 +96,7 @@ export type PublicWordSupport = {
 
 export type PageReadingSupport = {
   vietnameseDelaySeconds: number;
+  defaultLexicalLevel?: number;
   words: PublicWordSupport[];
 };
 
