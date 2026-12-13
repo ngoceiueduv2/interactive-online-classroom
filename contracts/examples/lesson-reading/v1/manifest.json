@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "title": "Synthetic two-page reading",
+  "sections": [
+    {
+      "id": "reading-01a",
+      "label": "Reading 1A · Ocean Helpers",
+      "pageId": "p001"
+    }
+  ],
+  "pages": [
+    {
+      "id": "p001",
+      "label": "1 · Passage A",
+      "image": "page-001.svg",
+      "metadata": "page-001.json",
+      "spatial": "page-001-spatial.json",
+      "audio": [
+        {
+          "id": "reading-track",
+          "label": "Track 01 · Reading",
+          "file": "reading.mp3",
+          "spanPageIds": ["p001", "p002"],
+          "segments": [
+            {
+              "id": "seg-a",
+              "label": "Đoạn A",
+              "pageId": "p001",
+              "startSec": 0.0,
+              "endSec": 2.6
+            },
+            {
+              "id": "seg-b",
+              "label": "Đoạn B",
+              "pageId": "p002",
+              "startSec": 2.6,
+              "endSec": 5.2
+            }
+          ],
+          "markers": [
+            {
+              "region": { "x": 0.08, "y": 0.16, "width": 0.06, "height": 0.04 },
+              "label": "Đoạn A",
+              "segmentId": "seg-a",
+              "startSec": 0.0,
+              "endSec": 2.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p002",
+      "label": "2 · Passage B & Check",
+      "image": "page-002.svg",
+      "metadata": "page-002.json",
+      "spatial": "page-002-spatial.json",
+      "audio": [
+        {
+          "id": "reading-track",
+          "label": "Track 01 · Reading",
+          "file": "reading.mp3",
+          "segments": [
+            {
+              "id": "seg-a",
+              "label": "Đoạn A",
+              "pageId": "p001",
+              "startSec": 0.0,
+              "endSec": 2.6
+            },
+            {
+              "id": "seg-b",
+              "label": "Đoạn B",
+              "pageId": "p002",
+              "startSec": 2.6,
+              "endSec": 5.2
+            }
+          ],
+          "markers": [
+            {
+              "region": { "x": 0.08, "y": 0.16, "width": 0.06, "height": 0.04 },
+              "label": "Đoạn B",
+              "segmentId": "seg-b",
+              "startSec": 2.6,
+              "endSec": 5.2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

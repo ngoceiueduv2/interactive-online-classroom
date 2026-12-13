@@ -147,6 +147,26 @@ def pack(source: Path, layout_path: Path, output: Path, audio_source: Path | Non
             if "exercises" in entry:
                 metadata["exercises"] = entry["exercises"]
             write_json(folder / metadata_name, metadata)
+            if "spatial" in entry:
+                spatial_name = f"{page_id}-spatial.json"
+                spatial_data = entry["spatial"]
+                if isinstance(spatial_data, str):
+                    spatial_data = load(layout_path.parent / spatial_data)
+                for ctrl in spatial_data.get("controls", []):
+                    word_audio = ctrl.get("wordAudioFile")
+                    if word_audio:
+                        require(audio_source is not None and audio_source.is_dir(), "provide the source audio directory for wordAudioFile")
+                        require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,96}\.mp3", word_audio) is not None, "expected a safe MP3 filename")
+                        if not (folder / word_audio).exists():
+                            copyfile(audio_source / word_audio, folder / word_audio)
+                write_json(folder / spatial_name, {
+                    **spatial_data,
+                    "schemaVersion": 1,
+                    "lessonId": lesson_id,
+                    "version": version,
+                    "pageId": page_id,
+                })
+                reference["spatial"] = spatial_name
         sections = book_sections(layout, {page["id"] for page in manifest["pages"]})
         if sections:
             manifest["sections"] = sections

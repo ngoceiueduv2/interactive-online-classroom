@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Field, PageMetadata } from "./contracts";
 import type { LearningWorkspace } from "./LearningWorkspace";
 import {
@@ -15,20 +15,23 @@ const words = {
   vi: {
     title: "Ghi chú và nhận xét",
     notes: "Ghi chú chung",
+    pageNoteTitle: "Ghi chú trang này",
     note: "Nội dung ghi chú",
-    add: "Thêm ghi chú",
-    update: "Lưu ghi chú",
-    edit: "Sửa ghi chú",
-    remove: "Xóa ghi chú",
-    cancel: "Hủy",
-    teacher: "Giáo viên",
-    student: "Học sinh",
+    placeholder: "Gõ ghi chú cho trang này — tự động lưu khi gõ…",
+    autoHint: "Tự động lưu",
+    saving: "Đang lưu…",
+    saved: "Đã tự lưu",
+    peerTeacher: "Ghi chú của giáo viên",
+    peerStudent: "Ghi chú của học sinh",
+    extraNotes: "Ghi chú trước đó",
+    remove: "Xóa",
     wholePage: "Cả trang",
     question: "Câu",
-    target: "Trang hoặc câu hỏi",
+    target: "Câu hỏi",
     progress: "Tiến độ và nhận xét",
     status: "Tiến độ",
     comment: "Nhận xét của giáo viên",
+    commentPlaceholder: "Nhập nhận xét ngắn cho câu hỏi này…",
     save: "Lưu nhận xét",
     states: {
       not_started: "Chưa làm",
@@ -41,20 +44,23 @@ const words = {
   en: {
     title: "Notes and feedback",
     notes: "Shared notes",
+    pageNoteTitle: "Page note",
     note: "Note text",
-    add: "Add note",
-    update: "Save note",
-    edit: "Edit note",
-    remove: "Delete note",
-    cancel: "Cancel",
-    teacher: "Teacher",
-    student: "Student",
+    placeholder: "Type notes for this page — saved automatically…",
+    autoHint: "Auto-save",
+    saving: "Saving…",
+    saved: "Saved",
+    peerTeacher: "Teacher's note",
+    peerStudent: "Student's note",
+    extraNotes: "Earlier notes",
+    remove: "Delete",
     wholePage: "Whole page",
     question: "Question",
-    target: "Page or question",
+    target: "Question",
     progress: "Progress and feedback",
     status: "Progress",
     comment: "Teacher feedback",
+    commentPlaceholder: "Add a short comment for this question…",
     save: "Save feedback",
     states: {
       not_started: "Not started",
@@ -65,9 +71,12 @@ const words = {
     },
   },
 } as const;
+
 type State = ReturnType<LearningWorkspace["snapshot"]>;
 type Labels = (typeof words)[keyof typeof words];
 type DisplayNote = { note: Note; author: Role };
+
+const AUTOSAVE_MS = 450;
 
 function savedProgress(
   fields: Field[],
@@ -112,14 +121,15 @@ export function LessonDiscussion({
 }) {
   const text = words[language];
   const { pageId, fields } = metadata;
-  const [editing, setEditing] = useState<Note>();
   const questions = [...new Set(fields.map((field) => field.questionId))];
   const selected = question && questions.includes(question) ? question : null;
   const labelFor = (id: string) =>
     `${text.question} ${questions.indexOf(id) + 1}`;
+
   const objects = state.page === pageId ? state.objects : [];
   const drafts = state.drafts.filter((entry) => entry.page === pageId);
   const writable = state.page === pageId && state.ready && !state.storageError;
+
   const notes = new Map<string, DisplayNote>();
   for (const object of objects)
     if (object.kind === "notes")
@@ -134,6 +144,120 @@ export function LessonDiscussion({
     if (draft.change.kind === "note.delete")
       notes.delete(draft.change.payload.noteId);
   }
+
+  const myNotes = [...notes.values()].filter((entry) => entry.author === role);
+  const primaryNote = myNotes[0]?.note;
+  const extraLegacyNotes = myNotes.slice(1);
+  const peerNotes = [...notes.values()].filter(
+    (entry) => entry.author !== role,
+  );
+
+  const remoteBody = primaryNote?.body ?? "";
+  const [body, setBody] = useState(remoteBody);
+  const [savePhase, setSavePhase] = useState<"idle" | "saving" | "saved">(
+    remoteBody ? "saved" : "idle",
+  );
+
+  const noteIdRef = useRef<string>(primaryNote?.noteId ?? crypto.randomUUID());
+  const bodyRef = useRef(body);
+  const dirtyRef = useRef(false);
+  const composingRef = useRef(false);
+  const lastSubmittedRef = useRef(remoteBody);
+  const hasPersistedRef = useRef(Boolean(primaryNote));
+  const timerRef = useRef<number | undefined>(undefined);
+  const writableRef = useRef(writable);
+
+  useEffect(() => {
+    writableRef.current = writable;
+  }, [writable]);
+
+  useEffect(() => {
+    if (primaryNote?.noteId) {
+      noteIdRef.current = primaryNote.noteId;
+      hasPersistedRef.current = true;
+    }
+    if (!dirtyRef.current && remoteBody !== bodyRef.current) {
+      bodyRef.current = remoteBody;
+      lastSubmittedRef.current = remoteBody;
+      setBody(remoteBody);
+      setSavePhase(remoteBody ? "saved" : "idle");
+    }
+  }, [primaryNote?.noteId, remoteBody]);
+
+  const flushSave = useCallback(() => {
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+    if (!writableRef.current || composingRef.current) return;
+    const trimmed = bodyRef.current.trim();
+    dirtyRef.current = false;
+
+    if (trimmed === lastSubmittedRef.current) {
+      setSavePhase(trimmed ? "saved" : "idle");
+      return;
+    }
+
+    const noteId = noteIdRef.current;
+    if (trimmed.length > 0) {
+      workspace.submit(
+        {
+          kind: "note.upsert",
+          payload: { noteId, body: trimmed, pageId },
+        },
+        "notes/" + noteId,
+        pageId,
+      );
+      lastSubmittedRef.current = trimmed;
+      hasPersistedRef.current = true;
+      setSavePhase("saved");
+    } else if (hasPersistedRef.current || lastSubmittedRef.current.length > 0) {
+      workspace.submit(
+        { kind: "note.delete", payload: { noteId } },
+        "notes/" + noteId,
+        pageId,
+      );
+      lastSubmittedRef.current = "";
+      hasPersistedRef.current = false;
+      setSavePhase("idle");
+    }
+  }, [pageId, workspace]);
+
+  const scheduleSave = useCallback(() => {
+    if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
+    setSavePhase("saving");
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = undefined;
+      flushSave();
+    }, AUTOSAVE_MS);
+  }, [flushSave]);
+
+  useEffect(() => {
+    return () => {
+      if (dirtyRef.current) flushSave();
+      else if (timerRef.current !== undefined)
+        window.clearTimeout(timerRef.current);
+    };
+  }, [flushSave]);
+
+  const pendingNoteDraft = drafts.some(
+    (entry) =>
+      entry.target === "notes/" + noteIdRef.current &&
+      entry.issue !== "rejected",
+  );
+  const badgeText =
+    savePhase === "saving" || pendingNoteDraft
+      ? text.saving
+      : savePhase === "saved" && body.trim()
+        ? text.saved
+        : text.autoHint;
+  const badgeTone =
+    savePhase === "saving" || pendingNoteDraft
+      ? "saving"
+      : savePhase === "saved" && body.trim()
+        ? "saved"
+        : "idle";
+
   const chosen = selected ?? questions[0];
   const storedReview = objects.find(
     (item) => item.kind === "reviews" && item.id === chosen,
@@ -150,27 +274,7 @@ export function LessonDiscussion({
     fields.filter((field) => field.questionId === chosen),
     objects,
   );
-
-  function submitNote(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = String(new FormData(event.currentTarget).get("body")).trim();
-    if (!writable || !body) return;
-    const note = editing
-      ? { ...editing, body }
-      : {
-          noteId: crypto.randomUUID(),
-          body,
-          pageId,
-          questionId: selected ?? undefined,
-        };
-    workspace.submit(
-      { kind: "note.upsert", payload: note },
-      "notes/" + note.noteId,
-      pageId,
-    );
-    event.currentTarget.reset();
-    setEditing(undefined);
-  }
+  const effectiveStatus = review?.status ?? derived;
 
   return (
     <aside
@@ -178,106 +282,120 @@ export function LessonDiscussion({
       className={styles.discussion}
       aria-label={text.title}
     >
-      {questions.length > 0 && (
-        <label>
-          {text.target}
-          <select
-            value={selected ?? ""}
-            onChange={(event) => focus(event.target.value || null)}
+      <section className={styles.card} aria-label={text.notes}>
+        <header className={styles.cardHeader}>
+          <h2>{text.pageNoteTitle}</h2>
+          <span
+            className={styles.statusBadge}
+            data-tone={badgeTone}
+            role="status"
           >
-            <option value="">{text.wholePage}</option>
-            {questions.map((id) => (
-              <option key={id} value={id}>
-                {labelFor(id)}
-              </option>
+            {badgeText}
+          </span>
+        </header>
+
+        <div className={styles.notepadWrap}>
+          <textarea
+            className={styles.notepad}
+            aria-label={text.note}
+            placeholder={text.placeholder}
+            value={body}
+            maxLength={1024}
+            rows={5}
+            disabled={!writable}
+            onCompositionStart={() => {
+              composingRef.current = true;
+            }}
+            onCompositionEnd={(event) => {
+              composingRef.current = false;
+              const next = event.currentTarget.value;
+              bodyRef.current = next;
+              dirtyRef.current = true;
+              setBody(next);
+              scheduleSave();
+            }}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              bodyRef.current = next;
+              dirtyRef.current = true;
+              setBody(next);
+              if (!composingRef.current) scheduleSave();
+            }}
+            onBlur={() => {
+              if (dirtyRef.current) flushSave();
+            }}
+          />
+          {body.length >= 820 && (
+            <span className={styles.charCount}>{body.length}/1024</span>
+          )}
+        </div>
+
+        {peerNotes.length > 0 && (
+          <div className={styles.peerList}>
+            {peerNotes.map(({ note, author }) => (
+              <div key={note.noteId} className={styles.peerCard}>
+                <span className={styles.peerAuthor}>
+                  {author === "teacher" ? text.peerTeacher : text.peerStudent}
+                </span>
+                <p className={styles.peerBody}>{note.body}</p>
+              </div>
             ))}
-          </select>
-        </label>
-      )}
-      <section aria-label={text.notes}>
-        <h2>{text.notes}</h2>
-        {notes.size > 0 && (
-          <ul className={styles.notes}>
-            {[...notes.values()].map(({ note, author }) => (
-              <li key={note.noteId}>
-                <small>
-                  {text[author]}
-                  {note.questionId && questions.includes(note.questionId) && (
-                    <>
-                      {" "}
-                      ·{" "}
-                      <button
-                        type="button"
-                        onClick={() => focus(note.questionId!)}
-                      >
-                        {labelFor(note.questionId)}
-                      </button>
-                    </>
-                  )}
-                </small>
-                <p>{note.body}</p>
-                {author === role && (
-                  <div className={styles.actions}>
-                    <button
-                      type="button"
-                      disabled={!writable}
-                      onClick={() => setEditing(note)}
-                    >
-                      {text.edit}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!writable}
-                      onClick={() => {
-                        workspace.submit(
-                          {
-                            kind: "note.delete",
-                            payload: { noteId: note.noteId },
-                          },
-                          "notes/" + note.noteId,
-                          pageId,
-                        );
-                        if (editing?.noteId === note.noteId)
-                          setEditing(undefined);
-                      }}
-                    >
-                      {text.remove}
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <form key={editing?.noteId ?? "new"} onSubmit={submitNote}>
-          <label>
-            {text.note}
-            <textarea
-              name="body"
-              defaultValue={editing?.body}
-              maxLength={1024}
-              rows={2}
-              disabled={!writable}
-              required
-            />
-          </label>
-          <div className={styles.actions}>
-            <button type="submit" disabled={!writable}>
-              {editing ? text.update : text.add}
-            </button>
-            {editing && (
-              <button type="button" onClick={() => setEditing(undefined)}>
-                {text.cancel}
-              </button>
-            )}
           </div>
-        </form>
+        )}
+
+        {extraLegacyNotes.length > 0 && (
+          <div className={styles.legacyBlock}>
+            <span className={styles.legacyLabel}>{text.extraNotes}</span>
+            <ul className={styles.notes}>
+              {extraLegacyNotes.map(({ note }) => (
+                <li key={note.noteId}>
+                  <p>{note.body}</p>
+                  <button
+                    type="button"
+                    className={styles.subtleBtn}
+                    disabled={!writable}
+                    onClick={() =>
+                      workspace.submit(
+                        {
+                          kind: "note.delete",
+                          payload: { noteId: note.noteId },
+                        },
+                        "notes/" + note.noteId,
+                        pageId,
+                      )
+                    }
+                  >
+                    {text.remove}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
+
       {chosen && (
-        <section aria-label={text.progress}>
-          <h2>
-            {text.progress} · {labelFor(chosen)}
-          </h2>
+        <section className={styles.card} aria-label={text.progress}>
+          <header className={styles.cardHeader}>
+            <h2>
+              {text.progress} · {labelFor(chosen)}
+            </h2>
+            {questions.length > 1 && (
+              <select
+                className={styles.questionPicker}
+                aria-label={text.target}
+                value={chosen}
+                onChange={(event) => focus(event.target.value || null)}
+              >
+                {questions.map((id) => (
+                  <option key={id} value={id}>
+                    {labelFor(id)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </header>
+
           {role === "teacher" ? (
             <ReviewForm
               key={chosen + "/" + (storedReview?.revision ?? 0)}
@@ -295,12 +413,17 @@ export function LessonDiscussion({
               }
             />
           ) : (
-            <>
-              <p>{text.states[review?.status ?? derived]}</p>
+            <div className={styles.studentReview}>
+              <span
+                className={styles.progressPill}
+                data-status={effectiveStatus}
+              >
+                {text.states[effectiveStatus]}
+              </span>
               {review?.comment && (
                 <p className={styles.comment}>{review.comment}</p>
               )}
-            </>
+            </div>
           )}
         </section>
       )}
@@ -322,6 +445,7 @@ function ReviewForm({
   const [status, setStatus] = useState<ReviewStatus>();
   return (
     <form
+      className={styles.reviewForm}
       onSubmit={(event) => {
         event.preventDefault();
         if (!writable) return;
@@ -333,32 +457,33 @@ function ReviewForm({
         });
       }}
     >
-      <label>
-        {text.status}
+      <label className={styles.fieldRow}>
+        <span>{text.status}</span>
         <select
           name="status"
           value={status ?? initial.status}
           onChange={(event) => setStatus(event.target.value as ReviewStatus)}
           disabled={!writable}
         >
-          {(Object.keys(text.states) as ReviewStatus[]).map((status) => (
-            <option key={status} value={status}>
-              {text.states[status]}
+          {(Object.keys(text.states) as ReviewStatus[]).map((item) => (
+            <option key={item} value={item}>
+              {text.states[item]}
             </option>
           ))}
         </select>
       </label>
-      <label>
-        {text.comment}
+      <label className={styles.fieldRow}>
+        <span>{text.comment}</span>
         <textarea
           name="comment"
           defaultValue={initial.comment}
+          placeholder={text.commentPlaceholder}
           maxLength={2048}
-          rows={2}
+          rows={3}
           disabled={!writable}
         />
       </label>
-      <button type="submit" disabled={!writable}>
+      <button type="submit" className={styles.primaryBtn} disabled={!writable}>
         {text.save}
       </button>
     </form>

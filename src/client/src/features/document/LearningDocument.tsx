@@ -137,6 +137,8 @@ export default function LearningDocument(props: Props) {
   return (
     <LessonReader
       lesson={lesson}
+      role={role}
+      selfStudy={selfStudy}
       language={language}
       active={active}
       showTitle={showTitle}
@@ -317,7 +319,7 @@ export default function LearningDocument(props: Props) {
           )}
         </>
       )}
-      overlay={(frame) => (
+      overlay={(frame, audioController, spatialPage) => (
         <PageWorkbench
           key={frame.metadata.pageId}
           frame={frame}
@@ -325,6 +327,9 @@ export default function LearningDocument(props: Props) {
           live={live}
           state={page}
           role={role}
+          selfStudy={selfStudy}
+          audioController={audioController}
+          spatialPage={spatialPage}
           language={language}
           tool={tool}
           record={record}

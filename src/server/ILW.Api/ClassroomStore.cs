@@ -20,7 +20,7 @@ internal sealed class ClassroomStore(IConfiguration configuration)
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT w.link_enabled, w.tutor_mode, d.state_revision, m.anchor_document, e.response_version, s.exercise_id, c.due_at, t.tried_at,
-                   w.cloud_recording_enabled, rc.expires_at, rs.status, rs.local_bytes, rs.replacement_ticket
+                   w.cloud_recording_enabled, rc.expires_at, rs.status, rs.local_bytes, rs.replacement_ticket, slh.open_count
             FROM workspaces w
             LEFT JOIN accounts a ON a.account_id = w.teacher_account_id
             LEFT JOIN chat_messages m ON m.workspace_id = w.workspace_id
@@ -34,10 +34,39 @@ internal sealed class ClassroomStore(IConfiguration configuration)
             LEFT JOIN study_transfer_events t ON t.document_id = d.document_id
             LEFT JOIN class_recording_sessions rc ON rc.workspace_id = w.workspace_id
             LEFT JOIN class_recording_segments rs ON rs.session_id = rc.session_id
+            LEFT JOIN study_lookup_history slh ON slh.document_id = d.document_id
             WHERE 1 = 0
             """;
         await command.ExecuteScalarAsync(cancellationToken);
         return true;
+    }
+
+    public async Task EnsureSchemaAsync(ILogger logger, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+        try
+        {
+            if (await IsReadyAsync(cancellationToken)) return;
+        }
+        catch (MySqlException error) when (error.Number is 1146 or 1054)
+        {
+            // Missing table or column: run idempotent additive migrations below.
+        }
+        catch (MySqlException error)
+        {
+            logger.LogError(error, "Database readiness check failed during startup.");
+            return;
+        }
+
+        try
+        {
+            await InitializeAsync(cancellationToken);
+            logger.LogInformation("Applied embedded database migrations.");
+        }
+        catch (MySqlException error)
+        {
+            logger.LogError(error, "Automatic database migration failed during startup.");
+        }
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken)

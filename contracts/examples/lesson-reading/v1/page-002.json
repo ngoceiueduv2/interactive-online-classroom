@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "pageId": "p002",
+  "exercises": [
+    {
+      "id": "ex-1",
+      "label": "Comprehension Check",
+      "region": { "x": 0.44, "y": 0.51, "width": 0.18, "height": 0.04 },
+      "fieldIds": ["field-q1"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "field-q1",
+      "questionId": "q1",
+      "type": "text",
+      "multiline": false,
+      "maxLength": 40,
+      "region": { "x": 0.118, "y": 0.601, "width": 0.392, "height": 0.045 }
+    }
+  ]
+}

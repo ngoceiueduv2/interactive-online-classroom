@@ -13,6 +13,9 @@ export type ListeningCue = {
   playing: boolean;
   position: number;
   at: number;
+  rate?: number;
+  endPosition?: number | null;
+  controlId?: string | null;
 };
 export type StudyViewport = {
   pageId: string;
@@ -120,15 +123,26 @@ export class LiveStudy {
     this.sendPlace(this.place);
   }
 
-  listen(pageId: string, clipId: string, playing: boolean, position: number) {
+  listen(
+    pageId: string,
+    clipId: string,
+    playing: boolean,
+    position: number,
+    rate = 1,
+    endPosition: number | null = null,
+    controlId: string | null = null,
+  ) {
     if (!this.documentId) return Promise.reject(new Error("No document open"));
     return this.hub.invoke<void>(
-      "SetListening",
+      "SetListeningRange",
       this.documentId,
       pageId,
       clipId,
       playing,
       position,
+      rate,
+      endPosition,
+      controlId,
     );
   }
 

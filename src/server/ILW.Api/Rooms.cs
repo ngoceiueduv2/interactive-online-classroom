@@ -17,7 +17,8 @@ internal sealed record RoomMember(string WorkspaceId, string SessionId, string R
 }
 internal sealed record StudyFocus(string PageId, string? QuestionId, Guid? DocumentId);
 internal sealed record StudyViewport(string PageId, Guid? DocumentId, double X, double Y, double Zoom);
-internal sealed record ListeningCue(Guid DocumentId, string PageId, string ClipId, bool Playing, double Position, long At);
+internal sealed record ListeningCue(Guid DocumentId, string PageId, string ClipId, bool Playing, double Position, long At,
+    double Rate = 1.0, double? EndPosition = null, string? ControlId = null);
 internal sealed record StudySignal(string PageId, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State,
     LessonReference? Document, IReadOnlyList<LessonReference> Documents, string? Label);

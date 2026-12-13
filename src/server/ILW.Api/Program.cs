@@ -27,6 +27,7 @@ builder.Services.AddSingleton<LessonContent>();
 builder.Services.AddSingleton<LessonCatalog>();
 builder.Services.AddSingleton<LessonRubrics>();
 builder.Services.AddSingleton<TutorContent>();
+builder.Services.AddSingleton<ReadingSupportContent>();
 builder.Services.AddHttpClient<TutorProvider>();
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<RecordingPolicy>();
@@ -103,10 +104,11 @@ foreach (var extension in new[] { ".bcmap", ".pfb", ".icc" })
     staticTypes.Mappings[extension] = "application/octet-stream";
 app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticTypes });
 
+if (app.Configuration.GetValue("Database:AutoMigrate", true) || app.Configuration.GetValue<bool>("Database:Initialize"))
+    await app.Services.GetRequiredService<ClassroomStore>().EnsureSchemaAsync(app.Logger, app.Lifetime.ApplicationStopping);
+
 if (app.Environment.IsDevelopment())
 {
-    if (app.Configuration.GetValue<bool>("Database:Initialize"))
-        await app.Services.GetRequiredService<ClassroomStore>().InitializeAsync(app.Lifetime.ApplicationStopping);
     if (app.Configuration.GetValue<bool>("Seed:Enabled"))
         await app.Services.GetRequiredService<AccountStore>().SeedAsync(app.Configuration.GetSection("Seed"), app.Lifetime.ApplicationStopping);
 }

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "pages": {
+    "p001": {
+      "goalVi": "Đọc đoạn A và nắm nghĩa từ khóa về trí tuệ của cá heo.",
+      "readingEn": "Dolphins are very intelligent sea animals that solve problems together in the open ocean. They learn quickly and remember clear sounds.",
+      "vocabulary": [
+        {
+          "id": "p001-w-intelligent",
+          "controlId": "p001-w-intelligent",
+          "label": "intelligent",
+          "lemma": "intelligent",
+          "partOfSpeech": "adj",
+          "phonetic": "/ɪnˈtel.ɪ.dʒənt/",
+          "meaningEn": "good at thinking, understanding, and learning quickly",
+          "meaningVi": "thông minh, có trí tuệ cao",
+          "guideVi": "thông minh, có trí tuệ cao",
+          "exampleEn": "Crows are intelligent birds because they can use small sticks as tools."
+        }
+      ],
+      "grammar": []
+    },
+    "p002": {
+      "goalVi": "Đọc đoạn B và hoàn thành câu hỏi kiểm tra nghĩa từ trong ngữ cảnh.",
+      "readingEn": "In some towns, dolphins assist local fishers by guiding schools of fish toward the nets. Both people and dolphins share the catch.",
+      "vocabulary": [
+        {
+          "id": "p002-w-assist",
+          "controlId": "p002-w-assist",
+          "label": "assist",
+          "lemma": "assist",
+          "partOfSpeech": "v",
+          "phonetic": "/əˈsɪst/",
+          "meaningEn": "to help someone do a job or task",
+          "meaningVi": "hỗ trợ, giúp đỡ",
+          "guideVi": "hỗ trợ, giúp đỡ",
+          "exampleEn": "Local guides assist scientists with finding rare sea turtles."
+        }
+      ],
+      "grammar": []
+    }
+  }
+}

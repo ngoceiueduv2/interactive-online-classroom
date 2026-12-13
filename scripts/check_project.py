@@ -40,9 +40,16 @@ def rect_fits(region: dict) -> bool:
     )
 
 
+def rect_intersection_area(a: dict, b: dict) -> float:
+    x_overlap = min(a["x"] + a["width"], b["x"] + b["width"]) - max(a["x"], b["x"])
+    y_overlap = min(a["y"] + a["height"], b["y"] + b["height"]) - max(a["y"], b["y"])
+    return max(0.0, x_overlap) * max(0.0, y_overlap)
+
+
 def validate_package(manifest_path: Path) -> tuple[int, int]:
     mv = validator("lesson-manifest.schema.json")
     pv = validator("page-metadata.schema.json")
+    sv = validator("tutor-spatial-page.schema.json")
     manifest = load(manifest_path)
     mv.validate(manifest)
     require(manifest_path.parent.name == f"v{manifest['version']}", "version directory mismatch")
@@ -59,6 +66,13 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
     field_ids: set[str] = set()
     asset_paths: set[str] = set()
     metadata_paths: set[str] = set()
+    available_tracks_by_page: dict[str, set[str]] = {page["id"]: set() for page in manifest["pages"]}
+    for page in manifest["pages"]:
+        for clip in page.get("audio", []):
+            available_tracks_by_page[page["id"]].add(clip["id"])
+            for spanned in clip.get("spanPageIds", []):
+                require(spanned in page_order, f"audio spanPageIds references unknown page: {spanned}")
+                available_tracks_by_page[spanned].add(clip["id"])
     for page in manifest["pages"]:
         require(page["id"] not in page_ids, "duplicate page id")
         asset_name = page.get("pdf") or page["image"]
@@ -71,11 +85,56 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
         for clip in page.get("audio", []):
             require(clip["id"] not in audio_ids, "duplicate audio ID")
             require("region" not in clip or rect_fits(clip["region"]), f"audio out of page: {clip['id']}")
-            require(all(rect_fits(marker["region"]) for marker in clip.get("markers", [])),
-                    f"audio marker out of page: {clip['id']}")
+            segment_ids: set[str] = set()
+            for segment in clip.get("segments", []):
+                require(segment["id"] not in segment_ids, f"duplicate audio segment ID: {segment['id']}")
+                require(segment["startSec"] < segment["endSec"], f"invalid audio segment range: {segment['id']}")
+                if "pageId" in segment:
+                    require(segment["pageId"] in page_order, f"audio segment references unknown page: {segment['pageId']}")
+                segment_ids.add(segment["id"])
+            for marker in clip.get("markers", []):
+                require(rect_fits(marker["region"]), f"audio marker out of page: {clip['id']}")
+                if "startSec" in marker or "endSec" in marker:
+                    require("startSec" in marker and "endSec" in marker and marker["startSec"] < marker["endSec"],
+                            f"invalid audio marker range: {clip['id']}")
+                if "segmentId" in marker and segment_ids:
+                    require(marker["segmentId"] in segment_ids, f"audio marker references unknown segment: {marker['segmentId']}")
             audio_file = manifest_path.parent / clip["file"]
             require(audio_file.is_file() and audio_file.stat().st_size > 0, f"missing audio file: {clip['file']}")
             audio_ids.add(clip["id"])
+        if "spatial" in page:
+            spatial_name = page["spatial"]
+            require(spatial_name not in metadata_paths, "duplicate spatial metadata path")
+            metadata_paths.add(spatial_name)
+            spatial_path = manifest_path.parent / spatial_name
+            require(spatial_path.is_file() and 0 < spatial_path.stat().st_size <= 256 * 1024, f"invalid spatial file: {spatial_name}")
+            sp = load(spatial_path)
+            sv.validate(sp)
+            for key in ("lessonId", "version", "schemaVersion"):
+                require(sp[key] == manifest[key], f"mismatched spatial {key}")
+            require(sp["pageId"] == page["id"], "mismatched spatial pageId")
+            control_ids: set[str] = set()
+            by_kind_rects: dict[str, list[tuple[str, dict]]] = {}
+            for ctrl in sp["controls"]:
+                cid = ctrl["controlId"]
+                require(cid not in control_ids, f"duplicate spatial controlId: {cid}")
+                control_ids.add(cid)
+                kind = ctrl["kind"]
+                for rect in ctrl["regions"]:
+                    require(rect_fits(rect), f"spatial region out of page: {cid}")
+                    for other_id, other_rect in by_kind_rects.get(kind, []):
+                        if other_id != cid:
+                            require(rect_intersection_area(rect, other_rect) <= 1e-7,
+                                    f"overlapping same-kind spatial controls on {page['id']}: {cid} vs {other_id}")
+                    by_kind_rects.setdefault(kind, []).append((cid, rect))
+                if "audioClip" in ctrl:
+                    ac = ctrl["audioClip"]
+                    require(ac["startSec"] < ac["endSec"], f"invalid spatial audioClip range: {cid}")
+                    require(ac["trackId"] in available_tracks_by_page[page["id"]],
+                            f"spatial audioClip references unknown track on {page['id']}: {ac['trackId']}")
+                if "wordAudioFile" in ctrl:
+                    wf = manifest_path.parent / ctrl["wordAudioFile"]
+                    require(wf.is_file() and wf.stat().st_size > 0, f"missing word audio file: {ctrl['wordAudioFile']}")
         video_ids: set[str] = set()
         for clip in page.get("video", []):
             require(clip["id"] not in video_ids, "duplicate video ID")
@@ -209,6 +268,9 @@ def main() -> None:
         corpus, tutor = base.with_suffix(".corpus.json"), base.with_suffix(".tutor.json")
         if corpus.is_file() or tutor.is_file():
             audit_tutor(path, base.with_suffix(".json"), corpus, tutor)
+        pedagogy = base.with_suffix(".pedagogy.json")
+        if pedagogy.is_file():
+            validator("pedagogy-unit-pack.schema.json").validate(load(pedagogy))
     op = validator("durable-operation.schema.json")
     message = load(EXAMPLES / "mutation.example.json")
     op.validate(message)

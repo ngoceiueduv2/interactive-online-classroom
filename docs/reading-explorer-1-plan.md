@@ -33,6 +33,17 @@ V4 là bản nền có đủ trang, mục lục và audio. Mỗi đợt chỉ bi
 3. Đóng gói và kiểm tra riêng Unit. Mở từng trang trong lớp Chrome hai vai trò, thử hai track, đáp án đúng, sai và trống, sửa sau khi chấm và mở lại bài đã lưu. Xem vị trí trường ở Vừa trang, Vừa chiều ngang và 200%. Ghi kết quả, số trường và các mục làm cùng giáo viên.
 4. Tích hợp metadata đã duyệt sau khi hoàn thành cả 12 Unit. Đối chiếu mục lục, trang tham chiếu, toàn bộ tệp và màn hình chấm của bản trọn sách.
 
+## Bản tương tác trọn sách v11 (căn khớp lời đọc Whisper `small.en`, Audio Taskbar & tra 240 từ)
+
+Gói `v11` được dựng từ nền `v9` (giữ nguyên toàn bộ 176 trang ảnh, 24 track bài đọc, 12 video Unit, 882 ô bài tập, 858 mục chấm, 166 trang corpus và 225 hướng dẫn bài tập Tutor) và căn khớp chính xác từng câu bằng mô hình nhận dạng giọng nói **OpenAI Whisper (`faster-whisper` `small.en`, mốc thời gian từng từ)** kết hợp biên độ im lặng 10 ms cho cả 12 Unit / 24 bài đọc (`1A`–`12B`):
+
+- **35 trang bài đọc** (`pNNN-spatial.json` đạt `tutor-spatial-page.schema.json`, 0 vùng cùng loại chồng lấn): **626 câu** đã căn mốc `[startSec, endSec]` theo lời đọc thực tế (**median F1 = 1,000** trên cả 24/24 bài, 0 câu F1 < 0,65, tự bỏ qua phần bản quyền/tiêu đề đầu track, không tách nhầm tại dấu `—` và lọc sạch chú thích ảnh lề bên), **120 phân đoạn** (`segments`) trên Top Audio Taskbar, và `spanPageIds` cho toàn bộ **11 bài đọc trải 2 trang** (`1B`, `2A`, `3A`, `4A`, `5A`, `6A`, `7A`, `9A`, `10A`, `11A`, `12A`; sửa trang đọc `8A` về đúng `p106` và tách hai trang đồ họa không đọc chữ `p015`, `p147`).
+- **240/240 từ vựng mục tiêu** (10 từ/bài × 24 bài): mỗi từ có tệp phát âm tách riêng `vocab-<slug>.mp3` (đã kiểm chứng giải mã Chromium Web Audio `0,67s–1,42s`, 0 lỗi) và mục giải nghĩa chuẩn bị sẵn (nghĩa tiếng Anh A2–B1, câu ví dụ song song không lộ đáp án bài tập, phiên âm IPA, từ loại và nghĩa tiếng Việt mở sau thời gian chờ mặc định `15s`) gộp trong `v11.corpus.json` (`171,2 KiB` ≤ giới hạn `256 KiB`).
+- **Đường dẫn chép lên máy chủ** (giữ nguyên `v9` song song với `v11` theo ADR-025):
+  - Nội dung công khai: chép `.local/reading-explorer-1/lesson-content/reading-explorer-1/v11/` vào `<Content__Root>/reading-explorer-1/v11/`.
+  - Phiếu chấm & dữ liệu Tutor/tra từ bảo mật: chép `v11.json`, `v11.hints.json`, `v11.corpus.json`, `v11.tutor.json` từ `.local/reading-explorer-1/private-rubrics/reading-explorer-1/` vào `<Content__RubricRoot>/reading-explorer-1/`.
+  - Trong quản trị lớp học, chọn **Reading Explorer 1 · Third Edition · Bản tương tác v11** và bấm **Gắn tài liệu**.
+
 ## Gắn bản v7 vào lớp local
 
 Gói v7 ở `.local/reading-explorer-1/lesson-content/reading-explorer-1/v7/`. Chép vào `<Content__Root>/reading-explorer-1/v7/`. Chép `v7.json`, `v7.hints.json`, `v7.corpus.json` và `v7.tutor.json` từ thư mục phiếu chấm local vào `<Content__RubricRoot>/reading-explorer-1/`. Trong quản trị, gắn **Reading Explorer 1 · Third Edition · Bản tương tác v7**. V7 là tài liệu mới có bài làm riêng.

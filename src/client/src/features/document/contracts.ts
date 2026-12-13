@@ -38,18 +38,34 @@ export type Exercise = {
   hasStudyHint?: boolean;
 };
 
+export type AudioSegment = {
+  id: string;
+  label: string;
+  pageId?: string;
+  startSec: number;
+  endSec: number;
+};
 export type LessonAudio = {
   id: string;
   label: string;
   file: string;
   region?: Rect;
   markers?: AudioMarker[];
+  spanPageIds?: string[];
+  segments?: AudioSegment[];
 };
-export type AudioMarker = { region: Rect; label?: string };
+export type AudioMarker = {
+  region: Rect;
+  label?: string;
+  segmentId?: string;
+  startSec?: number;
+  endSec?: number;
+};
 export type LessonVideo = { id: string; label: string; file: string };
 export type PageFiles = {
   id: string;
   metadata: string;
+  spatial?: string;
   label?: string;
   audio?: LessonAudio[];
   video?: LessonVideo[];
@@ -99,6 +115,31 @@ function validAudio(clips: LessonAudio[] | undefined) {
           typeof clip.file === "string" &&
           /^[a-z0-9][a-z0-9_-]{0,96}\.mp3$/i.test(clip.file) &&
           (clip.region === undefined || validRect(clip.region)) &&
+          (clip.spanPageIds === undefined ||
+            (Array.isArray(clip.spanPageIds) &&
+              clip.spanPageIds.length >= 1 &&
+              clip.spanPageIds.length <= 6 &&
+              clip.spanPageIds.every(safeId) &&
+              new Set(clip.spanPageIds).size === clip.spanPageIds.length)) &&
+          (clip.segments === undefined ||
+            (Array.isArray(clip.segments) &&
+              clip.segments.length >= 1 &&
+              clip.segments.length <= 40 &&
+              clip.segments.every(
+                (segment) =>
+                  segment &&
+                  safeId(segment.id) &&
+                  typeof segment.label === "string" &&
+                  validLabel(segment.label) &&
+                  (segment.pageId === undefined || safeId(segment.pageId)) &&
+                  Number.isFinite(segment.startSec) &&
+                  Number.isFinite(segment.endSec) &&
+                  segment.startSec >= 0 &&
+                  segment.endSec > segment.startSec &&
+                  segment.endSec <= 21600,
+              ) &&
+              new Set(clip.segments.map((segment) => segment.id)).size ===
+                clip.segments.length)) &&
           (clip.markers === undefined ||
             (clip.region === undefined &&
               Array.isArray(clip.markers) &&
@@ -108,7 +149,18 @@ function validAudio(clips: LessonAudio[] | undefined) {
                 (marker) =>
                   marker &&
                   validRect(marker.region) &&
-                  validLabel(marker.label),
+                  validLabel(marker.label) &&
+                  (marker.segmentId === undefined ||
+                    safeId(marker.segmentId)) &&
+                  ((marker.startSec === undefined &&
+                    marker.endSec === undefined) ||
+                    (marker.startSec !== undefined &&
+                      marker.endSec !== undefined &&
+                      Number.isFinite(marker.startSec) &&
+                      Number.isFinite(marker.endSec) &&
+                      marker.startSec >= 0 &&
+                      marker.endSec > marker.startSec &&
+                      marker.endSec <= 21600)),
               ))),
       ) &&
       new Set(clips.map((clip) => clip.id)).size === clips.length)
@@ -169,7 +221,10 @@ export async function getManifest(
             page.label.length > 40)) ||
         !validSource(page) ||
         typeof page.metadata !== "string" ||
-        !/^[a-z0-9][a-z0-9_-]{0,96}\.json$/i.test(page.metadata),
+        !/^[a-z0-9][a-z0-9_-]{0,96}\.json$/i.test(page.metadata) ||
+        (page.spatial !== undefined &&
+          (typeof page.spatial !== "string" ||
+            !/^[a-z0-9][a-z0-9_-]{0,96}\.json$/i.test(page.spatial))),
     ) ||
     new Set(manifest.pages.map((page) => page.id)).size !==
       manifest.pages.length

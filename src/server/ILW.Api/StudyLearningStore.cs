@@ -15,6 +15,17 @@ internal sealed record StudyHistoryRow(string PageId, string ExerciseId, int Che
 }
 internal sealed record StudyHistory(string Period, IReadOnlyList<StudyHistoryRow> Exercises);
 internal sealed record StudyCard(string Id, string PageId, string Note, string Example, int Step, DateTime DueAt);
+internal sealed record ReadingLookupHistoryRow(
+    string PageId,
+    string ControlId,
+    string Kind,
+    string TargetRef,
+    string Label,
+    int OpenCount,
+    int AudioReplayCount,
+    int ViRevealCount,
+    int LastDwellMs,
+    DateTime LastOpenedAt);
 
 internal sealed partial class LearningStore
 {
@@ -196,5 +207,94 @@ internal sealed partial class LearningStore
                 review_step = IF(@remembered, LEAST(review_step + 1, 4), 0)
             WHERE document_id = @document AND card_id = @key AND due_at <= UTC_TIMESTAMP(6)
             """, cancellation, ("@document", lesson.DocumentId!.Value.ToString("D")), ("@key", key), ("@remembered", remembered));
+    }
+
+    public async Task RecordReadingLookupAsync(
+        LessonReference lesson,
+        SpatialControlRef control,
+        bool audioReplay,
+        CancellationToken cancellation)
+    {
+        await using var connection = await database.OpenAsync(cancellation);
+        await ClassroomStore.ExecuteAsync(connection, null, """
+            INSERT INTO study_lookup_history
+              (document_id, page_id, control_id, control_kind, target_ref, open_count, audio_replay_count, vi_reveal_count, last_dwell_ms, first_opened_at, last_opened_at)
+            VALUES
+              (@document, @page, @control, @kind, @target, IF(@replay, 0, 1), IF(@replay, 1, 0), 0, 0, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+            ON DUPLICATE KEY UPDATE
+              open_count = LEAST(65535, open_count + IF(@replay, 0, 1)),
+              audio_replay_count = LEAST(65535, audio_replay_count + IF(@replay, 1, 0)),
+              last_opened_at = UTC_TIMESTAMP(6)
+            """, cancellation,
+            ("@document", lesson.DocumentId!.Value.ToString("D")),
+            ("@page", control.PageId),
+            ("@control", control.ControlId),
+            ("@kind", control.Kind),
+            ("@target", control.TargetRefId),
+            ("@replay", audioReplay));
+    }
+
+    public async Task RecordVietnameseRevealAsync(
+        LessonReference lesson,
+        SpatialControlRef control,
+        int dwellMs,
+        CancellationToken cancellation)
+    {
+        await using var connection = await database.OpenAsync(cancellation);
+        await ClassroomStore.ExecuteAsync(connection, null, """
+            INSERT INTO study_lookup_history
+              (document_id, page_id, control_id, control_kind, target_ref, open_count, audio_replay_count, vi_reveal_count, last_dwell_ms, first_opened_at, last_opened_at)
+            VALUES
+              (@document, @page, @control, @kind, @target, 1, 0, 1, @dwell, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+            ON DUPLICATE KEY UPDATE
+              vi_reveal_count = LEAST(65535, vi_reveal_count + 1),
+              last_dwell_ms = @dwell,
+              last_opened_at = UTC_TIMESTAMP(6)
+            """, cancellation,
+            ("@document", lesson.DocumentId!.Value.ToString("D")),
+            ("@page", control.PageId),
+            ("@control", control.ControlId),
+            ("@kind", control.Kind),
+            ("@target", control.TargetRefId),
+            ("@dwell", Math.Clamp(dwellMs, 0, 3_600_000)));
+    }
+
+    public async Task<IReadOnlyList<ReadingLookupHistoryRow>> ReadLookupHistoryAsync(
+        LessonReference lesson,
+        LessonIndex? index,
+        CancellationToken cancellation)
+    {
+        await using var connection = await database.OpenAsync(cancellation);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT page_id, control_id, control_kind, target_ref, open_count, audio_replay_count, vi_reveal_count, last_dwell_ms, last_opened_at
+            FROM study_lookup_history
+            WHERE document_id = @document
+            ORDER BY last_opened_at DESC, page_id, control_id
+            LIMIT 200
+            """;
+        command.Parameters.AddWithValue("@document", lesson.DocumentId!.Value.ToString("D"));
+        var rows = new List<ReadingLookupHistoryRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        while (await reader.ReadAsync(cancellation))
+        {
+            var pageId = reader.GetString(0);
+            var controlId = reader.GetString(1);
+            var kind = reader.GetString(2);
+            var targetRef = reader.GetString(3);
+            var label = index?.SpatialControls.GetValueOrDefault((pageId, controlId))?.Label ?? targetRef;
+            rows.Add(new ReadingLookupHistoryRow(
+                pageId,
+                controlId,
+                kind,
+                targetRef,
+                label,
+                reader.GetInt32(4),
+                reader.GetInt32(5),
+                reader.GetInt32(6),
+                reader.GetInt32(7),
+                DateTime.SpecifyKind(reader.GetDateTime(8), DateTimeKind.Utc)));
+        }
+        return rows;
     }
 }

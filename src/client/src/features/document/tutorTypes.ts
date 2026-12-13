@@ -83,6 +83,41 @@ export type TutorRequest = {
   reply?: TutorReply | null;
 };
 
+export type PublicWordSupport = {
+  controlId: string;
+  surfaceForm: string;
+  lemma: string;
+  partOfSpeech?: string | null;
+  phonetic?: string | null;
+  meaningEn: string;
+  exampleEn: string;
+  hasVietnamese: boolean;
+};
+
+export type PageReadingSupport = {
+  vietnameseDelaySeconds: number;
+  words: PublicWordSupport[];
+};
+
+export type WordVietnameseReveal = {
+  controlId: string;
+  meaningVi: string;
+  noteVi?: string | null;
+};
+
+export type ReadingLookupHistoryRow = {
+  pageId: string;
+  controlId: string;
+  kind: "word" | "sentence";
+  targetRef: string;
+  label: string;
+  openCount: number;
+  audioReplayCount: number;
+  viRevealCount: number;
+  lastDwellMs: number;
+  lastOpenedAt: string;
+};
+
 export type StudyMethods = {
   CanRevealStudyAnswers: [
     args: [pageId: string, exerciseId: string],
@@ -112,4 +147,14 @@ export type StudyMethods = {
     args: [pageId: string, scenario: string, target: string | null],
     result: TutorRequest,
   ];
+  ReadPageReadingSupport: [args: [pageId: string], result: PageReadingSupport];
+  RecordReadingLookup: [
+    args: [pageId: string, controlId: string, audioReplay: boolean],
+    result: void,
+  ];
+  RevealWordVietnamese: [
+    args: [pageId: string, controlId: string, dwellMs: number],
+    result: WordVietnameseReveal | null,
+  ];
+  ReadReadingLookupHistory: [args: [], result: ReadingLookupHistoryRow[]];
 };

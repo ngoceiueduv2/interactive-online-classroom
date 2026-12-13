@@ -75,6 +75,30 @@
                 "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
                 "label": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
                 "file": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.mp3$" },
+                "spanPageIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" }
+                },
+                "segments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 40,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "label", "startSec", "endSec"],
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
+                      "label": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" },
+                      "pageId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
+                      "startSec": { "type": "number", "minimum": 0, "maximum": 21600 },
+                      "endSec": { "type": "number", "exclusiveMinimum": 0, "maximum": 21600 }
+                    }
+                  }
+                },
                 "region": { "$ref": "#/$defs/rect" },
                 "markers": {
                   "type": "array",
@@ -86,7 +110,10 @@
                     "required": ["region"],
                     "properties": {
                       "region": { "$ref": "#/$defs/rect" },
-                      "label": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" }
+                      "label": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S" },
+                      "segmentId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$" },
+                      "startSec": { "type": "number", "minimum": 0, "maximum": 21600 },
+                      "endSec": { "type": "number", "exclusiveMinimum": 0, "maximum": 21600 }
                     }
                   }
                 }
@@ -119,6 +146,10 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.(png|jpg|jpeg|webp|svg)$"
           },
           "metadata": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.json$"
+          },
+          "spatial": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.json$"
           }

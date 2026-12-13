@@ -28,5 +28,8 @@
       "RefreshToken": "",
       "RootFolderId": ""
     }
+  },
+  "Study": {
+    "WordVietnameseDelaySeconds": 15
   }
 }

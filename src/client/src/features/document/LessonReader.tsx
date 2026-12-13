@@ -10,10 +10,18 @@ import {
 } from "react";
 import { getManifest, type LessonReference, type Manifest } from "./contracts";
 import { LessonPages, type Frame } from "./LessonPages";
+import { AudioTaskbar } from "./AudioTaskbar";
+import { LessonAudioController } from "./LessonAudioController";
 import { PageAudio } from "./PageAudio";
 import { PageVideo } from "./PageVideo";
+import {
+  getSpatialPage,
+  resolveTracksForPage,
+  type TutorSpatialPage,
+} from "./spatialReading";
+import { useMediaAudioTrack } from "./useMediaAudioTrack";
 import { ControlIcon } from "../classroom/ControlIcon";
-import type { Point } from "./learningTypes";
+import type { Point, Role } from "./learningTypes";
 import type { ListeningCue, LiveStudy, StudyViewport } from "./LiveStudy";
 import styles from "./reader.module.css";
 
@@ -52,6 +60,8 @@ const words = {
 
 type Props = {
   lesson: LessonReference;
+  role: Role;
+  selfStudy: boolean;
   language: keyof typeof words;
   active: boolean;
   showTitle: boolean;
@@ -68,13 +78,19 @@ type Props = {
   onCursor?: (page: string, point: Point) => void;
   viewport?: StudyViewport;
   onViewport?: LiveStudy["viewport"];
-  overlay?: (frame: Frame) => ReactNode;
+  overlay?: (
+    frame: Frame,
+    audioController: LessonAudioController,
+    spatialPage: TutorSpatialPage | null,
+  ) => ReactNode;
   panel?: (frame: Frame, manifest?: Manifest) => ReactNode;
   tools?: (manifest: Manifest, frame?: Frame) => ReactNode;
 };
 
 export default function LessonReader({
   lesson,
+  role,
+  selfStudy,
   language,
   active,
   showTitle,
@@ -98,6 +114,10 @@ export default function LessonReader({
   const text = words[language];
   const scroller = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
+  const lessonAudioRef = useRef<HTMLAudioElement>(null);
+  const wordAudioRef = useRef<HTMLAudioElement>(null);
+  const [audioController] = useState(() => new LessonAudioController());
+  const [spatialPage, setSpatialPage] = useState<TutorSpatialPage | null>(null);
   const [manager, setManager] = useState<LessonPages>();
   const [frame, setFrame] = useState<Frame>();
   const [local, setLocal] = useState(0);
@@ -128,6 +148,84 @@ export default function LessonReader({
     [index, manifest],
   );
   const { id, version, title, manifestPath } = lesson;
+  const currentPageDef = manifest?.pages[index];
+  const resolvedTracks = useMemo(
+    () => resolveTracksForPage(manifest, index),
+    [manifest, index],
+  );
+  const hasSentences = useMemo(
+    () =>
+      Boolean(
+        spatialPage?.controls.some(
+          (ctrl) => ctrl.kind === "sentence" && ctrl.audioClip !== undefined,
+        ),
+      ),
+    [spatialPage],
+  );
+
+  useMediaAudioTrack(lessonAudioRef, onLessonAudio);
+
+  useEffect(() => {
+    audioController.attachElements(
+      lessonAudioRef.current,
+      wordAudioRef.current,
+    );
+    return () => audioController.dispose();
+  }, [audioController]);
+
+  const jumpById = useCallback(
+    (targetPageId: string) => {
+      const targetIndex =
+        manifest?.pages.findIndex((p) => p.id === targetPageId) ?? -1;
+      if (targetIndex < 0) return;
+      setLocal(targetIndex);
+      onPage?.(targetPageId);
+      scroller.current?.scrollTo(0, 0);
+    },
+    [manifest, onPage],
+  );
+
+  useEffect(() => {
+    audioController.configure({
+      manifest,
+      manifestPath,
+      onListen,
+      onNavigatePage: jumpById,
+    });
+  }, [audioController, manifest, manifestPath, onListen, jumpById]);
+
+  useEffect(() => {
+    if (!manifest || !currentPageDef?.spatial) {
+      setSpatialPage(null);
+      return;
+    }
+    const controller = new AbortController();
+    void getSpatialPage(
+      manifestPath,
+      manifest,
+      currentPageDef,
+      controller.signal,
+    )
+      .then((loaded) => {
+        if (!controller.signal.aborted) setSpatialPage(loaded);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSpatialPage(null);
+      });
+    return () => controller.abort();
+  }, [manifest, manifestPath, currentPageDef]);
+
+  useEffect(() => {
+    audioController.setPageContext(
+      currentPageDef?.id,
+      resolvedTracks,
+      spatialPage?.pageId === currentPageDef?.id ? spatialPage : null,
+    );
+  }, [audioController, currentPageDef?.id, resolvedTracks, spatialPage]);
+
+  useEffect(() => {
+    audioController.applyCue(listening ?? undefined);
+  }, [audioController, listening, manifest, resolvedTracks]);
 
   useEffect(() => {
     if (manifest) onManifest?.(manifest);
@@ -276,84 +374,98 @@ export default function LessonReader({
       onCompositionEndCapture={() => onComposition?.(false)}
       onBlurCapture={() => onComposition?.(false)}
     >
-      <div className={styles.controls}>
-        <div className={styles.navigation}>
-          {manifest?.sections && (
-            <select
-              aria-label={text.contents}
-              disabled={followTeacher}
-              title={currentSection?.label ?? text.contents}
-              value={currentSection?.pageId ?? ""}
-              onChange={(event) =>
-                jump(
-                  manifest.pages.findIndex(
-                    (page) => page.id === event.currentTarget.value,
-                  ),
-                )
-              }
+      <audio ref={lessonAudioRef} data-lesson-audio preload="none" />
+      <audio ref={wordAudioRef} data-word-audio preload="none" />
+      <div className={styles.header}>
+        <div className={styles.controls}>
+          <div className={styles.navigation}>
+            {manifest?.sections && (
+              <select
+                aria-label={text.contents}
+                disabled={followTeacher}
+                title={currentSection?.label ?? text.contents}
+                value={currentSection?.pageId ?? ""}
+                onChange={(event) =>
+                  jump(
+                    manifest.pages.findIndex(
+                      (page) => page.id === event.currentTarget.value,
+                    ),
+                  )
+                }
+              >
+                <option value="" disabled>
+                  {text.contents}
+                </option>
+                {manifest.sections.map((section) => (
+                  <option key={section.id} value={section.pageId}>
+                    {section.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              aria-label={text.previous}
+              title={text.previous}
+              disabled={index <= 0}
+              onClick={() => jump(index - 1)}
             >
-              <option value="" disabled>
-                {text.contents}
-              </option>
-              {manifest.sections.map((section) => (
-                <option key={section.id} value={section.pageId}>
-                  {section.label}
+              <ControlIcon name="back" />
+            </button>
+            <select
+              aria-label={text.page}
+              disabled={!manifest}
+              value={index}
+              onChange={(event) => jump(Number(event.target.value))}
+            >
+              {manifest?.pages.map((page, i) => (
+                <option key={page.id} value={i}>
+                  {page.label ?? `${i + 1} / ${manifest.pages.length}`}
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              aria-label={text.next}
+              title={text.next}
+              disabled={!manifest || index + 1 >= manifest.pages.length}
+              onClick={() => jump(index + 1)}
+            >
+              <ControlIcon name="next" />
+            </button>
+          </div>
+          {followTeacher && (
+            <span className={styles.following}>
+              {language === "vi" ? "Theo trang giáo viên" : "Following teacher"}
+            </span>
           )}
-          <button
-            type="button"
-            aria-label={text.previous}
-            title={text.previous}
-            disabled={index <= 0}
-            onClick={() => jump(index - 1)}
-          >
-            <ControlIcon name="back" />
-          </button>
-          <select
-            aria-label={text.page}
-            disabled={!manifest}
-            value={index}
-            onChange={(event) => jump(Number(event.target.value))}
-          >
-            {manifest?.pages.map((page, i) => (
-              <option key={page.id} value={i}>
-                {page.label ?? `${i + 1} / ${manifest.pages.length}`}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            aria-label={text.next}
-            title={text.next}
-            disabled={!manifest || index + 1 >= manifest.pages.length}
-            onClick={() => jump(index + 1)}
-          >
-            <ControlIcon name="next" />
-          </button>
+          <DocumentZoom zoom={zoom} setZoom={setZoom} text={text} />
+          {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
+          {active && videos && (
+            <PageVideo
+              key={
+                manifestPath +
+                ":" +
+                videos.map((clip) => clip.id + "/" + clip.file).join(",")
+              }
+              clips={videos}
+              manifestPath={manifestPath}
+              language={language}
+              onTrack={onLessonVideoAudio}
+            />
+          )}
+          {manifest && tools?.(manifest, active ? frame : undefined)}
         </div>
-        {followTeacher && (
-          <span className={styles.following}>
-            {language === "vi" ? "Theo trang giáo viên" : "Following teacher"}
-          </span>
-        )}
-        <DocumentZoom zoom={zoom} setZoom={setZoom} text={text} />
-        {showTitle && <strong title={lesson.title}>{lesson.title}</strong>}
-        {active && videos && (
-          <PageVideo
-            key={
-              manifestPath +
-              ":" +
-              videos.map((clip) => clip.id + "/" + clip.file).join(",")
-            }
-            clips={videos}
-            manifestPath={manifestPath}
+        {active && resolvedTracks.length > 0 && (
+          <AudioTaskbar
+            controller={audioController}
             language={language}
-            onTrack={onLessonVideoAudio}
+            role={role}
+            selfStudy={selfStudy}
+            hasSentences={hasSentences}
+            onJumpPage={jumpById}
           />
         )}
-        {manifest && tools?.(manifest, active ? frame : undefined)}
       </div>
       <div className={styles.content}>
         <div
@@ -381,22 +493,24 @@ export default function LessonReader({
               }}
             >
               <div className={styles.canvas} ref={slot} />
-              {overlay?.(frame)}
+              {overlay?.(
+                frame,
+                audioController,
+                spatialPage?.pageId === frame.metadata.pageId
+                  ? spatialPage
+                  : null,
+              )}
               {shownPage?.audio?.length ? (
                 <PageAudio
                   key={shownPage.id}
                   clips={shownPage.audio}
-                  manifestPath={manifestPath}
+                  pageId={shownPage.id}
+                  pageLabel={shownPage.label}
+                  controller={audioController}
                   language={language}
-                  onTrack={onLessonAudio}
-                  cue={
-                    listening?.pageId === shownPage.id ? listening : undefined
-                  }
-                  onListen={
-                    onListen &&
-                    ((clip, playing, position) =>
-                      onListen(shownPage.id, clip, playing, position))
-                  }
+                  cue={listening ?? undefined}
+                  controlsClassAudio={!!onListen}
+                  lockedByTeacher={role === "student" && !selfStudy}
                 />
               ) : null}
             </div>

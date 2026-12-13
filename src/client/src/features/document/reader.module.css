@@ -11,6 +11,10 @@
 .reader[hidden] {
   display: none;
 }
+.header {
+  display: grid;
+  min-width: 0;
+}
 .controls {
   display: flex;
   align-items: center;

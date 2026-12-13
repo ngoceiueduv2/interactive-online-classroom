@@ -81,6 +81,59 @@ internal sealed partial class ClassroomHub
     public Task<IReadOnlyList<StudyCard>> ReadStudyCards(Guid documentId) =>
         StudyAsync(documentId, learning.StudyCardsAsync);
 
+    public Task<PageReadingSupport> ReadPageReadingSupport(Guid documentId, string pageId) =>
+        StudyAsync(documentId, async (lesson, cancellation) =>
+        {
+            var index = await StudyPageAsync(lesson, pageId);
+            return await readingSupport.ReadPageSupportAsync(lesson, index, pageId, cancellation);
+        });
+
+    public async Task RecordReadingLookup(Guid documentId, string pageId, string controlId, bool audioReplay)
+    {
+        ValidateExercise(pageId, controlId);
+        await StudyAsync(documentId, async (lesson, cancellation) =>
+        {
+            var index = await StudyPageAsync(lesson, pageId);
+            if (!index.SpatialControls.TryGetValue((pageId, controlId), out var control) ||
+                control.Kind is not ("word" or "sentence"))
+                throw new HubException("Invalid reading control.");
+            await learning.RecordReadingLookupAsync(lesson, control, audioReplay, cancellation);
+            return true;
+        });
+    }
+
+    public Task<WordVietnameseReveal?> RevealWordVietnamese(Guid documentId, string pageId, string controlId, int dwellMs)
+    {
+        ValidateExercise(pageId, controlId);
+        var minDelayMs = readingSupport.GetDelaySeconds() * 1000 - 500;
+        if (dwellMs < minDelayMs || dwellMs > 3_600_000)
+            throw new HubException("Please read the English explanation first.");
+        return StudyAsync<WordVietnameseReveal?>(documentId, async (lesson, cancellation) =>
+        {
+            var index = await StudyPageAsync(lesson, pageId);
+            if (!index.SpatialControls.TryGetValue((pageId, controlId), out var control) || control.Kind != "word")
+                throw new HubException("Invalid reading word.");
+            var reveal = await readingSupport.ReadWordVietnameseAsync(lesson, index, pageId, controlId, cancellation);
+            if (reveal is not null)
+                await learning.RecordVietnameseRevealAsync(lesson, control, dwellMs, cancellation);
+            return reveal;
+        });
+    }
+
+    public async Task<IReadOnlyList<ReadingLookupHistoryRow>> ReadReadingLookupHistory(Guid documentId)
+    {
+        var cancellation = Context.ConnectionAborted;
+        var member = await rooms.GetMemberAsync(Context.ConnectionId, false, cancellation);
+        async Task<IReadOnlyList<ReadingLookupHistoryRow>> Read(LessonReference lesson, CancellationToken token)
+        {
+            var index = await catalog.ReadAsync(lesson.Id, lesson.Version, token);
+            return await learning.ReadLookupHistoryAsync(lesson, index, token);
+        }
+        if (member.Role == "teacher")
+            return await Read(member.RequireDocument(documentId), cancellation);
+        return await StudyAsync(documentId, Read);
+    }
+
     public async Task SaveStudyCard(Guid documentId, string pageId, string note, string example)
     {
         if (string.IsNullOrWhiteSpace(note) || note.Length > 480 || example is null || example.Length > 300)

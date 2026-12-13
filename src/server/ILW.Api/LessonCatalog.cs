@@ -12,10 +12,12 @@ internal sealed record LessonReference(string Id, int Version, string Title)
 internal sealed record CatalogField(string Id, string QuestionId, string PageId, string Type, int? MaxLength,
     bool Multiline, IReadOnlySet<string> Options);
 internal sealed record LessonSection(string Id, string Label, string PageId);
+internal sealed record SpatialControlRef(string ControlId, string PageId, string Kind, string Label, string TargetRefId);
 internal sealed record LessonIndex(LessonReference Reference, byte[] Hash, IReadOnlyList<string> Pages,
     IReadOnlyDictionary<string, CatalogField> Fields, IReadOnlyDictionary<string, IReadOnlySet<string>> Audio,
     IReadOnlyDictionary<(string Page, string Exercise), IReadOnlySet<string>> Exercises,
-    IReadOnlyList<LessonSection> Sections);
+    IReadOnlyList<LessonSection> Sections,
+    IReadOnlyDictionary<(string Page, string Control), SpatialControlRef> SpatialControls);
 
 internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment environment) : IDisposable
 {
@@ -70,8 +72,11 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
             var pageIds = new HashSet<string>(StringComparer.Ordinal);
             var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "manifest.json" };
             var fields = new Dictionary<string, CatalogField>(StringComparer.Ordinal);
-            var tracks = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+            var tracks = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
             var exercises = new Dictionary<(string Page, string Exercise), IReadOnlySet<string>>();
+            var spatialControls = new Dictionary<(string Page, string Control), SpatialControlRef>();
+            var pendingSpans = new List<(string ClipId, string[] SpanPageIds)>();
+            var pendingSpatial = new List<(string PageId, string SpatialFile)>();
             foreach (var page in manifest.Pages)
             {
                 if (page is null || !LessonContent.ValidId(page.Id) || !pageIds.Add(page.Id) ||
@@ -84,18 +89,68 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
                         Path.GetExtension(source) is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".svg")) ||
                     !files.Add(source) || content.Find(id, folder, source) is not { Length: > 0 and <= 16 * 1024 * 1024 })
                     throw InvalidPackage();
-                if (page.Audio is { } audio && (audio.Length > 15 ||
-                    audio.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
-                        clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
-                        clip.Region is { } region && !region.Fits() ||
-                        clip.Markers is { } markers && (clip.Region is not null || markers.Length is < 1 or > 6 ||
-                            markers.Any(marker => marker?.Region is not { } box || !box.Fits() || !ValidLabel(marker.Label))) ||
-                        clip.File is null || !clip.File.EndsWith(".mp3", StringComparison.Ordinal) ||
-                        content.Find(id, folder, clip.File) is not { Length: > 0 }) ||
-                    audio.Select(clip => clip.Id).Distinct(StringComparer.Ordinal).Count() != audio.Length))
-                    throw InvalidPackage();
-                if (page.Audio is { Length: > 0 } clips)
-                    tracks.Add(page.Id, clips.Select(clip => clip.Id).ToHashSet(StringComparer.Ordinal));
+                if (page.Audio is { } audio)
+                {
+                    if (audio.Length > 15 ||
+                        audio.Select(clip => clip?.Id).Distinct(StringComparer.Ordinal).Count() != audio.Length)
+                        throw InvalidPackage();
+                    foreach (var clip in audio)
+                    {
+                        if (clip is null || !LessonContent.ValidId(clip.Id) ||
+                            clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
+                            clip.Region is { } region && !region.Fits() ||
+                            clip.File is null || !clip.File.EndsWith(".mp3", StringComparison.Ordinal) ||
+                            content.Find(id, folder, clip.File) is not { Length: > 0 })
+                            throw InvalidPackage();
+                        var segmentIds = new HashSet<string>(StringComparer.Ordinal);
+                        if (clip.Segments is { } segments)
+                        {
+                            if (segments.Length is < 1 or > 40) throw InvalidPackage();
+                            foreach (var seg in segments)
+                            {
+                                if (seg is null || !LessonContent.ValidId(seg.Id) || !segmentIds.Add(seg.Id) ||
+                                    string.IsNullOrWhiteSpace(seg.Label) || !ValidLabel(seg.Label) ||
+                                    !double.IsFinite(seg.StartSec) || !double.IsFinite(seg.EndSec) ||
+                                    seg.StartSec < 0 || seg.EndSec <= seg.StartSec || seg.EndSec > 21600 ||
+                                    seg.PageId is not null && !LessonContent.ValidId(seg.PageId))
+                                    throw InvalidPackage();
+                            }
+                        }
+                        if (clip.Markers is { } markers)
+                        {
+                            if (clip.Region is not null || markers.Length is < 1 or > 6) throw InvalidPackage();
+                            foreach (var marker in markers)
+                            {
+                                if (marker?.Region is not { } box || !box.Fits() || !ValidLabel(marker.Label))
+                                    throw InvalidPackage();
+                                if (marker.StartSec.HasValue != marker.EndSec.HasValue)
+                                    throw InvalidPackage();
+                                if (marker.StartSec.HasValue &&
+                                    (!double.IsFinite(marker.StartSec.Value) || !double.IsFinite(marker.EndSec!.Value) ||
+                                     marker.StartSec.Value < 0 || marker.EndSec.Value <= marker.StartSec.Value || marker.EndSec.Value > 21600))
+                                    throw InvalidPackage();
+                                if (marker.SegmentId is not null &&
+                                    (!LessonContent.ValidId(marker.SegmentId) || segmentIds.Count > 0 && !segmentIds.Contains(marker.SegmentId)))
+                                    throw InvalidPackage();
+                            }
+                        }
+                        if (clip.SpanPageIds is { } spanPages)
+                        {
+                            if (spanPages.Length is < 1 or > 6 || spanPages.Any(p => !LessonContent.ValidId(p)) ||
+                                spanPages.Distinct(StringComparer.Ordinal).Count() != spanPages.Length)
+                                throw InvalidPackage();
+                            pendingSpans.Add((clip.Id, spanPages));
+                        }
+                        if (!tracks.TryGetValue(page.Id, out var set)) tracks[page.Id] = set = new HashSet<string>(StringComparer.Ordinal);
+                        set.Add(clip.Id);
+                    }
+                }
+                if (page.Spatial is { } spatialName)
+                {
+                    if (!spatialName.EndsWith(".json", StringComparison.Ordinal) || !files.Add(spatialName))
+                        throw InvalidPackage();
+                    pendingSpatial.Add((page.Id, spatialName));
+                }
                 if (page.Video is { } video && (video.Length is < 1 or > 6 ||
                     video.Any(clip => clip is null || !LessonContent.ValidId(clip.Id) ||
                         clip.Label is not { Length: >= 1 and <= 80 } || string.IsNullOrWhiteSpace(clip.Label) ||
@@ -143,6 +198,44 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
                     }
                 }
             }
+            foreach (var (clipId, spanPages) in pendingSpans)
+            {
+                foreach (var spanned in spanPages)
+                {
+                    if (!pageIds.Contains(spanned)) throw InvalidPackage();
+                    if (!tracks.TryGetValue(spanned, out var set)) tracks[spanned] = set = new HashSet<string>(StringComparer.Ordinal);
+                    set.Add(clipId);
+                }
+            }
+            foreach (var (pageId, spatialFile) in pendingSpatial)
+            {
+                var spatialInfo = content.Find(id, folder, spatialFile) ?? throw InvalidPackage();
+                if (spatialInfo.Length > 256 * 1024) throw InvalidPackage();
+                var spatial = await LoadAsync<SpatialPage>(spatialInfo, digest, cancellationToken);
+                if (spatial.SchemaVersion != 1 || spatial.LessonId != id || spatial.Version != version ||
+                    spatial.PageId != pageId || spatial.Controls is not { Length: <= 160 })
+                    throw InvalidPackage();
+                foreach (var ctrl in spatial.Controls)
+                {
+                    if (ctrl is null || !LessonContent.ValidId(ctrl.ControlId) ||
+                        ctrl.Kind is not ("word" or "sentence" or "coach" or "hotspot") ||
+                        string.IsNullOrWhiteSpace(ctrl.Label) || ctrl.Label.Length > 140 ||
+                        ctrl.Regions is not { Length: >= 1 and <= 12 } ||
+                        ctrl.Regions.Any(region => region is null || !region.Fits()))
+                        throw InvalidPackage();
+                    if (ctrl.WordAudioFile is { } wordAudio &&
+                        (!wordAudio.EndsWith(".mp3", StringComparison.Ordinal) || content.Find(id, folder, wordAudio) is not { Length: > 0 }))
+                        throw InvalidPackage();
+                    if (ctrl.AudioClip is { } ac &&
+                        (!LessonContent.ValidId(ac.TrackId) || !double.IsFinite(ac.StartSec) || !double.IsFinite(ac.EndSec) ||
+                         ac.StartSec < 0 || ac.EndSec <= ac.StartSec || ac.EndSec > 21600))
+                        throw InvalidPackage();
+                    var targetRef = string.IsNullOrWhiteSpace(ctrl.TargetRefId) ? ctrl.ControlId : ctrl.TargetRefId.Trim();
+                    if (targetRef.Length > 100 || !spatialControls.TryAdd((pageId, ctrl.ControlId),
+                        new SpatialControlRef(ctrl.ControlId, pageId, ctrl.Kind, ctrl.Label.Trim(), targetRef)))
+                        throw InvalidPackage();
+                }
+            }
             if (manifest.Sections is { } sections)
             {
                 if (sections.Length is < 1 or > 200) throw InvalidPackage();
@@ -157,8 +250,9 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
                     previous = index;
                 }
             }
-            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, tracks, exercises,
-                manifest.Sections?.OfType<LessonSection>().ToArray() ?? []);
+            var readOnlyTracks = tracks.ToDictionary(pair => pair.Key, pair => (IReadOnlySet<string>)pair.Value, StringComparer.Ordinal);
+            var package = new LessonIndex(new(id, version, manifest.Title), digest.GetHashAndReset(), pages, fields, readOnlyTracks, exercises,
+                manifest.Sections?.OfType<LessonSection>().ToArray() ?? [], spatialControls);
             cache.Set(key, package, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) });
             return package;
         }
@@ -181,16 +275,20 @@ internal sealed class LessonCatalog(LessonContent content, IWebHostEnvironment e
     private static InvalidDataException InvalidPackage() => new("Invalid lesson package metadata.");
 
     private sealed record Manifest(int SchemaVersion, string LessonId, int Version, string Title, Asset[] Pages, LessonSection?[]? Sections);
-    private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio, VideoClip?[]? Video);
+    private sealed record Asset(string Id, string? Pdf, string? Image, string Metadata, string? Label, AudioClip[]? Audio, VideoClip?[]? Video, string? Spatial);
     private sealed record VideoClip(string Id, string Label, string File);
     private static bool ValidLabel(string? label) => label is null || label.Length <= 100 && !string.IsNullOrWhiteSpace(label);
-    private sealed record AudioClip(string Id, string Label, string File, Region? Region, AudioMarker?[]? Markers);
-    private sealed record AudioMarker(Region? Region, string? Label);
+    private sealed record AudioSegment(string Id, string Label, string? PageId, double StartSec, double EndSec);
+    private sealed record AudioClip(string Id, string Label, string File, Region? Region, AudioMarker?[]? Markers, string[]? SpanPageIds, AudioSegment?[]? Segments);
+    private sealed record AudioMarker(Region? Region, string? Label, string? SegmentId, double? StartSec, double? EndSec);
     private sealed record Region(double X, double Y, double Width, double Height)
     {
         public bool Fits() => X >= 0 && Y >= 0 && Width > 0 && Height > 0 &&
             X + Width <= 1.000000001 && Y + Height <= 1.000000001;
     }
+    private sealed record SpatialAudioClip(string TrackId, double StartSec, double EndSec);
+    private sealed record SpatialControl(string ControlId, string Kind, string Label, string? TargetRefId, Region?[]? Regions, string? WordAudioFile, SpatialAudioClip? AudioClip);
+    private sealed record SpatialPage(int SchemaVersion, string LessonId, int Version, string PageId, SpatialControl?[]? Controls);
     private sealed record Page(int SchemaVersion, string LessonId, int Version, string PageId, Field[] Fields, Exercise?[]? Exercises);
     private sealed record Exercise(string Id, string Label, Region? Region, string[] FieldIds);
     private sealed record Field(string Id, string QuestionId, string Type, int? MaxLength, bool? Multiline, Option[]? Options,

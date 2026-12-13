@@ -2,6 +2,7 @@
 
 | Chủ đề | Báo cáo |
 |---|---|
+| Thanh điều khiển đọc (Audio Taskbar), đọc câu/từ & tra từ cổng chờ | [Tích hợp, schema hai chiều và bằng chứng E2E](069-interactive-reading-taskbar-and-word-lookup.md) |
 | Gia cố ghi hình Drive, kết nối lại và lưu bài làm | [Thay đổi, kiểm thử và việc còn lại](068-recording-and-reconnect-hardening.md) |
 | Review độc lập: học bài, ghi hình và lưu Drive | [Phát hiện, thiết kế đích và thứ tự sửa](067-independent-core-review.md) |
 | Thực nghiệm 3 Học sinh Độc lập (Giỏi · Khá · Trung bình) trên Chromium `1366×768` & Tinh chỉnh UX Không che khuất | [Phát hiện từ 91 ảnh chụp thực tế, cắt ảnh dẫn chứng tại chỗ và kết quả kiểm thử](066-student-persona-trials-and-ux-refinement.md) |

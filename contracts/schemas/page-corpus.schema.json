@@ -51,6 +51,35 @@
                   "minLength": 1,
                   "maxLength": 80
                 },
+                "controlId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+                },
+                "lemma": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "meaningEn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "meaningVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "partOfSpeech": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "phonetic": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
                 "guideVi": {
                   "type": "string",
                   "minLength": 1,
@@ -83,6 +112,35 @@
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
                 },
                 "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "controlId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+                },
+                "lemma": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "meaningEn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "meaningVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "partOfSpeech": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "phonetic": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 80

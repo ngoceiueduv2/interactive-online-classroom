@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "items": [
+    {
+      "fieldId": "field-q1",
+      "points": 1,
+      "accepted": ["assist"]
+    }
+  ]
+}

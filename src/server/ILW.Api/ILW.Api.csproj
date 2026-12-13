@@ -26,6 +26,10 @@
              Link="lesson-content/lesson-surfaces/v1/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/lesson-reading/v1/*.*"
+             Link="lesson-content/lesson-reading/v1/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../../contracts/examples/rubrics/lesson-001/v1.json"
              Link="private-rubrics/lesson-001/v1.json"
              CopyToOutputDirectory="PreserveNewest"
@@ -44,6 +48,10 @@
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../../contracts/examples/rubrics/lesson-surfaces/v1.corpus.json;../../../contracts/examples/rubrics/lesson-surfaces/v1.tutor.json"
              Link="private-rubrics/lesson-surfaces/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../../contracts/examples/rubrics/lesson-reading/*.*"
+             Link="private-rubrics/lesson-reading/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

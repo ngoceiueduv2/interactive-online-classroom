@@ -124,6 +124,19 @@
         "tier": {
           "enum": ["scripted", "ai1"]
         },
+        "segmentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "wordAudioFile": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,96}\\.mp3$"
+        },
         "audioClip": { "$ref": "#/$defs/audioClipRef" },
         "linkedRegions": {
           "type": "array",

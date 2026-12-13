@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "2.0.0",
+  "bookFamily": "READING_EXPLORER",
+  "bookCode": "RE_1",
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "unitCode": "1A",
+  "unitTitle": "Synthetic Two-Page Reading",
+  "audienceProfileBand": "TEEN_KET_RE1",
+  "allowedMetalanguageTier": "T3_CLAUSE_COLLOCATION",
+  "aiRuntimePolicy": "ADULT_CONFIG_GUARDED",
+  "unitTutorDirectives": {
+    "bookSkillFocusVi": "Nghe đọc theo câu và hiểu nghĩa từ khóa bằng tiếng Anh trước khi xem tiếng Việt.",
+    "aiSystemGuardNote": "Chỉ giải thích theo nội dung bài đọc tổng hợp.",
+    "deterministicRulesVi": [
+      "Giữ đúng nghĩa theo ngữ cảnh bài đọc."
+    ]
+  },
+  "lexicalItems": [
+    {
+      "controlId": "p001-w-intelligent",
+      "lemma": "intelligent",
+      "surfaceForm": "intelligent",
+      "isTargetVocab": true,
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "publicGuide": {
+        "imageryCueVi": "Nhớ từ AI = Artificial Intelligence."
+      },
+      "privateReveal": {
+        "senseVi": "thông minh, có trí tuệ cao",
+        "negativeL1ContrastVi": "Nhấn mạnh năng lực tư duy và học nhanh, không chỉ là chăm chỉ.",
+        "simpleEnglish": "good at thinking, understanding, and learning quickly",
+        "parallelExampleSeed": "Crows are intelligent birds because they can use small sticks as tools."
+      }
+    },
+    {
+      "controlId": "p002-w-assist",
+      "lemma": "assist",
+      "surfaceForm": "assist",
+      "isTargetVocab": true,
+      "gearTier": "GEAR_1_INSTANT_FLOW",
+      "publicGuide": {
+        "imageryCueVi": "Liên tưởng đến từ assistant (người trợ lý)."
+      },
+      "privateReveal": {
+        "senseVi": "hỗ trợ, giúp đỡ",
+        "negativeL1ContrastVi": "Không nhầm với attend (tham dự); assist là động từ giúp đỡ.",
+        "simpleEnglish": "to help someone do a job or task",
+        "parallelExampleSeed": "Local guides assist scientists with finding rare sea turtles."
+      }
+    }
+  ],
+  "sentenceBlueprints": [
+    {
+      "controlId": "p001-s-01",
+      "pageId": "p001",
+      "paragraphId": "A",
+      "sentenceEn": "Dolphins are very intelligent sea animals that solve problems together in the open ocean.",
+      "publicGuide": {
+        "chunksEn": [
+          "Dolphins are very intelligent sea animals",
+          "that solve problems together in the open ocean."
+        ],
+        "coreSvoPromptVi": "Ai là chủ thể chính của câu?",
+        "grammarHingeVi": "Mệnh đề quan hệ 'that solve...' bổ nghĩa cho 'sea animals'."
+      },
+      "privateReveal": {
+        "coreSvoAnswerVi": "Cá heo là loài động vật biển rất thông minh.",
+        "contextualSynthesisVi": "Mở đầu đoạn A giới thiệu trí thông minh của cá heo."
+      }
+    }
+  ],
+  "taskGuides": [
+    {
+      "taskId": "ex-1",
+      "pageId": "p002",
+      "fieldIds": ["field-q1"],
+      "taskArchetype": "BANKED_LEXICAL_CLOZE",
+      "sentinelClass": "LEXICAL_CLOZE_BANK",
+      "publicGuide": {
+        "socraticStep1Vi": "Tìm động từ ở câu đầu đoạn B diễn tả việc giúp ngư dân.",
+        "step2RescueBridgeVi": "Chú ý từ đứng ngay sau 'dolphins' trong câu đầu đoạn B."
+      },
+      "privateReveal": {
+        "skillTag": "VOCAB_IN_CONTEXT",
+        "explanationAfterCheckVi": "Từ 'assist' mang nghĩa giúp đỡ, hỗ trợ."
+      }
+    }
+  ]
+}

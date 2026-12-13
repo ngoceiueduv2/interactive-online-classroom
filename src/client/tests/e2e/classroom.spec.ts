@@ -1305,10 +1305,11 @@ test("opens PDF, PNG and SVG pages and follows the teacher's scroll, drawing and
       })
       .toBe(1);
     await Promise.all([notes(teacher).click(), notes(student).click()]);
-    await teacher.page
-      .getByRole("textbox", { name: "Nội dung ghi chú" })
-      .fill("Ghi chú trên hình học");
-    await teacher.page.getByRole("button", { name: "Thêm ghi chú" }).click();
+    const teacherNoteBox = teacher.page.getByRole("textbox", {
+      name: "Nội dung ghi chú",
+    });
+    await teacherNoteBox.fill("Ghi chú trên hình học");
+    await teacherNoteBox.blur();
     await expect(
       student.page.getByText("Ghi chú trên hình học", { exact: true }),
     ).toBeVisible();
@@ -1978,14 +1979,13 @@ test("restores chat locations locally and preserves shared notes and teacher fee
       name: "Nội dung ghi chú",
     });
     await noteText.fill("Ghi chú tiếng Việt.");
-    await notes(student).getByRole("button", { name: "Thêm ghi chú" }).click();
+    await noteText.blur();
     await expect(notes(teacher).getByText("Ghi chú tiếng Việt.")).toBeVisible();
     await expect(
-      notes(teacher).getByRole("button", { name: "Xóa ghi chú" }),
+      notes(teacher).getByRole("button", { name: "Xóa" }),
     ).toHaveCount(0);
-    await notes(student).getByRole("button", { name: "Sửa ghi chú" }).click();
     await noteText.fill("Ghi chú đã sửa.");
-    await notes(student).getByRole("button", { name: "Lưu ghi chú" }).click();
+    await noteText.blur();
     await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toBeVisible();
 
     await progress(teacher)
@@ -2029,7 +2029,12 @@ test("restores chat locations locally and preserves shared notes and teacher fee
     await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toBeVisible();
     await expect(progress(student).getByText(feedback)).toBeVisible();
     await expect(answer(student)).toHaveValue("Kết quả là 42.");
-    await notes(student).getByRole("button", { name: "Xóa ghi chú" }).click();
+    const reloadedNote = notes(student).getByRole("textbox", {
+      name: "Nội dung ghi chú",
+    });
+    await expect(reloadedNote).toHaveValue("Ghi chú đã sửa.");
+    await reloadedNote.fill("");
+    await reloadedNote.blur();
     await expect(notes(teacher).getByText("Ghi chú đã sửa.")).toHaveCount(0);
 
     const history = await admin.get(

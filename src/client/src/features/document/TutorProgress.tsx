@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LearningWorkspace } from "./LearningWorkspace";
-import type { StudyHistory } from "./tutorTypes";
+import type { ReadingLookupHistoryRow, StudyHistory } from "./tutorTypes";
+import readingStyles from "./reading.module.css";
 import styles from "./tutor.module.css";
 
 type Props = {
@@ -28,6 +29,7 @@ export function TutorProgress({
     query: string | null;
     history: StudyHistory | null;
   }>();
+  const [lookups, setLookups] = useState<ReadingLookupHistoryRow[]>([]);
   useEffect(() => {
     let active = true;
     void workspace.study("ReadStudyHistory", query).then(
@@ -38,10 +40,21 @@ export function TutorProgress({
         if (active) setLoaded({ query, history: null });
       },
     );
+    void workspace.study("ReadReadingLookupHistory").then(
+      (rows) => {
+        if (active) setLookups(rows);
+      },
+      () => {
+        if (active) setLookups([]);
+      },
+    );
     return () => {
       active = false;
     };
   }, [query, workspace]);
+  const visibleLookups = lookups.filter(
+    (item) => !currentPage || item.pageId === currentPage,
+  );
   const history = loaded?.query === query ? loaded.history : undefined;
   const rows =
     history?.exercises.filter(
@@ -205,6 +218,36 @@ export function TutorProgress({
             </ul>
           )}
         </>
+      )}
+      {visibleLookups.length > 0 && (
+        <section
+          className={readingStyles.lookupSection}
+          aria-label="Lịch sử tra từ và nghe lại câu"
+          data-testid="reading-lookup-history"
+        >
+          <h4>Từ và câu đã xem ({visibleLookups.length})</h4>
+          <ul className={readingStyles.lookupList}>
+            {visibleLookups.slice(0, 20).map((item) => (
+              <li
+                key={`${item.pageId}:${item.controlId}`}
+                className={readingStyles.lookupItem}
+              >
+                <strong>
+                  {item.kind === "word" ? "Từ" : "Câu"} · {item.targetRef}
+                </strong>
+                <span className={readingStyles.lookupMeta}>
+                  Trang {item.pageId} · Mở {item.openCount} lần · Nghe lại{" "}
+                  {item.audioReplayCount} lần
+                  {item.kind === "word"
+                    ? item.viRevealCount > 0
+                      ? ` · Xem nghĩa Việt ${item.viRevealCount} lần`
+                      : " · Chưa mở nghĩa Việt"
+                    : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );

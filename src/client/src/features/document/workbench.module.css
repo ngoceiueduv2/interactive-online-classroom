@@ -28,6 +28,10 @@
 .annotation {
   position: absolute;
 }
+.inputFrame,
+.option {
+  z-index: 3;
+}
 .input {
   display: block;
   box-sizing: border-box;

@@ -7,6 +7,9 @@ import {
 } from "react";
 import { useExerciseChecks } from "./ExerciseCheckLayer";
 import type { Frame } from "./LessonPages";
+import type { LessonAudioController } from "./LessonAudioController";
+import { ReadingInteractiveLayer } from "./ReadingInteractiveLayer";
+import type { TutorSpatialPage } from "./spatialReading";
 import {
   latestDraft,
   type AnswerValue,
@@ -31,6 +34,9 @@ export function PageWorkbench({
   live,
   state,
   role,
+  selfStudy,
+  audioController,
+  spatialPage,
   language,
   tool,
   record,
@@ -45,6 +51,9 @@ export function PageWorkbench({
   live: LiveStudy;
   state: ReturnType<LearningWorkspace["snapshot"]>;
   role: Role;
+  selfStudy: boolean;
+  audioController: LessonAudioController;
+  spatialPage: TutorSpatialPage | null;
   language: Language;
   tool: Tool;
   record: (stroke: Stroke, removed: boolean) => void;
@@ -157,6 +166,17 @@ export function PageWorkbench({
     );
   return (
     <div className={styles.sheet} data-editable={valid && tool === "select"}>
+      <ReadingInteractiveLayer
+        spatialPage={spatialPage}
+        controller={audioController}
+        workspace={workspace}
+        pageId={pageId}
+        role={role}
+        selfStudy={selfStudy}
+        canLookup={canCheck && state.online}
+        language={language}
+        disabled={tool !== "select"}
+      />
       {exerciseActions}
       {box && (
         <div

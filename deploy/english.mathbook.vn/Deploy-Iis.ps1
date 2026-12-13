@@ -106,6 +106,9 @@ if ($settings.Recording) {
         if ($field) { $values["Recording__GoogleDrive__${name}"] = $field }
     }
 }
+if ($settings.Study -and $null -ne $settings.Study.WordVietnameseDelaySeconds) {
+    $values.Study__WordVietnameseDelaySeconds = [string]$settings.Study.WordVietnameseDelaySeconds
+}
 $environment = $module.SelectSingleNode('environmentVariables')
 if (!$environment) { $environment = $module.AppendChild($config.CreateElement('environmentVariables')) }
 foreach ($value in $values.GetEnumerator()) {
@@ -121,6 +124,14 @@ Set-Content (Join-Path $release 'wwwroot/release.txt') $id -NoNewline
 if ($Action -eq 'Prepare') {
     Write-Output $release
     return
+}
+
+$previousDb = $env:ConnectionStrings__LearningDb
+try {
+    $env:ConnectionStrings__LearningDb = $settings.ConnectionString
+    dotnet (Join-Path $release 'ILW.Api.dll') migrate-db
+} finally {
+    $env:ConnectionStrings__LearningDb = $previousDb
 }
 
 icacls.exe $release /grant "IIS AppPool\${pool}:(OI)(CI)(RX)" | Out-Null

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "lessonId": "lesson-reading",
+  "version": 1,
+  "pages": {
+    "p002": {
+      "ex-1": {
+        "fieldIds": ["field-q1"],
+        "skill": "Vocabulary in Context",
+        "hintVi": "Tìm động từ chỉ hành động cá heo giúp ngư dân trong đoạn B.",
+        "explanationVi": "Động từ assist mang nghĩa giúp đỡ, hỗ trợ ai đó làm việc."
+      }
+    }
+  }
+}

@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.SignalR;
 using MySqlConnector;
 
 internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, LearningStore learning, LessonCatalog catalog,
-    LessonRubrics rubrics, TutorContent tutor, TutorProvider provider, IConfiguration configuration,
-    RecordingPolicy recordingPolicy, RecordingLibrary recordings) : Hub
+    LessonRubrics rubrics, TutorContent tutor, ReadingSupportContent readingSupport, TutorProvider provider,
+    IConfiguration configuration, RecordingPolicy recordingPolicy, RecordingLibrary recordings) : Hub
 {
     public async Task<JoinResult> Join(string token, string resumeKey, long? retainedEpoch)
     {
@@ -50,15 +50,22 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
     public Task ReportRecordingStorage(Guid id, string? code) =>
         rooms.SetRecordingStorageIssueAsync(Context.ConnectionId, id, code, Context.ConnectionAborted);
 
-    public async Task SetListening(Guid documentId, string page, string clip, bool playing, double position)
+    public Task SetListening(Guid documentId, string page, string clip, bool playing, double position) =>
+        SetListeningRange(documentId, page, clip, playing, position, 1.0, null, null);
+
+    public async Task SetListeningRange(Guid documentId, string page, string clip, bool playing, double position,
+        double rate, double? endPosition, string? controlId)
     {
         var member = await rooms.GetMemberAsync(Context.ConnectionId, false, Context.ConnectionAborted);
-        if (member.Role != "teacher" || !double.IsFinite(position) || position is < 0 or > 21600)
+        if (member.Role != "teacher" || !double.IsFinite(position) || position is < 0 or > 21600 ||
+            !double.IsFinite(rate) || rate is < 0.5 or > 2.0 ||
+            endPosition is { } end && (!double.IsFinite(end) || (playing ? end <= position : end < position) || end > 21600) ||
+            controlId is not null && !LessonContent.ValidId(controlId))
             throw new HubException("Invalid classroom audio command.");
         var document = await StudyPageAsync(member.RequireDocument(documentId), page);
         if (!document.Audio.TryGetValue(page, out var tracks) || !tracks.Contains(clip))
             throw new HubException("Invalid classroom audio track.");
-        await rooms.SetListeningAsync(Context.ConnectionId, new(documentId, page, clip, playing, position, 0), Context.ConnectionAborted);
+        await rooms.SetListeningAsync(Context.ConnectionId, new(documentId, page, clip, playing, position, 0, rate, endPosition, controlId), Context.ConnectionAborted);
     }
 
     public async Task<ChatPage> ChatHistory(long? before)
