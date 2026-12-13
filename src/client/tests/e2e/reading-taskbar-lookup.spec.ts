@@ -52,6 +52,13 @@ test("supports two-page audio taskbar, sentence mode, conflict-free word lookup 
     await expect
       .poll(() => lessonAudio.evaluate((el: HTMLAudioElement) => !el.paused))
       .toBe(true);
+    await expect
+      .poll(() =>
+        lessonAudio.evaluate((el: HTMLAudioElement) =>
+          el.currentSrc.startsWith("blob:"),
+        ),
+      )
+      .toBe(true);
 
     // Adjust playback speed via Taskbar.
     await student.getByTestId("audio-speed-select").selectOption("1.25");

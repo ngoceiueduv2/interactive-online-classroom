@@ -40,6 +40,83 @@ type ListenCallback = (
 ) => Promise<void>;
 
 const RATE_STORAGE_KEY = "ilw.audio.rate";
+const MAX_DECODED_WAV_TRACKS = 2;
+
+function isUncompressedWavUrl(url: string): boolean {
+  const clean = url.split(/[?#]/, 1)[0] ?? "";
+  return clean.toLowerCase().endsWith(".wav");
+}
+
+function encodeAudioBufferToWavBlob(buffer: AudioBuffer): Blob {
+  const length = buffer.length;
+  const sampleRate = buffer.sampleRate;
+  const c0 = buffer.getChannelData(0);
+  const c1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+
+  let numChannels = 1;
+  if (c1) {
+    let maxDiff = 0;
+    for (let i = 0; i < length; i += 64) {
+      const diff = Math.abs(c0[i] - c1[i]);
+      if (diff > maxDiff) {
+        maxDiff = diff;
+        if (maxDiff >= 1e-3) break;
+      }
+    }
+    numChannels = maxDiff < 1e-3 ? 1 : 2;
+  }
+
+  const blockAlign = numChannels * 2;
+  const dataBytes = length * blockAlign;
+  const wavBuffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(wavBuffer);
+  const writeAscii = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++) {
+      view.setUint8(offset + i, text.charCodeAt(i));
+    }
+  };
+
+  writeAscii(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, "WAVE");
+  writeAscii(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeAscii(36, "data");
+  view.setUint32(40, dataBytes, true);
+
+  const pcm = new Int16Array(wavBuffer, 44);
+  if (numChannels === 1) {
+    for (let i = 0; i < length; i++) {
+      const s = c0[i];
+      pcm[i] = s <= -1 ? -32768 : s >= 1 ? 32767 : (s * 32767) | 0;
+    }
+  } else if (c1) {
+    for (let i = 0, out = 0; i < length; i++) {
+      const s0 = c0[i];
+      const s1 = c1[i];
+      pcm[out++] = s0 <= -1 ? -32768 : s0 >= 1 ? 32767 : (s0 * 32767) | 0;
+      pcm[out++] = s1 <= -1 ? -32768 : s1 >= 1 ? 32767 : (s1 * 32767) | 0;
+    }
+  }
+
+  return new Blob([wavBuffer], { type: "audio/wav" });
+}
+
+async function decodeUrlToWavBlobUrl(rawUrl: string): Promise<string> {
+  const response = await fetch(rawUrl, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const arrayBuffer = await response.arrayBuffer();
+  const context = new OfflineAudioContext(1, 1, 44100);
+  const decoded = await context.decodeAudioData(arrayBuffer);
+  const blob = encodeAudioBufferToWavBlob(decoded);
+  return URL.createObjectURL(blob);
+}
 
 function readInitialRate(): PlaybackRate {
   try {
@@ -66,6 +143,12 @@ export class LessonAudioController {
   private pageId?: string;
   private sentences: TutorControl[] = [];
   private loadedTrackId?: string;
+  private loadedRawUrl?: string;
+  private loadedPlayableUrl?: string;
+  private readonly wavBlobUrls = new Map<string, string>();
+  private readonly wavInFlight = new Map<string, Promise<string>>();
+  private playRequestSeq = 0;
+  private disposed = false;
   private shared = false;
   private stopAtSec: number | null = null;
   private stopTimer?: number;
@@ -111,6 +194,7 @@ export class LessonAudioController {
     this.audio = lessonAudio;
     this.wordAudio = wordAudio;
     if (this.audio) {
+      this.disposed = false;
       this.audio.playbackRate = this.state.rate;
       this.audio.addEventListener("playing", this.handlePlaying);
       this.audio.addEventListener("pause", this.handlePause);
@@ -128,12 +212,20 @@ export class LessonAudioController {
   }
 
   dispose() {
+    this.disposed = true;
+    this.playRequestSeq++;
     this.clearStopSchedule();
     this.detachListeners();
     this.audio?.pause();
     this.wordAudio?.pause();
     this.audio = null;
     this.wordAudio = null;
+    this.loadedTrackId = undefined;
+    this.loadedRawUrl = undefined;
+    this.loadedPlayableUrl = undefined;
+    this.wavBlobUrls.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
+    this.wavBlobUrls.clear();
+    this.wavInFlight.clear();
   }
 
   configure(options: {
@@ -149,6 +241,7 @@ export class LessonAudioController {
     );
     this.onListen = options.onListen;
     this.onNavigatePage = options.onNavigatePage;
+    this.warmTrack(this.activeTrack());
   }
 
   setPageContext(
@@ -168,9 +261,12 @@ export class LessonAudioController {
 
     // Only pause when leaving the span of the currently loaded track.
     if (pageChanged && this.loadedTrackId && !stillAvailable) {
+      this.playRequestSeq++;
       this.clearStopSchedule();
       this.audio?.pause();
       this.loadedTrackId = undefined;
+      this.loadedRawUrl = undefined;
+      this.loadedPlayableUrl = undefined;
       this.stopAtSec = null;
     }
 
@@ -197,6 +293,9 @@ export class LessonAudioController {
       activeRange: stillAvailable ? this.state.activeRange : null,
       failed: stillAvailable ? this.state.failed : false,
     });
+
+    const nextTrack = tracks.find((item) => item.track.id === nextTrackId);
+    this.warmTrack(nextTrack);
   }
 
   applyCue(cue: ListeningCue | undefined) {
@@ -205,6 +304,7 @@ export class LessonAudioController {
     if (!audio) return;
 
     if (cue === undefined) {
+      this.playRequestSeq++;
       if (this.shared) {
         this.clearStopSchedule();
         audio.pause();
@@ -227,42 +327,16 @@ export class LessonAudioController {
     const controlsClassAudio = !!this.onListen;
     if (controlsClassAudio && this.loadedTrackId === resolved.track.id) return;
 
+    const seq = ++this.playRequestSeq;
     this.shared = true;
     const rate =
       cue.rate && Number.isFinite(cue.rate)
         ? Math.min(2, Math.max(0.5, cue.rate))
         : 1;
-    audio.playbackRate = rate;
-
-    if (this.loadedTrackId !== resolved.track.id) {
-      this.loadedTrackId = resolved.track.id;
-      audio.src = this.folder + resolved.track.file;
-    }
-
     const endPosition =
       typeof cue.endPosition === "number" && Number.isFinite(cue.endPosition)
         ? cue.endPosition
         : null;
-    this.stopAtSec = endPosition;
-
-    const seekAndSync = () => {
-      const elapsed = cue.playing
-        ? Math.max(0, ((Date.now() - cue.at) / 1000) * rate)
-        : 0;
-      const limit =
-        endPosition ??
-        (Number.isFinite(audio.duration) ? audio.duration : Infinity);
-      const target = Math.min(limit, cue.position + elapsed);
-      if (Number.isFinite(target)) audio.currentTime = Math.max(0, target);
-      if (cue.playing && endPosition !== null && target >= endPosition - 0.02) {
-        audio.pause();
-        return;
-      }
-      if (cue.playing && endPosition !== null) this.scheduleStop();
-    };
-
-    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) seekAndSync();
-    else audio.addEventListener("loadedmetadata", seekAndSync, { once: true });
 
     this.update({
       activeTrackId: resolved.track.id,
@@ -274,14 +348,78 @@ export class LessonAudioController {
       blocked: false,
     });
 
-    if (cue.playing) {
-      void audio.play().catch(() => {
-        if (this.cue?.clipId === cue.clipId && this.cue?.playing)
-          this.update({ blocked: true });
-      });
+    const rawUrl = this.folder + resolved.track.file;
+    const applyResolvedSrc = (playableUrl: string) => {
+      const currentAudio = this.audio;
+      if (seq !== this.playRequestSeq || !currentAudio) return;
+
+      currentAudio.playbackRate = rate;
+      if (
+        this.loadedTrackId !== resolved.track.id ||
+        this.loadedPlayableUrl !== playableUrl
+      ) {
+        this.loadedTrackId = resolved.track.id;
+        this.loadedRawUrl = rawUrl;
+        this.loadedPlayableUrl = playableUrl;
+        currentAudio.src = playableUrl;
+      }
+
+      this.stopAtSec = endPosition;
+
+      const seekAndSync = () => {
+        if (seq !== this.playRequestSeq || this.audio !== currentAudio) return;
+        const elapsed = cue.playing
+          ? Math.max(0, ((Date.now() - cue.at) / 1000) * rate)
+          : 0;
+        const limit =
+          endPosition ??
+          (Number.isFinite(currentAudio.duration)
+            ? currentAudio.duration
+            : Infinity);
+        const target = Math.min(limit, cue.position + elapsed);
+        if (Number.isFinite(target)) {
+          currentAudio.currentTime = Math.max(0, target);
+        }
+        if (
+          cue.playing &&
+          endPosition !== null &&
+          target >= endPosition - 0.02
+        ) {
+          currentAudio.pause();
+          return;
+        }
+        if (cue.playing && endPosition !== null) this.scheduleStop();
+      };
+
+      if (currentAudio.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        seekAndSync();
+      } else {
+        currentAudio.addEventListener("loadedmetadata", seekAndSync, {
+          once: true,
+        });
+      }
+
+      if (cue.playing) {
+        void currentAudio.play().catch(() => {
+          if (
+            seq === this.playRequestSeq &&
+            this.cue?.clipId === cue.clipId &&
+            this.cue?.playing
+          ) {
+            this.update({ blocked: true });
+          }
+        });
+      } else {
+        this.clearStopSchedule();
+        currentAudio.pause();
+      }
+    };
+
+    const cached = this.getCachedPlayableUrl(rawUrl);
+    if (cached) {
+      applyResolvedSrc(cached);
     } else {
-      this.clearStopSchedule();
-      audio.pause();
+      void this.resolvePlayableUrl(rawUrl).then(applyResolvedSrc);
     }
   }
 
@@ -290,6 +428,7 @@ export class LessonAudioController {
       (item) => item.track.id === trackId,
     );
     if (!resolved || this.state.activeTrackId === trackId) return;
+    this.playRequestSeq++;
     this.clearStopSchedule();
     this.audio?.pause();
     this.stopAtSec = null;
@@ -300,6 +439,7 @@ export class LessonAudioController {
       activeSentenceId: null,
       failed: false,
     });
+    this.warmTrack(resolved);
   }
 
   setRate(rate: PlaybackRate) {
@@ -407,6 +547,7 @@ export class LessonAudioController {
     if (!active || !this.audio) return;
 
     if (this.state.playing && this.loadedTrackId === active.track.id) {
+      this.playRequestSeq++;
       this.clearStopSchedule();
       this.audio.pause();
       await this.notifyListen(
@@ -502,6 +643,7 @@ export class LessonAudioController {
           Math.abs(this.stopAtSec - rangeEnd) < 0.05));
 
     if (sameTrackPlaying) {
+      this.playRequestSeq++;
       this.clearStopSchedule();
       audio.pause();
       await this.notifyListen(
@@ -643,6 +785,7 @@ export class LessonAudioController {
   async playWord(control: TutorControl, slow = false) {
     // Pause passage audio gently so two voices never overlap, keeping its position intact.
     if (this.audio && !this.audio.paused) {
+      this.playRequestSeq++;
       this.clearStopSchedule();
       this.audio.pause();
     }
@@ -686,13 +829,85 @@ export class LessonAudioController {
     );
   }
 
-  private async seekTrack(resolved: ResolvedTrack, position: number) {
+  private getCachedPlayableUrl(rawUrl: string): string | null {
+    if (
+      isUncompressedWavUrl(rawUrl) ||
+      typeof OfflineAudioContext === "undefined"
+    ) {
+      return rawUrl;
+    }
+    const cached = this.wavBlobUrls.get(rawUrl);
+    if (!cached) return null;
+    // Refresh LRU order.
+    this.wavBlobUrls.delete(rawUrl);
+    this.wavBlobUrls.set(rawUrl, cached);
+    return cached;
+  }
+
+  private resolvePlayableUrl(rawUrl: string): Promise<string> {
+    const cached = this.getCachedPlayableUrl(rawUrl);
+    if (cached) return Promise.resolve(cached);
+
+    const pending = this.wavInFlight.get(rawUrl);
+    if (pending) return pending;
+
+    const task = decodeUrlToWavBlobUrl(rawUrl)
+      .then((blobUrl) => {
+        if (this.disposed) {
+          URL.revokeObjectURL(blobUrl);
+          return rawUrl;
+        }
+        this.wavBlobUrls.delete(rawUrl);
+        this.wavBlobUrls.set(rawUrl, blobUrl);
+        while (this.wavBlobUrls.size > MAX_DECODED_WAV_TRACKS) {
+          const oldestKey = [...this.wavBlobUrls.keys()].find(
+            (key) => key !== rawUrl && key !== this.loadedRawUrl,
+          );
+          if (!oldestKey) break;
+          const oldestBlob = this.wavBlobUrls.get(oldestKey);
+          this.wavBlobUrls.delete(oldestKey);
+          if (oldestBlob) URL.revokeObjectURL(oldestBlob);
+        }
+        return blobUrl;
+      })
+      .catch(() => rawUrl)
+      .finally(() => {
+        this.wavInFlight.delete(rawUrl);
+      });
+
+    this.wavInFlight.set(rawUrl, task);
+    return task;
+  }
+
+  private warmTrack(resolved: ResolvedTrack | undefined) {
+    if (!resolved || !this.folder || this.disposed) return;
+    const rawUrl = this.folder + resolved.track.file;
+    if (isUncompressedWavUrl(rawUrl)) return;
+    void this.resolvePlayableUrl(rawUrl);
+  }
+
+  private async seekTrack(
+    resolved: ResolvedTrack,
+    position: number,
+    seq?: number,
+  ): Promise<boolean> {
+    if (!this.audio) return false;
+    const rawUrl = this.folder + resolved.track.file;
+    const playableUrl = await this.resolvePlayableUrl(rawUrl);
     const audio = this.audio;
-    if (!audio) return;
-    if (this.loadedTrackId !== resolved.track.id) {
+    if (!audio || (seq !== undefined && seq !== this.playRequestSeq)) {
+      return false;
+    }
+
+    if (
+      this.loadedTrackId !== resolved.track.id ||
+      this.loadedPlayableUrl !== playableUrl
+    ) {
       this.loadedTrackId = resolved.track.id;
-      audio.preload = "metadata";
-      audio.src = this.folder + resolved.track.file;
+      this.loadedRawUrl = rawUrl;
+      this.loadedPlayableUrl = playableUrl;
+      audio.preload = "auto";
+      audio.src = playableUrl;
       audio.load();
       await new Promise<void>((resolve) => {
         if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
@@ -703,11 +918,19 @@ export class LessonAudioController {
         audio.addEventListener("loadedmetadata", done, { once: true });
         audio.addEventListener("error", done, { once: true });
       });
+      if (
+        this.audio !== audio ||
+        (seq !== undefined && seq !== this.playRequestSeq)
+      ) {
+        return false;
+      }
     }
+
     const clamped = Number.isFinite(audio.duration)
       ? Math.min(audio.duration, Math.max(0, position))
       : Math.max(0, position);
     audio.currentTime = clamped;
+    return true;
   }
 
   private async playRange(
@@ -719,10 +942,12 @@ export class LessonAudioController {
   ) {
     const audio = this.audio;
     if (!audio) return;
+    const seq = ++this.playRequestSeq;
     this.clearStopSchedule();
     this.update({ failed: false, activeTrackId: resolved.track.id });
     try {
-      await this.seekTrack(resolved, startSec);
+      const ready = await this.seekTrack(resolved, startSec, seq);
+      if (!ready || seq !== this.playRequestSeq || this.audio !== audio) return;
       audio.playbackRate = this.state.rate;
       this.stopAtSec = endSec;
       this.update({
@@ -730,7 +955,13 @@ export class LessonAudioController {
         activeRange: endSec !== null ? { startSec, endSec } : null,
       });
       await audio.play();
-      if (this.loadedTrackId !== resolved.track.id || audio.paused) return;
+      if (
+        seq !== this.playRequestSeq ||
+        this.loadedTrackId !== resolved.track.id ||
+        audio.paused
+      ) {
+        return;
+      }
       this.update({ blocked: false });
       if (endSec !== null) this.scheduleStop();
       if (broadcast) {
@@ -743,8 +974,12 @@ export class LessonAudioController {
         );
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError"))
+      if (
+        seq === this.playRequestSeq &&
+        !(error instanceof DOMException && error.name === "AbortError")
+      ) {
         this.update({ failed: true });
+      }
     }
   }
 

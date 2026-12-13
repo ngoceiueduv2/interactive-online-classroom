@@ -42,7 +42,9 @@ Môi trường: Windows, .NET 10, Node 24, Chromium Playwright 1.65, MariaDB 11.
 2. **`<audio preload="none">` chờ `loadedmetadata`**: Trình duyệt Chrome không tải metadata cho tới khi gọi `load()` hoặc `play()`, khiến lệnh nhảy tới `startSec` bị treo; đã chuyển `preload = "metadata"` và gọi `load()` trước khi seek.
 3. **Đồng bộ lại audio sau F5 (`student.page.reload()`)**: Khi `ListeningCue` về trước lúc `manifest.json` tải xong, controller bỏ qua cue; đã bổ sung `manifest` và `resolvedTracks` vào effect áp dụng `applyCue` để tự đồng bộ ngay khi manifest sẵn sàng.
 
-## Dữ liệu thực tế trọn sách Reading Explorer 1 (`v11`)
+4. **Khử triệt để lỗi mất âm đầu do MP3 seek drift + `Bit Reservoir` (`LessonAudioController.ts` & `v12`)**: Đo thực nghiệm trên Chromium cho thấy các tệp MP3 gốc của sách (`128 kbps`, `44.1 kHz`, không bảng `Xing/Info`, 100% frame tắt bit `padding` thành `417 B/frame`, `main_data_begin = 511 B`) bị `<audio>` nhảy lố `+2,30 ms/giây + ~35 ms` (`+240,4 ms` tại `"However"` ở `93,02s` và `+301,8 ms` tại `"Playing"` ở `129,66s`). Đã nâng cấp `LessonAudioController` tự động giải mã nền track `.mp3` đang mở bằng `OfflineAudioContext(1, 1, 44100)` sang `Blob` PCM WAV trong bộ nhớ (bộ đệm LRU tối đa 2 bài, tự thu hồi `URL.revokeObjectURL`, fallback an toàn sang URL gốc nếu lỗi) để giữ nguyên thẻ `<audio>` (bảo toàn cao độ khi đổi tốc độ `0.75x–1.25x` và `captureStream()` ghi hình) mà vẫn seek chính xác tới từng mẫu (`0,02 ms`). Đồng thời biên soạn bản **`reading-explorer-1/v12`** bằng đường bao `5 ms` giải mã trực tiếp trên Chromium với ngưỡng `-58 dB` bắt trọn phụ âm vô thanh (`/h/`, `/pl/`, `/t, k, s/`) và lùi `pre-roll` tối đa `180 ms` trong vùng im lặng sạch.
+
+## Dữ liệu thực tế trọn sách Reading Explorer 1 (`v11` → `v12`)
 
 Đã xây dựng và nghiệm thu trọn bộ dữ liệu hoạt động cho toàn bộ 12 Unit / 24 bài đọc (`1A`–`12B`) thành phiên bản bất biến **`reading-explorer-1/v11`** dựa trên nền `v9` (lưu cục bộ ngoài Git trong `.local/reading-explorer-1/` và đồng bộ sẵn vào `.local/owner-preview-1899d97/site/`), căn khớp từng từ bằng mô hình nhận dạng giọng nói **`faster-whisper (small.en)`** kết hợp biên độ im lặng 10 ms:
 
