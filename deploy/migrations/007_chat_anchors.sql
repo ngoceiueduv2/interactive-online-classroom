@@ -1,3 +1,0 @@
-ALTER TABLE chat_messages
-  ADD COLUMN IF NOT EXISTS anchor_page VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  ADD COLUMN IF NOT EXISTS anchor_question VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NULL;

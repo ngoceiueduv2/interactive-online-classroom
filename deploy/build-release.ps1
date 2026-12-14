@@ -83,6 +83,17 @@ try {
         }
         if (!$production.ConnectionStrings) { $production.ConnectionStrings = @{} }
         $production.ConnectionStrings.LearningDb = $settings.ConnectionString
+        if ($settings.Brand) { $production.Brand = $settings.Brand }
+        if ($settings.Recording) { $production.Recording = $settings.Recording }
+        if ($settings.Study) { $production.Study = $settings.Study }
+        if ($settings.StunUrl -or $settings.TurnUrl) {
+            if (!$production.Turn) { $production.Turn = @{} }
+            if ($settings.StunUrl) { $production.Turn.StunUrls = @($settings.StunUrl) }
+            if ($settings.TurnUrl) {
+                $production.Turn.Urls = @($settings.TurnUrl)
+                $production.Turn.SharedSecret = $settings.TurnSharedSecret
+            }
+        }
         $production | ConvertTo-Json -Depth 10 |
             Set-Content -LiteralPath $productionFile -Encoding utf8
     }
