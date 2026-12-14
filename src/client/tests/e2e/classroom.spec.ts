@@ -1867,16 +1867,18 @@ test("restores chat locations locally and preserves shared notes and teacher fee
       })
     ).status(),
   ).toBe(204);
+  const manifest001 = await (
+    await admin.get("/lessons/lesson-001/v1/manifest.json")
+  ).json();
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ef1020");
   const student = await seat(browser, baseURL!, links.studentPath, "#14ef25");
   for (const { context } of [teacher, student]) {
     await context.route(
       "**/lessons/lesson-001/v1/manifest.json",
       async (route) => {
-        const response = await route.fetch();
-        const manifest = await response.json();
+        const manifest = structuredClone(manifest001);
         manifest.pages[0].label = "8";
-        await route.fulfill({ response, json: manifest });
+        await route.fulfill({ json: manifest });
       },
     );
   }
@@ -2149,6 +2151,9 @@ test("plays a lesson track on both devices and grades saved answers as the teach
       ).status(),
     ).toBe(204);
   }
+  const manifest002 = await (
+    await admin.get("/lessons/lesson-002/v1/manifest.json")
+  ).json();
   const teacher = await seat(browser, baseURL!, links.teacherPath, "#ff0000");
   const student = await seat(browser, baseURL!, links.studentPath, "#00ff00");
   try {
@@ -2156,15 +2161,14 @@ test("plays a lesson track on both devices and grades saved answers as the teach
       await context.route(
         "**/lessons/lesson-002/v1/manifest.json",
         async (route) => {
-          const response = await route.fetch();
-          const manifest = await response.json();
+          const manifest = structuredClone(manifest002);
           manifest.pages[0].audio[0].region = {
             x: 0.14,
             y: 0.15,
             width: 0.12,
             height: 0.04,
           };
-          await route.fulfill({ response, json: manifest });
+          await route.fulfill({ json: manifest });
         },
       );
     }

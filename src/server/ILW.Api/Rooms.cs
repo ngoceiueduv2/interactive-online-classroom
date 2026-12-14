@@ -21,14 +21,15 @@ internal sealed record ListeningCue(Guid DocumentId, string PageId, string ClipI
     double Rate = 1.0, double? EndPosition = null, string? ControlId = null);
 internal sealed record StudySignal(string PageId, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record JoinResult(string WorkspaceId, string Role, string TeacherName, string StudentName, RoomState State,
-    LessonReference? Document, IReadOnlyList<LessonReference> Documents, string? Label);
+    LessonReference? Document, IReadOnlyList<LessonReference> Documents, string? Label,
+    string? AssetTicket = null, string? AssetKey = null);
 internal sealed record Relay(long Epoch, string Kind, System.Text.Json.JsonElement Payload);
 internal sealed record ActiveClassroom(string WorkspaceId, string? Label, string Teacher, string Student,
     DateTimeOffset StartedAt, int PairedSeconds, bool TeacherOnline, bool StudentOnline,
     LessonReference? Book, string? Page, bool TeacherRecording, bool CloudRecordingEnabled, string? RecordingStorageIssue);
 
 internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubContext<ClassroomHub> hub,
-    ILogger<Rooms> logger, RecordingLibrary recordings) : BackgroundService
+    ILogger<Rooms> logger, RecordingLibrary recordings, LessonAssetProtection assetProtection) : BackgroundService
 {
     private static readonly TimeSpan ReconnectGrace = TimeSpan.FromSeconds(25);
     private readonly SemaphoreSlim gate = new(1);
@@ -101,7 +102,9 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
             await PublishAsync(room, connection);
             if (replaced is not null)
                 await hub.Clients.Client(replaced).SendAsync("SeatReplaced", cancellationToken);
-            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents, member.Label);
+            var access = assetProtection.Issue(member.WorkspaceId, documents);
+            return new(member.WorkspaceId, member.Role, member.TeacherName, member.StudentName, room.Snapshot(), room.Document, documents, member.Label,
+                access.AssetTicket, access.AssetKey);
         }
         finally { gate.Release(); }
     }
@@ -209,6 +212,25 @@ internal sealed class Rooms(ClassroomStore store, LessonStore lessons, IHubConte
     {
         await gate.WaitAsync(cancellationToken);
         try { RequireJoined(connection); }
+        finally { gate.Release(); }
+    }
+
+    public async Task<LessonAccessGrant> RefreshLessonAccessAsync(string connection, CancellationToken cancellationToken)
+    {
+        string workspaceId;
+        await gate.WaitAsync(cancellationToken);
+        try { workspaceId = RequireJoined(connection).Room.WorkspaceId; }
+        finally { gate.Release(); }
+
+        var documents = await store.DocumentsAsync(workspaceId, cancellationToken);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var (room, _) = RequireJoined(connection);
+            room.Documents = documents;
+            room.Document = documents.FirstOrDefault(book => book.DocumentId == Guid.Parse(workspaceId));
+            return assetProtection.Issue(workspaceId, documents);
+        }
         finally { gate.Release(); }
     }
 

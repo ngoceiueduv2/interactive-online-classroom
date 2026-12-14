@@ -51,18 +51,55 @@ internal static class LessonContentEndpoints
     public static void MapLessonContent(this WebApplication app)
     {
         app.MapMethods("/lessons/{lessonId}/{version}/{asset}", [HttpMethods.Get, HttpMethods.Head],
-            (string lessonId, string version, string asset, LessonContent content, HttpContext context) =>
-                Read(content.Find(lessonId, version, asset), asset, context));
+            (string lessonId, string version, string asset, LessonContent content, LessonAssetProtection protection, HttpContext context) =>
+                ReadAsync(content.Find(lessonId, version, asset), lessonId, version, asset, protection, context));
         app.MapMethods("/lessons/{**remaining}", [HttpMethods.Get, HttpMethods.Head], () => Results.NotFound());
     }
 
-    private static IResult Read(FileInfo? file, string asset, HttpContext context)
+    private static async Task<IResult> ReadAsync(
+        FileInfo? file,
+        string lessonId,
+        string version,
+        string asset,
+        LessonAssetProtection protection,
+        HttpContext context)
     {
         if (file is null) return Results.NotFound();
         // A published lesson version is immutable. Metadata changes must ship at a new version URL.
         var lastModified = file.LastWriteTimeUtc;
         var etag = new EntityTagHeaderValue($"\"{lastModified.Ticks:x}-{file.Length:x}\"");
         var extension = Path.GetExtension(asset);
+        if (extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            if (context.Request.Headers.TryGetValue("X-Lesson-Ticket", out var rawTicket) &&
+                !string.IsNullOrWhiteSpace(rawTicket))
+            {
+                if (!protection.TryValidate(rawTicket.ToString(), out var ticket))
+                    return Results.Unauthorized();
+                if (!ticket.Allows(lessonId, version))
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                context.Response.Headers.CacheControl = "private, no-store";
+                if (HttpMethods.IsHead(context.Request.Method))
+                    return Results.Ok();
+                var encrypted = await protection.EncryptJsonFileAsync(
+                    file,
+                    $"{lessonId}/{version}/{asset}",
+                    ticket.AssetKey,
+                    context.RequestAborted);
+                return Results.Bytes(encrypted, "application/octet-stream");
+            }
+
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                context.Response.Headers.CacheControl = "private, no-cache";
+                return Results.File(file.FullName, "application/json; charset=utf-8",
+                    lastModified: lastModified, entityTag: etag);
+            }
+
+            return Results.Unauthorized();
+        }
+
         var type = extension switch
         {
             ".pdf" => "application/pdf",
@@ -72,7 +109,7 @@ internal static class LessonContentEndpoints
             ".jpg" or ".jpeg" => "image/jpeg",
             ".webp" => "image/webp",
             ".svg" => "image/svg+xml",
-            _ => "application/json; charset=utf-8"
+            _ => "application/octet-stream"
         };
         context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
         context.Response.Headers.XContentTypeOptions = "nosniff";

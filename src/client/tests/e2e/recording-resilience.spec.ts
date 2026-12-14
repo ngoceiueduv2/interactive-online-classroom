@@ -1588,11 +1588,13 @@ test("records a playable screen with microphone, system audio or classroom audio
         Math.round(Math.sin((2 * Math.PI * 970 * i) / 48_000) * 4500),
         44 + i * 2,
       );
+    const actualManifest = await (
+      await request.get("/lessons/lesson-001/v1/manifest.json")
+    ).json();
     await teacher.route(
       "**/lessons/lesson-001/v1/manifest.json",
       async (route) => {
-        const response = await route.fetch();
-        const manifest = await response.json();
+        const manifest = structuredClone(actualManifest);
         delete manifest.pages[0].pdf;
         manifest.pages[0].image = "recording-page.svg";
         manifest.pages[0].audio = [
@@ -1602,7 +1604,7 @@ test("records a playable screen with microphone, system audio or classroom audio
             file: "recording-tone.mp3",
           },
         ];
-        await route.fulfill({ response, json: manifest });
+        await route.fulfill({ json: manifest });
       },
     );
     await teacher.route(

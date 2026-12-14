@@ -1,3 +1,5 @@
+import { fetchLessonJsonResponse } from "./lessonAssetAccess";
+
 export type LessonReference = {
   id: string;
   version: number;
@@ -198,7 +200,7 @@ export async function getManifest(
       `/lessons/${lesson.id}/v${lesson.version}/manifest.json`
   )
     throw new Error("Invalid lesson reference");
-  const reply = await fetch(lesson.manifestPath, {
+  const reply = await fetchLessonJsonResponse(lesson.manifestPath, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
   });
   if (!reply.ok) throw new Error("Lesson unavailable");

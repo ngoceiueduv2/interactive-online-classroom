@@ -9,6 +9,11 @@ import { AudioActivity } from "../media/AudioActivity";
 import { captureMonitor, MonitorSelectionError } from "../media/monitorCapture";
 import { ChatThread } from "../chat/ChatThread";
 import type { LessonReference } from "../document/contracts";
+import {
+  clearLessonAssetAccess,
+  setLessonAssetAccess,
+  type LessonAccessGrant,
+} from "../document/lessonAssetAccess";
 import { LearningWorkspace } from "../document/LearningWorkspace";
 import {
   LiveStudy,
@@ -64,6 +69,8 @@ type JoinResult = {
   state: RoomState;
   document?: LessonReference | null;
   documents?: LessonReference[];
+  assetTicket?: string | null;
+  assetKey?: string | null;
 };
 export type View = {
   phase: "idle" | "joining" | "joined" | "reconnecting" | "leaving";
@@ -638,6 +645,9 @@ export class Classroom {
       this.view.media === "connected" ? (this.peer?.epoch ?? null) : null,
     );
     if (generation !== this.generation) return;
+    setLessonAssetAccess(room.assetTicket ?? null, room.assetKey ?? null, () =>
+      this.refreshLessonAssetAccess(),
+    );
     if (
       this.view.room &&
       this.view.room.state.sessionId !== room.state.sessionId
@@ -898,8 +908,14 @@ export class Classroom {
     });
   }
 
+  private async refreshLessonAssetAccess(): Promise<LessonAccessGrant | null> {
+    if (this.hub.state !== HubConnectionState.Connected) return null;
+    return this.hub.invoke<LessonAccessGrant>("RefreshLessonAccess");
+  }
+
   private reset(notice: RoomNotice, phase: "idle" | "leaving" = "idle") {
     this.generation++;
+    clearLessonAssetAccess();
     this.chat.reset();
     this.learning.reset();
     this.live.reset();

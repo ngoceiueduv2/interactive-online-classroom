@@ -5,6 +5,7 @@ import {
   type PageFiles,
   type Rect,
 } from "./contracts";
+import { fetchLessonJsonResponse } from "./lessonAssetAccess";
 
 export type TutorControlKind = "word" | "sentence" | "coach" | "hotspot";
 
@@ -157,7 +158,7 @@ export async function getSpatialPage(
   const cached = spatialCache.get(url);
   if (cached) return cached;
 
-  const reply = await fetch(url, {
+  const reply = await fetchLessonJsonResponse(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
   });
   if (!reply.ok) return null;

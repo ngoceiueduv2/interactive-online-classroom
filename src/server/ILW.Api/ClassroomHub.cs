@@ -17,6 +17,9 @@ internal sealed partial class ClassroomHub(Rooms rooms, ChatStore chat, Learning
 
     public Task Leave() => rooms.LeaveAsync(Context.ConnectionId, keepSeat: false);
 
+    public Task<LessonAccessGrant> RefreshLessonAccess() =>
+        rooms.RefreshLessonAccessAsync(Context.ConnectionId, Context.ConnectionAborted);
+
     public override Task OnDisconnectedAsync(Exception? exception) => rooms.LeaveAsync(Context.ConnectionId, keepSeat: true);
 
     public Task<Guid?> AcquireShare(long epoch) => rooms.AcquireAsync(Context.ConnectionId, epoch, Context.ConnectionAborted);

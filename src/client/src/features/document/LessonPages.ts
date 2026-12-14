@@ -1,6 +1,7 @@
 import type { PDFWorker, PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { readMetadata, type Manifest, type PageMetadata } from "./contracts";
+import { fetchLessonJsonResponse } from "./lessonAssetAccess";
 
 const maxPixels = 8_000_000;
 const maxPageBytes = 16 * 1024 * 1024;
@@ -277,7 +278,7 @@ export class LessonPages {
     const options = { signal: abort.signal, priority };
     const data = Promise.all([
       fetch(url(page.pdf ?? page.image), options),
-      fetch(url(page.metadata), options),
+      fetchLessonJsonResponse(url(page.metadata), options),
     ])
       .then(async ([asset, metadata]) => {
         if (
