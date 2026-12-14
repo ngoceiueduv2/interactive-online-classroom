@@ -37,3 +37,4 @@ recordings/
 **/*.sql.gz
 **/*.dump
 **/artifacts/
+scratch/

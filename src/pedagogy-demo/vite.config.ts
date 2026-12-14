@@ -23,15 +23,15 @@ const demoRoot = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = resolve(demoRoot, "../..");
 const downloadsDir =
   process.env.RE1_DOWNLOADS_DIR ?? "D:\\Downloads\\Reading Explorer 3ed 1";
-const localRe1Images = join(repoRoot, ".local", "reading-explorer-1", "images");
-const localRe1V7 = join(
+const localRe1Images = join(
   repoRoot,
   ".local",
-  "reading-explorer-1",
+  "content",
   "lesson-content",
   "reading-explorer-1",
-  "v7",
+  "v13",
 );
+const localRe1V7 = localRe1Images;
 const cachedPagesDir = join(repoRoot, ".local", "pedagogy-demo", "pages");
 
 function isSafeRegularFileUnder(filePath: string, rootDir: string): boolean {

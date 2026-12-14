@@ -10,9 +10,9 @@ from pathlib import Path
 
 DEMO_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = DEMO_ROOT.parent.parent
-LOCAL_RE1 = REPO_ROOT / ".local" / "reading-explorer-1"
+LOCAL_RE1 = REPO_ROOT / ".local" / "authoring" / "reading-explorer-1"
 OCR_DIR = LOCAL_RE1 / "ocr"
-V7_DIR = LOCAL_RE1 / "lesson-content" / "reading-explorer-1" / "v7"
+V7_DIR = REPO_ROOT / ".local" / "content" / "lesson-content" / "reading-explorer-1" / "v13"
 
 SPATIAL_OUT = DEMO_ROOT / "spatial-pages"
 PACKS_OUT = DEMO_ROOT / "pedagogy-packs"

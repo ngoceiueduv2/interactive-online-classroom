@@ -318,7 +318,7 @@ def parse_video_assets(downloads_dir: Path) -> dict[int, dict[str, str]]:
 
 def load_unit_passage_text(unit_num: int, part: str) -> str:
     """Load ONLY verified reading passage pages (excluding Before You Read rubrics & Vocab Practice)."""
-    ocr_dir = REPO_ROOT / ".local" / "reading-explorer-1" / "ocr"
+    ocr_dir = REPO_ROOT / ".local" / "authoring" / "reading-explorer-1" / "ocr"
     if not ocr_dir.is_dir():
         return ""
     pages = UNIT_META[unit_num][f"passagePages{part}"]
