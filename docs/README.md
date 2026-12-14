@@ -1,21 +1,49 @@
-# Hướng dẫn dự án
+# Tài liệu dự án
 
-[Branding và quy trình Google OAuth Production](google-oauth-production.md)
+Toàn bộ tài liệu hiện hành được tổ chức theo 4 nhóm chức năng (chỉ phản ánh kiến trúc, quy chuẩn và cấu hình của phiên bản hiện tại):
 
-| Việc cần làm | Tài liệu chính |
+## 1. Đặc tả hệ thống & Kiến trúc (`docs/specs/`)
+
+| Tài liệu | Nội dung chính |
 |---|---|
-| Chạy bản local và chạy kiểm thử | [README dự án](../README.md) |
-| Triển khai Windows IIS hoặc Plesk | [Hướng dẫn IIS](../deploy/english.mathbook.vn/README.md), [cấu hình và khôi phục](deployment.md) |
-| Dùng sách KET hiện hành | [KET v11 và cách gắn cho lớp](ket-pilot.md), [kế hoạch và lịch sử chuyển đổi](ket-production-plan.md) |
-| Dùng Reading Explorer 1 | [Tiến độ 12 Unit và cách gắn v7](reading-explorer-1-plan.md) |
-| Nâng cấp Tutor, KET, Reading Explorer 1 và thêm Movers/Flyers | [Kế hoạch bốn sách và cổng nghiệm thu theo Unit](book-tutor-upgrade-plan.md) |
-| Soạn và đóng gói sách khác | [Quy tắc biên soạn](book-authoring-rules.md), [đóng gói và kiểm tra](book-package-workflow.md), [schema và ví dụ](../contracts/README.md) |
-| Xem phạm vi sản phẩm và giao diện lớp học | [Phạm vi và nghiệm thu](product.md), [luồng sử dụng](learning-ux.md) |
-| Thiết kế Tutor tự học tiếng Anh | [Kịch bản, prompt và nghiệm thu](english-tutor-design.md) |
-| Hệ thống Sư phạm Thích ứng có Kịch bản (SAP) | [Mô hình toán học](scripted-adaptive-pedagogy.md), [giao diện Tutor trên trang sách](tutor-ui-interaction-spec.md), [Auditor 9 bộ sách và Reviewer độc lập](multi-book-auditor-and-reviewer-architecture.md), [kế hoạch tích hợp](adaptive-pedagogy-integration-plan.md) |
-| Tra kiến trúc và quyết định kỹ thuật | [Kiến trúc](architecture.md), [các quyết định](decisions.md) |
-| Sửa trình đọc, đồng bộ hoặc lưu bài | [Tài liệu và trang](document-contract.md), [dữ liệu và lưu bài](state-and-data.md), [giao thức realtime](realtime-protocol.md) |
-| Sửa mic, camera, chia sẻ hoặc ghi hình | [Media và ghi hình](media-recording.md), [ghi lên Google Drive](cloud-recording-plan.md), [quyết định chốt và khôi phục](drive-recording-finalization.md), [kế hoạch nâng cấp ghi hình V2](recording-resilience-v2-plan.md) |
-| Theo dõi tiến độ hay nghiệm thu | [Hàng đợi task](../planning/tasks.json), [các cổng nghiệm thu](implementation-plan.md), [kế hoạch kiểm thử](quality-and-testing.md), [báo cáo](../reports/README.md) |
+| [product.md](specs/product.md) | Phạm vi sản phẩm và yêu cầu chức năng (`FR-01`–`FR-20`) |
+| [architecture.md](specs/architecture.md) | Kiến trúc modular monolith ASP.NET Core 10 + MariaDB + Vite |
+| [decisions.md](specs/decisions.md) | Các quyết định kiến trúc đang có hiệu lực (`ADR-001`–`ADR-031`) |
+| [document-contract.md](specs/document-contract.md) | Hợp đồng gói sách phiên bản và trường tương tác từng trang |
+| [state-and-data.md](specs/state-and-data.md) | Mô hình dữ liệu và lưu trữ bền vững trong MariaDB |
+| [realtime-protocol.md](specs/realtime-protocol.md) | Giao thức HTTP REST và SignalR WebSocket |
+| [learning-ux.md](specs/learning-ux.md) | Giao diện lớp học 1–1, điều khiển đọc và luồng sử dụng |
+| [media-recording.md](specs/media-recording.md) | WebRTC P2P ưu tiên âm thanh, chia sẻ màn hình và ghi hình cục bộ |
+| [drive-recording.md](specs/drive-recording.md) | Ghi nối tiếp lên Google Drive, khôi phục backlog và cấu hình vận hành |
 
-Tài liệu ở đây mô tả cách làm hiện hành. Báo cáo đánh số ghi kết quả đã đo tại từng mốc. Khi hai nơi đề cập cùng nội dung, dùng tài liệu hiện hành để thực hiện và báo cáo để kiểm chứng lịch sử.
+## 2. Triển khai, Bảo mật & Kiểm thử (`docs/operations/`)
+
+| Tài liệu | Nội dung chính |
+|---|---|
+| [deployment.md](operations/deployment.md) | Build, cấu hình biến môi trường, MariaDB migrations, coturn và khôi phục |
+| [google-oauth-production.md](operations/google-oauth-production.md) | Trang công khai thương hiệu và quy trình Google OAuth Production |
+| [content-protection.md](operations/content-protection.md) | Bảo vệ dữ liệu biên soạn (vé phiên + mã hóa `AES-GCM` `ILW1`) và lộ trình mở rộng |
+| [quality-and-testing.md](operations/quality-and-testing.md) | Chiến lược kiểm thử tự động, hiệu năng và cổng chất lượng |
+| [agent-browser-test-runbook.md](operations/agent-browser-test-runbook.md) | Kịch bản kiểm thử tự động toàn diện bằng trình duyệt cho AI agent |
+
+## 3. Biên soạn & Danh mục 2 bộ sách (`docs/authoring/`)
+
+| Tài liệu | Nội dung chính |
+|---|---|
+| [books-catalog.md](authoring/books-catalog.md) | Hồ sơ kỹ thuật hiện hành của 2 bộ sách: **Reading Explorer 1 (`v13`)** & **KET (`v13`)** |
+| [book-authoring-rules.md](authoring/book-authoring-rules.md) | Quy tắc đặt ô nhập, nút Play/Kiểm tra và hiển thị trên trang sách in |
+| [book-package-workflow.md](authoring/book-package-workflow.md) | Quy trình đóng gói và kiểm định sách bằng `scripts/pack_lesson.py` & `audit_lesson_pack.py` |
+
+## 4. Tutor tự học & Sư phạm Thích ứng (`docs/pedagogy/`)
+
+| Tài liệu | Nội dung chính |
+|---|---|
+| [english-tutor-design.md](pedagogy/english-tutor-design.md) | Thiết kế Tutor tiếng Anh tự học hiện hành |
+| [scripted-adaptive-pedagogy.md](pedagogy/scripted-adaptive-pedagogy.md) | Mô hình toán học và kiến trúc 3 tầng `Auditor → Tutor → AI` |
+| [tutor-ui-interaction-spec.md](pedagogy/tutor-ui-interaction-spec.md) | Đặc tả vùng tương tác không gian `TutorControl` trên trang sách (`0%` runtime OCR) |
+| [multi-book-auditor-and-reviewer-architecture.md](pedagogy/multi-book-auditor-and-reviewer-architecture.md) | Kiến trúc Auditor đa bộ sách và hội đồng Reviewer 4 góc nhìn độc lập |
+| [adaptive-pedagogy-integration-plan.md](pedagogy/adaptive-pedagogy-integration-plan.md) | Lộ trình tích hợp sâu từ `src/pedagogy-demo` sang dự án chính |
+
+---
+
+**Liên kết nhanh ngoài `docs/`**: [README dự án](../README.md) · [Hợp đồng thực thi (AGENTS.md)](../AGENTS.md) · [JSON Schema & gói mẫu](../contracts/README.md) · [Triển khai IIS / Plesk](../deploy/english.mathbook.vn/README.md)

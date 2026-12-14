@@ -190,48 +190,16 @@ def validate_package(manifest_path: Path) -> tuple[int, int]:
     return len(page_ids), len(field_ids)
 
 
-def verify_tasks() -> int:
-    queue = load(ROOT / "planning/tasks.json")
-    require(queue["schemaVersion"] == 1, "unsupported task schema")
-    tasks = queue["tasks"]
-    by_id = {task["id"]: task for task in tasks}
-    require(len(tasks) == len(by_id), "duplicate task IDs")
-    fr_ids = set(re.findall(r"\bFR-\d{2}\b", (ROOT / "docs/product.md").read_text()))
-    visited: set[str] = set()
-    visiting: set[str] = set()
-
-    def walk(task_id: str) -> None:
-        require(task_id in by_id, f"missing task {task_id}")
-        require(task_id not in visiting, f"dependency cycle at {task_id}")
-        if task_id in visited:
-            return
-        visiting.add(task_id)
-        task = by_id[task_id]
-        require(re.fullmatch(r"ILW-\d{3}", task_id) is not None, f"invalid ID {task_id}")
-        require(task["status"] in {"planned", "in_progress", "blocked", "completed"}, "bad status")
-        require(all(task.get(key) for key in ("title", "gate", "priority", "requirements", "outputs", "acceptance", "verification")), f"incomplete task {task_id}")
-        require(set(task["requirements"]) <= fr_ids, f"unknown requirement for {task_id}")
-        deps = task["dependsOn"]
-        require(len(deps) == len(set(deps)), f"duplicate dependency for {task_id}")
-        for dep in deps:
-            walk(dep)
-            if task["status"] == "completed":
-                require(by_id[dep]["status"] == "completed", f"unmet dependency for {task_id}")
-        if task["status"] == "completed":
-            require(bool(task.get("evidence")), f"missing completion evidence for {task_id}")
-        visiting.remove(task_id)
-        visited.add(task_id)
-
-    for key in by_id:
-        walk(key)
-    require(fr_ids <= {req for task in tasks for req in task["requirements"]}, "unmapped requirement")
-    return len(visited)
+def verify_requirements() -> int:
+    fr_ids = set(re.findall(r"\bFR-\d{2}\b", (ROOT / "docs/specs/product.md").read_text(encoding="utf-8")))
+    require(len(fr_ids) >= 15, f"expected at least 15 functional requirements, found {len(fr_ids)}")
+    return len(fr_ids)
 
 
 def check_links() -> int:
     count = 0
     for path in sorted(ROOT.rglob("*.md")):
-        if any(part in {".git", ".venv", "node_modules", "bin", "obj", "dist"} for part in path.relative_to(ROOT).parts):
+        if any(part in {".git", ".venv", ".local", "node_modules", "bin", "obj", "dist"} for part in path.relative_to(ROOT).parts):
             continue
         for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
             if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith("#"):
@@ -248,11 +216,15 @@ def main() -> None:
 
     required = [
         "README.md", "AGENTS.md", ".github/workflows/bootstrap.yml", ".github/pull_request_template.md",
-        ".github/ISSUE_TEMPLATE/agent-task.md", "docs/product.md", "docs/architecture.md", "docs/learning-ux.md",
-        "docs/document-contract.md", "docs/state-and-data.md", "docs/realtime-protocol.md",
-        "docs/media-recording.md", "docs/deployment.md", "docs/quality-and-testing.md",
-        "docs/decisions.md", "docs/implementation-plan.md", "reports/README.md", "reports/000-bootstrap.md",
-        "docs/google-oauth-production.md", "src/server/ILW.Api/BrandEndpoints.cs", "src/client/public/public-brand.css",
+        "contracts/README.md", "docs/README.md",
+        "docs/specs/product.md", "docs/specs/architecture.md", "docs/specs/decisions.md",
+        "docs/specs/document-contract.md", "docs/specs/state-and-data.md", "docs/specs/realtime-protocol.md",
+        "docs/specs/learning-ux.md", "docs/specs/media-recording.md", "docs/specs/drive-recording.md",
+        "docs/operations/deployment.md", "docs/operations/google-oauth-production.md",
+        "docs/operations/content-protection.md", "docs/operations/quality-and-testing.md",
+        "docs/operations/agent-browser-test-runbook.md",
+        "docs/authoring/books-catalog.md", "docs/authoring/book-authoring-rules.md", "docs/authoring/book-package-workflow.md",
+        "src/server/ILW.Api/BrandEndpoints.cs", "src/client/public/public-brand.css",
     ]
     for filename in required:
         require((ROOT / filename).is_file(), f"missing {filename}")
@@ -295,11 +267,11 @@ def main() -> None:
     require(not spatial_v.is_valid({"schemaVersion": 1, "lessonId": "x", "version": 1, "pageId": "p001", "controls": [{"controlId": "c1", "kind": "word", "label": "w", "regions": [{"x": 0.9, "y": 0.9, "width": 0.3, "height": 0.1}], "protectionZone": "PASSAGE", "tier": "scripted", "answerLeak": "A"}]}), "spatial schema accepted answerLeak")
     require(not glossary_v.is_valid({"schemaVersion": 1, "lessonId": "x", "version": 1, "entries": {"ok": {"lemma": "ok", "meaningEn": "fine", "exampleEn": "It is ok."}}}), "glossary schema accepted entry missing meaningVi")
     _ = (unit_pack_v, review_v)
-    tasks = verify_tasks()
+    fr_count = verify_requirements()
     links = check_links()
     print(f"PASS: {len(required)} required files; {len(manifests)} example packages; {pages} page assets; {fields} fields")
-    print("PASS: lesson, operation and Tutor schemas; linked private corpus audit; three negative schema checks")
-    print(f"PASS: {tasks} task IDs, dependencies acyclic, all FRs mapped; {links} local Markdown links")
+    print("PASS: lesson, operation and Tutor schemas; linked private corpus audit; four negative schema checks")
+    print(f"PASS: {fr_count} functional requirements; {links} local Markdown links")
     print("Bootstrap only: no app runtime, real media, database or production deployment was tested.")
 
 

@@ -2,7 +2,7 @@
 
 Project demo độc lập trong `src/pedagogy-demo/` minh họa kiến trúc **Hệ thống Sư phạm Thích ứng có Kịch bản (Scripted Adaptive Pedagogy)** cho bộ sách *National Geographic Reading Explorer 1 (Third Edition)* — tách biệt hoàn toàn với Tutor hỏi-đáp tĩnh kiểu cũ và không đụng chạm luồng `recording` đang chạy song song ở `src/client` / `src/server`.
 
-- **Tài liệu nền tảng để tích hợp vào dự án chính:** [Đặc tả kiến trúc & công thức toán học](../../docs/scripted-adaptive-pedagogy.md) · [Đặc tả giao diện Tutor trên trang sách thật](../../docs/tutor-ui-interaction-spec.md) · [Kiến trúc Auditor 9 bộ sách & Hội đồng Reviewer độc lập](../../docs/multi-book-auditor-and-reviewer-architecture.md) · [Kế hoạch tích hợp](../../docs/adaptive-pedagogy-integration-plan.md) · [Báo cáo nghiệm thu 065](../../reports/065-spatial-tutor-ui-and-multibook-auditor.md)
+- **Tài liệu nền tảng để tích hợp vào dự án chính:** [Đặc tả kiến trúc & công thức toán học](../../docs/pedagogy/scripted-adaptive-pedagogy.md) · [Đặc tả giao diện Tutor trên trang sách thật](../../docs/pedagogy/tutor-ui-interaction-spec.md) · [Kiến trúc Auditor đa bộ sách & Hội đồng Reviewer độc lập](../../docs/pedagogy/multi-book-auditor-and-reviewer-architecture.md) · [Kế hoạch tích hợp](../../docs/pedagogy/adaptive-pedagogy-integration-plan.md)
 
 ## 1. Kiến trúc Phân vai 3 Tầng
 

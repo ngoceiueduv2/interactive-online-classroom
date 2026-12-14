@@ -32,11 +32,11 @@ Upload ZIP, giải nén rồi mở PowerShell 7 với quyền quản trị tại
 
 ## Triển khai
 
-Trước khi bật ghi Drive cho lớp, công bố và kiểm tra trang chủ `/`, chính sách `/privacy` và điều khoản `/terms` trên domain đã xác minh. Khối `Brand` trong cấu hình máy chủ điều khiển tên, đơn vị vận hành, origin hiển thị và email hỗ trợ. Trường `Recording.PublicOrigin` vẫn là origin HTTPS được kiểm tra khi cấp URL tải. [Quy trình Google OAuth Production](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/google-oauth-production.md)
+Trước khi bật ghi Drive cho lớp, công bố và kiểm tra trang chủ `/`, chính sách `/privacy` và điều khoản `/terms` trên domain đã xác minh. Khối `Brand` trong cấu hình máy chủ điều khiển tên, đơn vị vận hành, origin hiển thị và email hỗ trợ. Trường `Recording.PublicOrigin` vẫn là origin HTTPS được kiểm tra khi cấp URL tải. [Quy trình Google OAuth Production](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/operations/google-oauth-production.md)
 
 Ghi lên Drive cần OAuth Desktop và một thư mục riêng của tài khoản lưu trữ. Dùng `python scripts/setup_google_drive_oauth.py <desktop-client.json> <private-output.json>` trên máy có trình duyệt. Công cụ chỉ xin quyền `drive.file`. Đặt các khóa `Recording__GoogleDrive__ClientId`, `Recording__GoogleDrive__ClientSecret`, `Recording__GoogleDrive__RefreshToken` và `Recording__GoogleDrive__RootFolderId` vào cấu hình bí mật trên máy chủ. Đặt `Recording__PublicOrigin` đúng origin HTTPS và giữ khóa Data Protection qua các lần khởi động lại. Cấu hình Drive được đưa vào máy chủ qua môi trường hoặc cấu hình riêng của ASP.NET Core. Mẫu JSON mô tả các trường cần đặt.
 
-Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Kế hoạch ghi hình](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/cloud-recording-plan.md)
+Sau khi nghiệm thu Drive trên staging, quản trị viên bật ghi cho từng lớp đủ điều kiện từ mục **Quản lý link**. Khi thiếu cấu hình Drive, lớp vẫn học bình thường. Có thể bật cấu hình khẩn cấp `Recording__LegacyLocalFileSaveEnabled=true` để xuất WebM như trước. [Đặc tả ghi hình Drive](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/specs/drive-recording.md)
 
 ### Nghiệm thu trên IIS hoặc Plesk
 
@@ -62,7 +62,7 @@ Sau khi chạy, mở [trang quản trị](https://english.mathbook.vn/admin), đ
 ## Kiểm tra khi IIS trả 503
 
 - Nếu cả `/health/live` và trang chính đều trả 503, kiểm tra trạng thái application pool, đường dẫn website và mã `sc-status` / `sc-substatus` trong log IIS. Xem thêm Application log trong Event Viewer.
-- Nếu `/health/live` trả 200 và `/health/ready` trả 503 sau khi cập nhật, kiểm tra máy chủ còn nhận `ConnectionStrings__LearningDb` hoặc `ConnectionStrings:LearningDb` từ cấu hình cũ. Xác nhận đúng database chứa lớp trước khi chạy migration còn thiếu. Trang quản trị có thể mở trong lúc truy vấn danh sách lớp đang lỗi. [Hướng dẫn kiểm tra sau cập nhật](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/reports/052-safe-plesk-update.md)
+- Nếu `/health/live` trả 200 và `/health/ready` trả 503 sau khi cập nhật, kiểm tra máy chủ còn nhận `ConnectionStrings__LearningDb` hoặc `ConnectionStrings:LearningDb` từ cấu hình cũ. Xác nhận đúng database chứa lớp trước khi chạy migration còn thiếu. Trang quản trị có thể mở trong lúc truy vấn danh sách lớp đang lỗi. [Hướng dẫn triển khai và khôi phục](https://github.com/ngoceiueduv2/interactive-online-classroom/blob/main/docs/operations/deployment.md)
 - Nếu thao tác trong trang quản trị lỗi, mở **DevTools → Network**, chọn yêu cầu lỗi và xem mã HTTP. Đổi trạng thái link dùng `POST /api/v1/workspaces/{id}/links`. Với bản cũ gửi PATCH, mã IIS `404.6` trong access log cho biết host đã chặn phương thức đó. [Bộ lọc phương thức HTTP của IIS](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/verbs/)
 - Có thể build với `-EnableStartupLog` để bật log khởi động ANCM. Cấp quyền ghi cho worker process tại thư mục `logs` của site khi dùng chế độ này. Tắt log khởi động sau khi lấy được lỗi.
 

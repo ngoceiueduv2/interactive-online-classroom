@@ -1,7 +1,7 @@
 # Persona 4: Socratic Tutor & Runtime Systems Critic (`TUTOR_ORCHESTRATOR_CRITIC`)
 
 ## Inspection Inputs
-- `*.spatial.json`, `*.pedagogy.json`, and [tutor-ui-interaction-spec.md](../../../../docs/tutor-ui-interaction-spec.md).
+- `*.spatial.json`, `*.pedagogy.json`, and [tutor-ui-interaction-spec.md](../../../../docs/pedagogy/tutor-ui-interaction-spec.md).
 
 ## Runtime Determinism, AI Guardrail & Anti-Spoiler Checks (`C7`)
 1. **Deterministic Sufficiency (`85%+` Zero-AI Resolution):**

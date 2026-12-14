@@ -15,8 +15,8 @@ Author deterministic Tutor scripts, AI guidance notes, and normalized `[0, 1]^4`
 ## Mandatory References
 
 Read these before authoring any unit:
-1. [tutor-ui-interaction-spec.md](../../../docs/tutor-ui-interaction-spec.md) — `TutorControl` spatial geometry, `z-index` stack, 5-Zone Anti-Spoiler Shield.
-2. [multi-book-auditor-and-reviewer-architecture.md](../../../docs/multi-book-auditor-and-reviewer-architecture.md) — 6 `AudienceProfileBand`s and 12 `taskArchetype`s.
+1. [tutor-ui-interaction-spec.md](../../../docs/pedagogy/tutor-ui-interaction-spec.md) — `TutorControl` spatial geometry, `z-index` stack, 5-Zone Anti-Spoiler Shield.
+2. [multi-book-auditor-and-reviewer-architecture.md](../../../docs/pedagogy/multi-book-auditor-and-reviewer-architecture.md) — 6 `AudienceProfileBand`s and 12 `taskArchetype`s.
 3. [book-profiles-and-archetypes.md](./references/book-profiles-and-archetypes.md) — Detailed authoring rules per book family and Vietnamese L1 error traps.
 
 ## 5-Step Authoring Procedure
