@@ -24,6 +24,7 @@ export type AudioSnapshot = {
   clickPriority: ClickPriority;
   activeSentenceId: string | null;
   activeRange: { startSec: number; endSec: number } | null;
+  hasSentences: boolean;
   failed: boolean;
   blocked: boolean;
   wordPlayingId: string | null;
@@ -141,6 +142,7 @@ export class LessonAudioController {
   private manifest?: Manifest;
   private folder = "";
   private pageId?: string;
+  private spatialPage: TutorSpatialPage | null = null;
   private sentences: TutorControl[] = [];
   private loadedTrackId?: string;
   private loadedRawUrl?: string;
@@ -171,6 +173,7 @@ export class LessonAudioController {
     clickPriority: "auto",
     activeSentenceId: null,
     activeRange: null,
+    hasSentences: false,
     failed: false,
     blocked: false,
     wordPlayingId: null,
@@ -220,6 +223,8 @@ export class LessonAudioController {
     this.wordAudio?.pause();
     this.audio = null;
     this.wordAudio = null;
+    this.spatialPage = null;
+    this.sentences = [];
     this.loadedTrackId = undefined;
     this.loadedRawUrl = undefined;
     this.loadedPlayableUrl = undefined;
@@ -244,6 +249,10 @@ export class LessonAudioController {
     this.warmTrack(this.activeTrack());
   }
 
+  private refreshSentences(trackId: string | undefined) {
+    this.sentences = orderedSentences(this.spatialPage, trackId);
+  }
+
   setPageContext(
     pageId: string | undefined,
     tracks: ResolvedTrack[],
@@ -251,6 +260,7 @@ export class LessonAudioController {
   ) {
     const pageChanged = this.pageId !== pageId;
     this.pageId = pageId;
+    this.spatialPage = spatialPage;
     if (pageChanged) this.autoTurnedPage = undefined;
 
     const prevTrackId = this.state.activeTrackId;
@@ -270,7 +280,7 @@ export class LessonAudioController {
       this.stopAtSec = null;
     }
 
-    this.sentences = orderedSentences(spatialPage, nextTrackId);
+    this.refreshSentences(nextTrackId);
 
     const nextActiveSentence =
       this.state.activeSentenceId &&
@@ -288,6 +298,7 @@ export class LessonAudioController {
       playing: stillAvailable ? this.state.playing : false,
       currentTime: stillAvailable ? this.state.currentTime : 0,
       duration: stillAvailable ? this.state.duration : 0,
+      hasSentences: this.sentences.length > 0,
       selectedSegmentId: stillAvailable ? this.state.selectedSegmentId : "all",
       activeSentenceId: nextActiveSentence,
       activeRange: stillAvailable ? this.state.activeRange : null,
@@ -338,9 +349,11 @@ export class LessonAudioController {
         ? cue.endPosition
         : null;
 
+    this.refreshSentences(resolved.track.id);
     this.update({
       activeTrackId: resolved.track.id,
       activeSentenceId: cue.controlId ?? null,
+      hasSentences: this.sentences.length > 0,
       activeRange:
         endPosition !== null
           ? { startSec: cue.position, endSec: endPosition }
@@ -432,11 +445,13 @@ export class LessonAudioController {
     this.clearStopSchedule();
     this.audio?.pause();
     this.stopAtSec = null;
+    this.refreshSentences(trackId);
     this.update({
       activeTrackId: trackId,
       selectedSegmentId: "all",
       activeRange: null,
       activeSentenceId: null,
+      hasSentences: this.sentences.length > 0,
       failed: false,
     });
     this.warmTrack(resolved);
@@ -674,10 +689,24 @@ export class LessonAudioController {
       return;
     }
 
+    this.refreshSentences(resolved.track.id);
     if (markerSegment) {
-      this.update({ selectedSegmentId: markerSegment.id });
+      this.update({
+        activeTrackId: resolved.track.id,
+        selectedSegmentId: markerSegment.id,
+        hasSentences: this.sentences.length > 0,
+      });
     } else if (!marker || rangeStart === undefined) {
-      this.update({ selectedSegmentId: "all" });
+      this.update({
+        activeTrackId: resolved.track.id,
+        selectedSegmentId: "all",
+        hasSentences: this.sentences.length > 0,
+      });
+    } else {
+      this.update({
+        activeTrackId: resolved.track.id,
+        hasSentences: this.sentences.length > 0,
+      });
     }
 
     if (rangeStart !== undefined && rangeEnd !== undefined) {
@@ -701,9 +730,11 @@ export class LessonAudioController {
     if (!resolved) return;
 
     const singleOnly = this.state.sentenceMode || options?.forceSingle === true;
+    this.refreshSentences(resolved.track.id);
     this.update({
       activeTrackId: resolved.track.id,
       activeSentenceId: control.controlId,
+      hasSentences: this.sentences.length > 0,
       selectedSegmentId: singleOnly
         ? (control.segmentId ?? this.state.selectedSegmentId)
         : "all",

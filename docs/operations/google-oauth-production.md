@@ -7,7 +7,7 @@ Phạm vi OAuth của ứng dụng là tài khoản Google do đơn vị vận h
 | Trường | Cấu hình đề xuất |
 | --- | --- |
 | App name | MathBook English |
-| User support email | ngoceiuedu@gmail.com |
+| User support email | haminhngoc@gmail.com |
 | App logo | Dùng [logo MathBook English dạng PNG vuông](../../src/client/public/brand/mathbook-mark.png) sau khi chủ dự án duyệt. |
 | Home page | `https://english.mathbook.vn/` |
 | Privacy Policy | `https://english.mathbook.vn/privacy` |

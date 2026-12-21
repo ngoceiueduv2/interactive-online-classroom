@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useExerciseChecks } from "./ExerciseCheckLayer";
+import type { Rect } from "./contracts";
 import type { Frame } from "./LessonPages";
 import type { LessonAudioController } from "./LessonAudioController";
 import { ReadingInteractiveLayer } from "./ReadingInteractiveLayer";
@@ -151,10 +152,37 @@ export function PageWorkbench({
     activity.draft?.kind === "draft" && activity.draft.pageId === pageId
       ? activity.draft.payload
       : undefined;
-  const focused = fields.find((field) => field.questionId === question);
-  const box =
-    focused &&
-    ("region" in focused ? focused.region : focused.options[0]?.region);
+  const focusedFields = question
+    ? fields.filter((field) => field.questionId === question)
+    : [];
+  const isChoiceQuestion =
+    focusedFields.length > 0 &&
+    focusedFields.every((field) => !("region" in field));
+  const box = (() => {
+    if (!scrollToQuestion || focusedFields.length === 0) return undefined;
+    const regions: Rect[] = focusedFields.flatMap((field) =>
+      "region" in field
+        ? [field.region]
+        : field.options.map((option) => option.region),
+    );
+    if (regions.length === 0) return undefined;
+    const minX = Math.min(...regions.map((r) => r.x));
+    const minY = Math.min(...regions.map((r) => r.y));
+    const maxX = Math.max(...regions.map((r) => r.x + r.width));
+    const maxY = Math.max(...regions.map((r) => r.y + r.height));
+    const padX = isChoiceQuestion ? 0.004 : 0;
+    const padY = isChoiceQuestion ? 0.003 : 0;
+    const x = Math.max(0, minX - padX);
+    const y = Math.max(0, minY - padY);
+    const right = Math.min(1, maxX + padX);
+    const bottom = Math.min(1, maxY + padY);
+    return {
+      x,
+      y,
+      width: Math.max(0.001, right - x),
+      height: Math.max(0.001, bottom - y),
+    };
+  })();
   const ink = fields.filter((field) => field.type === "ink");
   const hitInk = (point: Point) =>
     ink.find(
@@ -184,6 +212,7 @@ export function PageWorkbench({
           style={placement(box)}
           className={styles.question}
           data-study-question={question}
+          data-choice-group={isChoiceQuestion || undefined}
         />
       )}
       {marker && (

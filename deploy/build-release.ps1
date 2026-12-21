@@ -57,6 +57,15 @@ try {
             throw "Missing published file: $file"
         }
     }
+    $databaseUpdate = Join-Path $bundle 'database-update.sql'
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'migrations') -Filter '*.sql' -File |
+        Sort-Object Name |
+        ForEach-Object {
+            Get-Content -LiteralPath $_.FullName -Raw
+            [Environment]::NewLine
+        } |
+        Set-Content -LiteralPath $databaseUpdate -Encoding utf8
+    Copy-Item -LiteralPath $databaseUpdate -Destination (Join-Path $site 'database-update.sql')
     if ($EnableStartupLog) {
         $webConfig = Join-Path $site 'web.config'
         [xml]$iisConfig = Get-Content -LiteralPath $webConfig -Raw

@@ -170,7 +170,7 @@ export async function getSpatialPage(
     raw.version !== manifest.version ||
     raw.pageId !== page.id ||
     !Array.isArray(raw.controls) ||
-    raw.controls.length > 160 ||
+    raw.controls.length > 240 ||
     !raw.controls.every(validControl)
   )
     return null;
@@ -235,7 +235,12 @@ export function resolveTracksForPage(
 
   // 3. Backward-compatible 2-page reading continuity: if current page has no audio,
   // carry the audio from an earlier page in the same manifest section (e.g. RE1 v6/v7).
-  if (byId.size === 0 && manifest.sections?.length) {
+  if (
+    byId.size === 0 &&
+    manifest.lessonId === "reading-explorer-1" &&
+    manifest.version < 12 &&
+    manifest.sections?.length
+  ) {
     const sectionStart = manifest.sections.reduce<number>((start, section) => {
       const idx = manifest.pages.findIndex((p) => p.id === section.pageId);
       return idx >= 0 && idx <= pageIndex ? idx : start;

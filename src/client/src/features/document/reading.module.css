@@ -132,7 +132,6 @@
 .readingLayer {
   position: absolute;
   inset: 0;
-  z-index: 2;
   pointer-events: none;
 }
 
@@ -142,6 +141,7 @@
 
 .sentenceHit {
   position: absolute;
+  z-index: 2;
   margin: 0;
   padding: 0;
   border: 0;
@@ -186,6 +186,7 @@
 
 .wordHit {
   position: absolute;
+  z-index: 2;
   margin: 0;
   padding: 0;
   border: 0;
@@ -263,7 +264,7 @@
 
 .popover {
   position: absolute;
-  z-index: 6;
+  z-index: 8;
   pointer-events: auto;
   width: min(23.5rem, calc(100% - 1rem));
   padding: 0.82rem 0.92rem;

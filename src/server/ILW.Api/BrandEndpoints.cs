@@ -24,7 +24,7 @@ internal sealed class BrandProfile(IConfiguration configuration)
 
     private static string Email(string? value) =>
         value is { Length: >= 3 and <= 254 } && MailAddress.TryCreate(value, out var address) && address.Address == value
-            ? value : "ngoceiuedu@gmail.com";
+            ? value : "haminhngoc@gmail.com";
 }
 
 internal static class BrandEndpoints

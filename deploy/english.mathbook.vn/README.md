@@ -12,7 +12,7 @@ pwsh -NoProfile -File deploy/build-release.ps1
 
 Để chuyển gói thử nghiệm sang máy khác, dùng `pwsh -NoProfile -File deploy/build-release.ps1 -IgnoreLocalSettings`. Gói nhận cấu hình riêng từ máy chủ đích. Giữ file cấu hình thật ở ngoài thư mục phát hành và lưu trữ gói đã tạo riêng với thông tin xác thực.
 
-Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration.
+Script xuất cả thư mục và ZIP dưới `.local/releases`. Thư mục `app` là một website IIS. ASP.NET Core phục vụ frontend từ `wwwroot` và API trên cùng domain. Khi build có cấu hình cục bộ, connection string nằm trong `app/appsettings.Production.json`, còn `settings.local.json` ở gốc gói dành cho các lệnh IIS và migration. File `app/database-update.sql` được ghép theo thứ tự từ các migration, chỉ tạo bảng/cột/index còn thiếu và backfill dữ liệu schema; có thể chạy lại mà không xóa dữ liệu hiện có.
 
 Với website mới dùng `*-site.zip`. Sau khi giải nén, `web.config`, `ILW.Api.dll` và `wwwroot` phải nằm ngay trong document root. Với website Plesk đang chạy, sao lưu cấu hình rồi dùng `*-update.zip` để cập nhật lớp ứng dụng. Gói này giữ các file `appsettings*.json`, `web.config` và `App_Data` của máy chủ bằng cách loại chúng khỏi ZIP. Gói `*-iis.zip` chứa script triển khai và có thư mục `app` bên trong.
 

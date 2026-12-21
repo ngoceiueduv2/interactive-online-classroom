@@ -41,6 +41,7 @@ export function AudioTaskbar({
     state.tracks.find((item) => item.track.id === state.activeTrackId) ??
     state.tracks[0];
   const segments = active.track.segments ?? [];
+  const showSentenceControls = hasSentences && state.hasSentences;
   const lockedByTeacher = role === "student" && !selfStudy;
   const maxTime =
     state.duration > 0 ? state.duration : (state.activeRange?.endSec ?? 0);
@@ -90,7 +91,7 @@ export function AudioTaskbar({
 
       <div className={styles.taskbarGroup}>
         <div className={styles.transportCluster}>
-          {hasSentences && (
+          {showSentenceControls && (
             <button
               type="button"
               aria-label={language === "vi" ? "Câu trước" : "Previous sentence"}
@@ -130,7 +131,7 @@ export function AudioTaskbar({
                   : "Play"}
             </span>
           </button>
-          {hasSentences && (
+          {showSentenceControls && (
             <button
               type="button"
               aria-label={language === "vi" ? "Câu tiếp" : "Next sentence"}
@@ -190,7 +191,7 @@ export function AudioTaskbar({
         </div>
       )}
 
-      {hasSentences && (
+      {showSentenceControls && (
         <div
           className={styles.modeSwitch}
           role="group"

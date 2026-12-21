@@ -106,7 +106,7 @@ test("serves public MathBook English pages without login or JavaScript", async (
         publicPage.getByRole("heading", { name: heading, level: 1 }),
       ).toBeVisible();
       await expect(publicPage.locator("body")).toContainText(
-        "ngoceiuedu@gmail.com",
+        "haminhngoc@gmail.com",
       );
     }
     await publicPage.goto("/privacy");
